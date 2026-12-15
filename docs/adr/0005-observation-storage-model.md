@@ -2,14 +2,14 @@
 
 - **Status:** Accepted in code (schema committed in `01440a3`). **Rationale unconfirmed: owner review needed.** Parts of this model are known to be unsafe for ingestion (see [Technical review](#technical-review-2026-12-15)); a revision is **proposed, not accepted**, in [ADR-0007](0007-observation-identity-and-provenance.md).
 - **Date:** recorded retroactively 2026-12-13; technical review added 2026-12-15
-- **Provenance:** Retroactive, from `backend/app/models/observation.py` (`COMMITTED`) and `backend/app/services/abs_transformer.py` (`IMPLEMENTED · UNCOMMITTED`). No owner-written rationale exists.
+- **Provenance:** Retroactive, from `backend/app/models/observation.py` (`COMMITTED`) and `backend/app/services/abs_transformer.py` (`IMPLEMENTED · COMMITTED`, `df201b0`). No owner-written rationale exists.
 
 ## Context (inferred, not owner-authored)
 Statistical series from SDMX sources vary in dimensions and frequency. They must be stored without precision loss and re-ingested without duplication.
 
 ## Decision (as observed in code)
 - A single **long/narrow** `observations` table: one row per (indicator, series, period).
-- `value` stored as `NUMERIC(20,6)` / Python `Decimal`, `NOT NULL`. (The uncommitted transformer converts via `Decimal(str(v))`; nothing yet writes its output to the table.)
+- `value` stored as `NUMERIC(20,6)` / Python `Decimal`, `NOT NULL`. (The transformer converts via `Decimal(str(v))`; nothing yet writes its output to the table.)
 - `period` stored as the SDMX `TIME_PERIOD` **string** (e.g. `2020-Q1`), `String(30)`.
 - `geography` stored as a single `NOT NULL` `String(100)`; `status` nullable `String(50)`.
 - Uniqueness on `(indicator_id, series_key, period)` (`uq_observation_series_period`).
@@ -43,6 +43,8 @@ Evidence types: **code** = read from the source; **live** = observed against the
 | Period representation | Free string, no normalisation, no parsed start/end date. Lexical sort works within one format (`2020-Q1` < `2020-Q2`) but not across formats; the same period written two ways would bypass the unique key. | code, inferred | Medium |
 | Historical revisions | No `created_at`/`updated_at`, no run link, no vintage. An overwrite would leave no trace of the earlier value or of when it changed ([KI-009](../14_KNOWN_ISSUES.md#ki-009)). | code | Medium (owner policy) |
 | Ingestion provenance | `observations` has no `ingestion_run_id`; `ingestion_runs` stores no request (dataflow, key, period range, URL) and no payload reference. A stored figure cannot be traced to a request. | code | High |
+
+**Update after this review (2026-12-15, `c43d026`):** the transformer was hardened. It now keeps every series dimension, returns `None` instead of raising `KeyError` when `MEASURE`/`REGION`/`FREQ` are absent, resolves attributes at their declared level (`status` carries `OBS_STATUS`; `UNIT_MEASURE`/`UNIT_MULT` are reported), and raises `ValueError` for malformed keys. The **schema is unchanged**, so every storage-side finding above still stands, and `series_key` keeps its positional meaning.
 
 ### Multi-provider assumptions
 Each of these holds for ABS `RES_DWELL` and is likely to break for another dataflow or provider:

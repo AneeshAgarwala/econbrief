@@ -12,12 +12,12 @@ This is the single register of bugs, limitations and technical debt. Other docs 
 
 | ID | Title | Severity | Evidence | Status |
 |---|---|---|---|---|
-| KI-001 | App and tests fail to import without `DATABASE_URL` | High | Reproduced | Open |
+| KI-001 | App and tests fail to import without `DATABASE_URL` | High | Reproduced | Open (tests mitigated in `423c25b`) |
 | KI-002 | DB failures surface as unhandled 500s | Medium | Reproduced | Open |
 | KI-003 | Oversize input causes 500 instead of 422 | Medium | Reproduced | Open |
 | KI-004 | `indicators.unit`/`frequency` are implicitly NOT NULL | Medium | Reproduced (DDL) | Open |
 | KI-005 | Transformer can emit `value=None`; `observations.value` is NOT NULL | High | Reproduced | Open |
-| KI-006 | Transformer is hard-wired to `MEASURE/REGION/FREQ`; series keys are positional (can overwrite the wrong series); mapping is lossy | High | Reproduced (incl. live ABS, 2026-12-15) | Open |
+| KI-006 | Transformer is hard-wired to `MEASURE/REGION/FREQ`; series keys are positional (can overwrite the wrong series); mapping is lossy | High | Reproduced (incl. live ABS, 2026-12-15) | Open (defensive parts addressed in `c43d026`; identity awaits ADR-0007) |
 | KI-007 | Ingestion not wired; `data_sources` registry unused by the client | High (for the roadmap) | Code inspection | Open |
 | KI-008 | No migrations; `create_all` doesn't alter tables | Medium | Code inspection | Open |
 | KI-009 | Schema lacks indicator uniqueness, lineage, timestamps and FK indexes | Medium | Reproduced (DDL) | Open |
@@ -29,7 +29,7 @@ This is the single register of bugs, limitations and technical debt. Other docs 
 | KI-015 | `/api/v1/sources` without slash returns 307 | Low | Reproduced | Open |
 | KI-016 | ABS proxy: no validation, retries, caching or upstream error detail; upstream 4xx reported as 502 | Medium | Code inspection | Open |
 | KI-017 | `README.md` is empty | Low | Code inspection | Open |
-| KI-018 | Significant work is uncommitted; `main` is far behind | Medium | Reproduced (`git status`) | Open |
+| KI-018 | Feature-branch commits are not pushed; `main` is far behind | Medium | Reproduced (`git status`) | Open |
 | KI-019 | No CI, lint, format or type-check tooling | Medium | Code inspection | Open |
 | KI-020 | No authentication; write endpoint is public | Medium (High once deployed) | Code inspection | Open |
 
@@ -40,7 +40,8 @@ This is the single register of bugs, limitations and technical debt. Other docs 
 - **Where:** `backend/app/db/database.py` raises `RuntimeError` at import if `DATABASE_URL` is unset. `main.py` imports the DB routers, so every import of the app fails.
 - **Reproduced:** `DATABASE_URL= python -c "import backend.app.main"` → `RuntimeError: DATABASE_URL is not configured.` `DATABASE_URL= pytest` → collection error in `test_health.py`.
 - **Impact:** the test suite depends on a local `.env`. CI on a clean checkout would fail. `/health` liveness depends on DB configuration.
-- **Suggested fix:** lazy engine creation, or a `pydantic-settings` object, plus a test override ([10 §3](10_CODING_STANDARDS.md#3-proposed-standards)).
+- **Mitigation (tests only, `tests/conftest.py` in `423c25b`, 2026-12-15):** `tests/conftest.py` sets a test-only in-memory SQLite `DATABASE_URL` before the app is imported, so the suite no longer needs `.env` or PostgreSQL. Verified: the suite passes with a shell `DATABASE_URL` pointing at an unreachable server. The application itself still raises at import.
+- **Suggested fix:** lazy engine creation, or a `pydantic-settings` object ([10 §3](10_CODING_STANDARDS.md#3-proposed-standards)).
 
 <a id="ki-002"></a>
 ### KI-002: DB failures surface as unhandled 500s
@@ -67,18 +68,22 @@ This is the single register of bugs, limitations and technical debt. Other docs 
 - **Where:** `services/abs_transformer.py` returns `value=None` for null observations. `models/observation.py` has `value ... nullable=False`.
 - **Reproduced:** a series with observation `[None, 0]` → record `value` is `None`.
 - **Impact:** the first real ingestion containing a missing value would raise `IntegrityError`.
-- **Fix options (owner decision):** skip null observations in the transformer, **or** make `value` nullable and store `status` to explain why.
+- **Real example:** `ABS,BOP` returns null values with `OBS_STATUS = q` ("not available") (fixture `tests/fixtures/abs/bop_not_available.json`).
+- **Transformer (hardening, `c43d026`):** null observations are deliberately **retained**, now with `status` set from `OBS_STATUS`. The conflict with the NOT NULL column is unchanged.
+- **Fix options (owner decision):** skip null observations, **or** make `value` nullable and store `status` to explain why ([ADR-0007 §6.6](adr/0007-observation-identity-and-provenance.md#66-missing-value-semantics), Proposed).
 
 <a id="ki-006"></a>
 ### KI-006: Transformer is hard-wired to `MEASURE/REGION/FREQ`; series keys are positional; mapping is lossy
-- **Reproduced:** a structure without `REGION` → `KeyError: 'REGION'`.
+- **Reproduced (as committed, `df201b0`):** a structure without `REGION` → `KeyError: 'REGION'`; a series key with fewer parts than dimensions → unchecked `IndexError`.
 - **Details:**
-  - Only works for dataflows whose series dimensions include exactly these ids. Many ABS dataflows use other dimension ids.
-  - `series_key` (e.g. `0:1:0`) is made of positional indexes into *that response's* value lists. **Verified against the live ABS API (2026-12-15):** Rest of NSW is `0:1:0` when requested with Greater Sydney, but `0:0:0` when requested alone, and `0:0:0` was Greater Sydney's key in the first request. Under the `(indicator_id, series_key, period)` unique key, an upsert would therefore **overwrite Greater Sydney's value with Rest of NSW's**. This is silent corruption, not just duplication. Options are in [ADR-0007](adr/0007-observation-identity-and-provenance.md) (Proposed).
-  - Only `dataSets[0]` is read. SDMX attributes are ignored: `OBS_STATUS`/`OBS_COMMENT` (so `status` is always `None`) and `UNIT_MEASURE`/`UNIT_MULT` (so unit and scale are lost).
-  - A series key with fewer parts than dimensions raises an unchecked `IndexError` (verified).
-  - `geography_code`, `measure_*` and `frequency_code` have no destination column (see [04 §5](04_DATABASE.md#5-design-gaps)).
-- **Fix:** keep all dimensions generically (code + name), build `series_key` from dimension **codes**, and map attributes to `status`. Add tests for the error paths.
+  - `series_key` (e.g. `0:1:0`) is made of positional indexes into *that response's* value lists. **Verified against the live ABS API (2026-12-15):** Rest of NSW is `0:1:0` when requested with Greater Sydney, but `0:0:0` when requested alone, and `0:0:0` was Greater Sydney's key in the first request. Under the `(indicator_id, series_key, period)` unique key, an upsert would therefore **overwrite Greater Sydney's value with Rest of NSW's**. This is silent corruption, not just duplication. Now pinned by `test_series_key_semantics_are_unchanged_and_positional`. Options are in [ADR-0007](adr/0007-observation-identity-and-provenance.md) (Proposed).
+  - Only `dataSets[0]` is read.
+  - `geography_code`, `measure_*`, `frequency_code`, `dimensions`, `unit_mult` and other attributes have no destination column (see [04 §5](04_DATABASE.md#5-design-gaps)).
+- **Addressed by the 2026-12-15 hardening (`c43d026`; tested on five real ABS responses):**
+  - All series dimensions are kept generically (`dimensions`: code + name); absent `MEASURE`/`REGION`/`FREQ` give `None` instead of `KeyError`.
+  - Attributes are resolved at their declared level (dataset, series, observation): `status` carries `OBS_STATUS`; `unit_measure`, `unit_mult`, `obs_comment` and an `attributes` dict are reported. `UNIT_MULT` is not applied to the value.
+  - Malformed series keys and out-of-range dimension, time or attribute indexes raise `ValueError`.
+- **Still open:** stable series identity. `series_key` semantics are deliberately unchanged; replacing it is part of [ADR-0007](adr/0007-observation-identity-and-provenance.md), which is **Proposed** and awaits the owner. Compatibility with other dataflows or providers is not established beyond the tested ones.
 
 <a id="ki-007"></a>
 ### KI-007: Ingestion not wired; `data_sources` registry unused by the client
@@ -140,9 +145,9 @@ This is the single register of bugs, limitations and technical debt. Other docs 
 - The project has no entry point for new readers. Suggested content: a summary, a quick start linking [12_SETUP](12_SETUP.md), and a link to [docs/00_OVERVIEW](00_OVERVIEW.md).
 
 <a id="ki-018"></a>
-### KI-018: Significant work is uncommitted; `main` is far behind
-- Uncommitted (staged in the index as of 2026-12-15): `get_db`, the DB health and data-sources routers, the schemas, the transformer and its test, `pytest.ini`, `backend/__init__.py`, the inspection script, and this documentation. This work could be lost and has not been reviewed.
-- `main` contains only `736a093` (initial FastAPI). Nothing from the feature branch has been merged.
+### KI-018: Feature-branch commits are not pushed; `main` is far behind
+- As of 2026-12-15, `feature/abs-api-integration` has local commits after `01440a3` that are **not pushed**: `67bd680` (data-sources API, DB health, `get_db`, `pytest.ini`), `df201b0` (transformer, its test, inspection script), `0298797` (documentation), `423c25b` (endpoint tests, `tests/conftest.py`), `c43d026` (transformer hardening, ABS fixtures), `b811a7a` (`.env.example` placeholder) and the documentation refresh. Unpushed commits exist on one machine only.
+- `main` contains only `736a093` (initial FastAPI). Nothing from the feature branch has been merged or reviewed.
 
 <a id="ki-019"></a>
 ### KI-019: No CI, lint, format or type-check tooling

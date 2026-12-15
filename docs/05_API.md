@@ -26,9 +26,9 @@ These are the actual OpenAPI paths (from `app.openapi()`, verified):
 | GET | `/` | `IMPLEMENTED · COMMITTED` | `main.home` |
 | GET | `/health` | `IMPLEMENTED · COMMITTED` | `main.health_check` |
 | GET | `/api/v1/abs/data/{dataflow}/{data_key}` | `IMPLEMENTED · COMMITTED` | `api/abs.py: get_abs_data` |
-| GET | `/api/v1/database/health` | `IMPLEMENTED · UNCOMMITTED` | `api/database.py: database_health` |
-| POST | `/api/v1/sources/` | `IMPLEMENTED · UNCOMMITTED` | `api/data_sources.py: create_data_source` |
-| GET | `/api/v1/sources/` | `IMPLEMENTED · UNCOMMITTED` | `api/data_sources.py: get_data_sources` |
+| GET | `/api/v1/database/health` | `IMPLEMENTED · COMMITTED` | `api/database.py: database_health` |
+| POST | `/api/v1/sources/` | `IMPLEMENTED · COMMITTED` | `api/data_sources.py: create_data_source` |
+| GET | `/api/v1/sources/` | `IMPLEMENTED · COMMITTED` | `api/data_sources.py: get_data_sources` |
 
 ---
 
@@ -68,7 +68,7 @@ Limitations: the payload is untransformed, and there is no caching, no retries, 
 
 ---
 
-### `GET /api/v1/database/health`: `IMPLEMENTED · UNCOMMITTED`
+### `GET /api/v1/database/health`: `IMPLEMENTED · COMMITTED`
 Runs `SELECT 1` through a session.
 
 | Status | When |
@@ -78,7 +78,7 @@ Runs `SELECT 1` through a session.
 
 ---
 
-### `POST /api/v1/sources/`: `IMPLEMENTED · UNCOMMITTED`
+### `POST /api/v1/sources/`: `IMPLEMENTED · COMMITTED`
 Request body (`DataSourceCreate`):
 ```json
 { "name": "Australian Bureau of Statistics", "base_url": "https://data.api.abs.gov.au/rest" }
@@ -94,7 +94,7 @@ Request body (`DataSourceCreate`):
 
 Note: any `IntegrityError` is reported as a duplicate name. Today the only constraint that can raise one is the unique name, so this is accurate for now.
 
-### `GET /api/v1/sources/`: `IMPLEMENTED · UNCOMMITTED`
+### `GET /api/v1/sources/`: `IMPLEMENTED · COMMITTED`
 Returns all rows, unpaginated: `200` → `[DataSourceResponse, ...]` (verified). Returns `500` if the DB is unreachable (verified).
 
 ---

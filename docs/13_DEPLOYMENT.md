@@ -16,7 +16,7 @@ Related: [02 Tech stack](02_TECH_STACK.md) · [03 Architecture](03_ARCHITECTURE.
 | Schema changes | `create_all` only, no migrations ([KI-008](14_KNOWN_ISSUES.md#ki-008)) |
 | Secrets | `.env` file (git-ignored) |
 | Logging | None configured (uvicorn access logs only) |
-| Monitoring / alerting | None. `/health` (liveness) and `/api/v1/database/health` (DB, `IMPLEMENTED · UNCOMMITTED`) exist as building blocks |
+| Monitoring / alerting | None. `/health` (liveness) and `/api/v1/database/health` (DB, `IMPLEMENTED · COMMITTED`) exist as building blocks |
 | Backups | None defined |
 | Scheduled ingestion | None (no ingestion exists yet) |
 | Security | No auth, no CORS policy, no rate limiting ([KI-020](14_KNOWN_ISSUES.md#ki-020)) |

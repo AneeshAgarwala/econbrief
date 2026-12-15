@@ -13,7 +13,7 @@ EconBrief's value depends on every stored number being (a) unambiguously identif
 
 - `indicators(id, source_id, code, name, unit NOT NULL, frequency NOT NULL)`: one row per *measure*. There is no dataflow/dataset column and no uniqueness on `(source_id, code)`.
 - `observations(id, indicator_id, series_key, geography, period, value NOT NULL, status)` with `UNIQUE (indicator_id, series_key, period)`.
-- `series_key` is the SDMX-JSON series key **as returned in one response**, e.g. `0:1:0`, as produced by `abs_transformer.py` (`UNCOMMITTED`).
+- `series_key` is the SDMX-JSON series key **as returned in one response**, e.g. `0:1:0`, as produced by `abs_transformer.py` (`COMMITTED`, `df201b0`; the later hardening deliberately leaves it unchanged).
 - `ingestion_runs(id, source_id, started_at, completed_at, status, records_processed)`. Observations do **not** reference runs. No request parameters, raw payload or retrieval metadata are stored.
 
 ## 3. Evidence
@@ -29,8 +29,8 @@ These were observed against the live ABS API, `ABS,RES_DWELL`, on 2026-12-15.
 
    With the current unique key, ingesting the second request after the first would match **Greater Sydney's** row `(indicator, "0:0:0", 2020-Q1)`. An upsert would then **overwrite Greater Sydney's value with Rest of NSW's**. This is silent corruption, not merely duplication.
 2. **Measure codes are not globally unique.** `MEASURE=1` means "Number of Established House Transfers" in `RES_DWELL`. Nothing prevents another dataflow from also using `1`, and `indicators` has no dataflow column to tell them apart.
-3. **Units travel as attributes, not dimensions.** The response declares series attributes `UNIT_MEASURE` and `UNIT_MULT`, and observation attributes `OBS_STATUS` and `OBS_COMMENT`. The transformer ignores all of them. So `indicators.unit` (NOT NULL) has no source, and a scaled value (e.g. in thousands) would be stored without its multiplier.
-4. **Dimension sets differ by dataflow.** `RES_DWELL` uses `MEASURE`, `REGION` and `FREQ`. The transformer hard-codes these three and raises `KeyError` otherwise. Other dataflows and other providers will use different dimensions (e.g. adjustment type), so the dimension *set* cannot be fixed in the schema.
+3. **Units travel as attributes, not dimensions.** The response declares series attributes `UNIT_MEASURE` and `UNIT_MULT`, and observation attributes `OBS_STATUS` and `OBS_COMMENT`. The transformer as committed ignores all of them (the 2026-12-15 hardening in `c43d026` reports them, but the schema has nowhere to store the multiplier). So `indicators.unit` (NOT NULL) has no source, and a scaled value (e.g. in thousands) would be stored without its multiplier.
+4. **Dimension sets differ by dataflow.** `RES_DWELL` uses `MEASURE`, `REGION` and `FREQ`. The transformer as committed hard-codes these three and raises `KeyError` otherwise (hardening: generic `dimensions`, `None` for absent ones). Other dataflows and other providers will use different dimensions (e.g. adjustment type), so the dimension *set* cannot be fixed in the schema.
 
 ## 4. Requirements the design must meet
 

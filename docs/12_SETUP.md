@@ -69,7 +69,7 @@ For the expected result, see the last verified run in [11 §2](11_TESTING.md#2-l
 | Command | Purpose | Notes |
 |---|---|---|
 | `python -m scripts.create_tables` | `Base.metadata.create_all` | Verified importable. Prints "Database tables created successfully!" |
-| `python -m scripts.inspect_abs_response` | Calls the **live** ABS API (`RES_DWELL`) and prints the SDMX structure | `UNCOMMITTED` file. Needs network. The script itself was not run; the same request made through `fetch_abs_data` succeeded on 2026-12-15 |
+| `python -m scripts.inspect_abs_response` | Calls the **live** ABS API (`RES_DWELL`) and prints the SDMX structure | `COMMITTED` (`df201b0`). Needs network. The script itself was not run; the same request made through `fetch_abs_data` succeeded on 2026-12-15 |
 | `scripts/check_database.py` | **Does not check anything.** It duplicates `db/database.py` (engine/session/Base definitions) and runs no query | [KI-010](14_KNOWN_ISSUES.md#ki-010). Use `GET /api/v1/database/health` instead |
 
 ## 6. Environment variables

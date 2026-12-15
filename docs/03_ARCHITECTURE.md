@@ -16,14 +16,14 @@ flowchart LR
     subgraph App["FastAPI app — backend/app/main.py"]
         direction TB
         R1["api/abs.py<br/>/api/v1/abs"]
-        R2["api/data_sources.py<br/>/api/v1/sources<br/>(implemented, uncommitted)"]
-        R3["api/database.py<br/>/api/v1/database<br/>(implemented, uncommitted)"]
+        R2["api/data_sources.py<br/>/api/v1/sources"]
+        R3["api/database.py<br/>/api/v1/database"]
         R0["main.py<br/>/ and /health"]
         S1["services/abs_client.py"]
-        S2["services/abs_transformer.py<br/>(implemented, uncommitted,<br/>not called by anything)"]
-        SC["schemas/data_source.py<br/>(implemented, uncommitted)"]
+        S2["services/abs_transformer.py<br/>(not called by anything)"]
+        SC["schemas/data_source.py"]
         M["models/*<br/>SQLAlchemy ORM<br/>(observations, runs: never written)"]
-        DB["db/database.py<br/>engine · SessionLocal · Base<br/>get_db (uncommitted)"]
+        DB["db/database.py<br/>engine · SessionLocal · Base<br/>get_db"]
     end
     ABS[("ABS Data API<br/>data.api.abs.gov.au/rest")]
     PG[("PostgreSQL<br/>econbrief")]
@@ -55,28 +55,30 @@ The system has two different ways of handling ABS data. Only the first exists.
 
 ## 2. Code layout (actual)
 
-Repository status of each file as of 2026-12-15. "Modified" means a committed file with uncommitted changes.
+Repository status of each file as of 2026-12-15. "Modified" means a committed file with uncommitted changes. Commits after `01440a3` are local and not yet pushed.
 
 ```
 backend/
-  __init__.py                 UNCOMMITTED   makes `backend` a regular package
+  __init__.py                 COMMITTED     makes `backend` a regular package (67bd680)
   app/
-    main.py                   COMMITTED, modified   creates the module-level `app`, registers routers
+    main.py                   COMMITTED     creates the module-level `app`, registers routers
     api/                      HTTP layer: FastAPI routers, HTTP error mapping
       abs.py                  COMMITTED
-      data_sources.py         UNCOMMITTED
-      database.py             UNCOMMITTED
+      data_sources.py         COMMITTED (67bd680)
+      database.py             COMMITTED (67bd680)
     services/                 Integration / domain logic, no FastAPI imports
       abs_client.py           COMMITTED
-      abs_transformer.py      UNCOMMITTED
+      abs_transformer.py      COMMITTED (df201b0; hardening c43d026)
     schemas/                  Pydantic request/response models
-      data_source.py          UNCOMMITTED
+      data_source.py          COMMITTED (67bd680)
     models/                   COMMITTED     SQLAlchemy ORM models (one table per file)
-    db/database.py            COMMITTED, modified (get_db added)
+    db/database.py            COMMITTED     get_db added in 67bd680
 scripts/                      run as modules from repo root (see 12_SETUP)
-tests/unit/                   pytest unit tests
+tests/conftest.py             COMMITTED     test-only DATABASE_URL, in-memory SQLite fixtures (423c25b)
+tests/unit/                   COMMITTED     pytest unit tests
+tests/fixtures/abs/           COMMITTED     real ABS SDMX-JSON responses (c43d026)
 frontend/                     UNTRACKED     empty local folder; absent from clones (frontend is PLANNED)
-docs/                         this documentation (UNCOMMITTED)
+docs/                         this documentation (COMMITTED)
 ```
 
 ## 3. Layering rules
@@ -104,7 +106,7 @@ flowchart TD
 | `scripts/` | Developer utilities that reuse `services/` and `db/` | Be imported by the app | 3 scripts |
 
 - **Routers** map domain exceptions to HTTP status codes: `ABSAPITimeoutError` → 504, `ABSAPIError` → 502, `IntegrityError` → 409.
-- **Services** have no FastAPI dependency. They raise domain exceptions: `ABSAPIError` from the client; `ValueError`, `KeyError` or `IndexError` from the transformer (see §7).
+- **Services** have no FastAPI dependency. They raise domain exceptions: `ABSAPIError` from the client; `ValueError` from the transformer (as committed it can also leak `KeyError` or `IndexError`; the hardening in `c43d026` removes those; see §7).
 - **Observed deviation:** `api/data_sources.py` queries the ORM directly. There is no repository or service layer for persistence yet. This is acceptable at the current size, but [10_CODING_STANDARDS](10_CODING_STANDARDS.md#3-proposed-standards) proposes moving persistence into services once ingestion arrives.
 
 ## 4. Request flows
@@ -136,7 +138,7 @@ sequenceDiagram
 
 The response body is the **raw SDMX-JSON**, wrapped and passed through unchanged. The transformer is not applied here, and nothing is written to the database.
 
-### 4.2 Create data source: `IMPLEMENTED · UNCOMMITTED`
+### 4.2 Create data source: `IMPLEMENTED · COMMITTED`
 
 ```mermaid
 sequenceDiagram
@@ -195,9 +197,9 @@ Where each failure is detected and what happens today. "Verified" means it was e
 | **ABS returns HTTP error** (4xx/5xx) | `abs_client`: `raise_for_status` → `ABSAPIError("…HTTP <code>.")` | Proxy returns **502**. The upstream body is discarded. A client mistake such as an unknown dataflow or key (an upstream 4xx) is also reported as 502 ([KI-016](14_KNOWN_ISSUES.md#ki-016)) | Unit test for 503; 4xx by inspection | Distinguish 4xx (configuration error, don't retry) from 5xx (transient, retry) |
 | **ABS returns malformed data**: not JSON | `abs_client`: `response.json()` → `ValueError` → `ABSAPIError` | Proxy returns **502** | Inspection | Run `failed`; keep the raw body for diagnosis |
 | **ABS returns JSON that isn't the expected SDMX shape** | Nowhere in the proxy | Proxy returns **200** and passes it through. ABS responses also carry a top-level `errors` array, which the proxy ignores | Inspection; `errors` key observed in a live response 2026-12-15 | Validated by the transformer; see next row |
-| **Transformation fails** | `abs_transformer`: `ValueError` (no datasets, wrong observation dimension, bad index, bad value), `KeyError` (no `MEASURE`/`REGION`/`FREQ`), `IndexError` (series key shorter than dimension list) | **Not on any request path today.** The transformer is not called by the app | Verified by calling the function | Catch every exception at the ingestion boundary; run `failed`; no partial writes |
+| **Transformation fails** | `abs_transformer`: `ValueError` (no datasets, wrong observation dimension, malformed series key, out-of-range dimension/time/attribute index, bad value). As committed (`df201b0`) it also raised `KeyError` (no `MEASURE`/`REGION`/`FREQ`) and `IndexError` (short key); the 2026-12-15 hardening (`c43d026`) returns `None` fields for absent dimensions and turns the rest into `ValueError` | **Not on any request path today.** The transformer is not called by the app | Unit tests on real ABS fixtures (`tests/unit/test_abs_transformer_fixtures.py`) | Catch every exception at the ingestion boundary; run `failed`; no partial writes |
 | **PostgreSQL unavailable** | First query on a session (engine is lazy, `pool_pre_ping=True`) | App still starts. `/`, `/health` and the ABS proxy keep working. `/api/v1/database/health` and `/api/v1/sources/` return unhandled **500** ([KI-002](14_KNOWN_ISSUES.md#ki-002)) | Verified | Ingestion aborts before fetching; nothing to roll back |
-| **`DATABASE_URL` not set** | Import of `db/database.py` | **App fails to import**, so nothing is served ([KI-001](14_KNOWN_ISSUES.md#ki-001)) | Verified | — |
+| **`DATABASE_URL` not set** | Import of `db/database.py` | **App fails to import**, so nothing is served ([KI-001](14_KNOWN_ISSUES.md#ki-001)). Tests are unaffected: `tests/conftest.py` sets a test-only URL | Verified | — |
 | **Database persistence fails** | `api/data_sources.py` on `commit()` | Unique violation → `rollback()` → **409**. Other DB errors (e.g. value too long) → unhandled **500**. The session is closed by `get_db`, so nothing is written | Verified (409 path by inspection; oversize → 500 with no row written) | Data in one transaction per run: any error rolls back all observations. The run row is written in its own transaction so the failure stays recorded |
 
 Two gaps stand out at the boundaries: no failure is logged anywhere (there is no logging configuration), and DB-unavailable is not distinguishable from a crash.
@@ -211,7 +213,7 @@ flowchart TB
     SRC[("1. External source<br/>ABS SDMX API<br/>other providers PLANNED")]:::done
     FETCH["2. Fetch<br/>abs_client.fetch_abs_data<br/>IMPLEMENTED"]:::done
     RAW["3. Retain raw payload + request metadata<br/>(provider, dataflow, key, periods, retrieved_at)<br/>PROPOSED"]:::planned
-    TRANS["4. Transform to flat records<br/>abs_transformer<br/>IMPLEMENTED, UNCOMMITTED, not wired"]:::partial
+    TRANS["4. Transform to flat records<br/>abs_transformer<br/>IMPLEMENTED, not wired"]:::partial
     VAL["5. Validate and normalise<br/>stable series identity, units, nulls<br/>PROPOSED"]:::planned
     PERS["6. Persist idempotently in one transaction<br/>series + observations linked to ingestion run<br/>PLANNED"]:::planned
     QUERY["7. Query API<br/>indicators, observations<br/>PLANNED"]:::planned

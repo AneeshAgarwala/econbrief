@@ -2,7 +2,7 @@
 
 EconBrief is a Python/FastAPI backend that describes itself as an *"Economic Research Intelligence Platform"* (`backend/app/main.py`). Today it can proxy statistical data from the Australian Bureau of Statistics (ABS) Data API, flatten ABS SDMX-JSON responses into records, and manage a small PostgreSQL schema for data sources, indicators, observations and ingestion runs. A persisted ingestion pipeline, a frontend and AI-generated research briefs are **not** implemented yet.
 
-> **Baseline for every document in this folder:** branch `feature/abs-api-integration` at commit `01440a3`, plus the uncommitted working tree, inspected on **2026-12-13** and re-audited on **2026-12-15**. As of 2026-12-15, that work is *staged* in the git index but still not committed. Where a statement depends on uncommitted code, it is tagged `UNCOMMITTED`.
+> **Baseline for every document in this folder:** branch `feature/abs-api-integration`, inspected on **2026-12-13** and re-audited on **2026-12-15**. As of 2026-12-15 every change is committed, but the commits after `01440a3` are local and **not pushed** (`origin` is still at `01440a3`): `67bd680` (data-sources API, DB health, `get_db`), `df201b0` (SDMX-JSON transformer), `0298797` (documentation), `423c25b` (endpoint tests), `c43d026` (transformer hardening), `b811a7a` (`.env.example` placeholder), and the documentation refresh that contains this note.
 >
 > **Licence:** MIT (`LICENSE`).
 
@@ -56,7 +56,7 @@ Status has **two independent axes**. Keep them separate: code can be implemented
 | — | [Architecture decision records](adr/README.md) | ADR-0001… |
 | — | [`AGENTS.md`](../AGENTS.md) | Operating rules for coding agents |
 
-`docs/decisions.md` (the original decision log) is kept only as a pointer. Its entries now live in [`adr/`](adr/README.md).
+`docs/decisions.md` (the owner's original decision log) was removed in the documentation commit. Its entries DEC-001…003 live on, with the owner's wording, as ADR-0001…0003 in [`adr/`](adr/README.md); the original file remains in git history at `01440a3`.
 
 ---
 
@@ -68,10 +68,10 @@ flowchart LR
         H["/ and /health"]
         ABS["ABS proxy endpoint<br/>/api/v1/abs/data/..."]
         CL["ABS client<br/>(httpx, error mapping)"]
-        TR["SDMX-JSON transformer<br/>(uncommitted, not wired)"]
+        TR["SDMX-JSON transformer<br/>(not wired)"]
         M["ORM models: 4 tables"]
-        DS["Data-sources API (create/list)<br/>(uncommitted)"]
-        DBH["DB health endpoint<br/>(uncommitted)"]
+        DS["Data-sources API (create/list)"]
+        DBH["DB health endpoint"]
     end
     subgraph Planned["PLANNED / PROPOSED"]
         ING["Ingestion pipeline<br/>fetch → transform → persist"]
@@ -92,16 +92,17 @@ flowchart LR
 | ABS data proxy endpoint (raw passthrough, **stores nothing**) | `IMPLEMENTED` | `COMMITTED` | [05_API](05_API.md), [03 §1.1](03_ARCHITECTURE.md#11-two-data-paths-the-abs-proxy-today-ingestion-later) |
 | ABS HTTP client with typed errors | `IMPLEMENTED` | `COMMITTED` | [06_DATA_PIPELINE](06_DATA_PIPELINE.md) |
 | SQLAlchemy models + `create_all` script | `IMPLEMENTED` | `COMMITTED` | [04_DATABASE](04_DATABASE.md) |
-| `get_db` session dependency | `IMPLEMENTED` | `UNCOMMITTED` | [03_ARCHITECTURE](03_ARCHITECTURE.md) |
-| DB health endpoint | `IMPLEMENTED` | `UNCOMMITTED` | [05_API](05_API.md) |
-| Data-sources create/list API | `IMPLEMENTED` | `UNCOMMITTED` | [05_API](05_API.md) |
-| SDMX-JSON → flat records transformer | `IMPLEMENTED`, not wired into anything | `UNCOMMITTED` | [06_DATA_PIPELINE](06_DATA_PIPELINE.md) |
+| `get_db` session dependency | `IMPLEMENTED` | `COMMITTED` (`67bd680`) | [03_ARCHITECTURE](03_ARCHITECTURE.md) |
+| DB health endpoint | `IMPLEMENTED` | `COMMITTED` (`67bd680`) | [05_API](05_API.md) |
+| Data-sources create/list API | `IMPLEMENTED` | `COMMITTED` (`67bd680`) | [05_API](05_API.md) |
+| SDMX-JSON → flat records transformer | `IMPLEMENTED`, not wired into anything | `COMMITTED` (`df201b0`); defensive hardening in `c43d026` | [06_DATA_PIPELINE](06_DATA_PIPELINE.md) |
+| Tests for data-sources API, DB health and transformer (real ABS fixtures, in-memory SQLite) | `IMPLEMENTED` | `COMMITTED` (`423c25b`, `c43d026`) | [11_TESTING](11_TESTING.md) |
 | Persisting observations / ingestion runs | `PLANNED` (tables exist; nothing writes to them) | — | [06_DATA_PIPELINE](06_DATA_PIPELINE.md), [ADR-0007](adr/0007-observation-identity-and-provenance.md) (Proposed) |
 | Frontend | `PLANNED` (stack `UNKNOWN`) | empty `frontend/` folder is `UNTRACKED` | [08_ROADMAP](08_ROADMAP.md) |
 | AI/RAG research briefs | `PLANNED` (owner brief), design `PROPOSED` | — | [07_AI_RAG](07_AI_RAG.md) |
 | Migrations, CI, deployment, auth | Not present | — | [13_DEPLOYMENT](13_DEPLOYMENT.md), [14_KNOWN_ISSUES](14_KNOWN_ISSUES.md) |
 
-**Test status (re-verified 2026-12-15):** 5 tests collected, 5 passed, 1 deprecation warning. The suite only passes when a `.env` with `DATABASE_URL` is present (see [KI-001](14_KNOWN_ISSUES.md#ki-001)). Details: [11_TESTING](11_TESTING.md).
+**Test status (verified 2026-12-15):** 32 tests collected, 32 passed, 1 deprecation warning. The suite no longer needs `.env` or PostgreSQL (`tests/conftest.py`, `423c25b`); the app itself still does ([KI-001](14_KNOWN_ISSUES.md#ki-001)). Details: [11_TESTING](11_TESTING.md).
 
 ---
 

@@ -53,9 +53,9 @@ IDs are stable; link to them from features and issues. Status uses implementatio
 | FR-01 | Expose a liveness endpoint | `IMPLEMENTED · COMMITTED` (also on `main`) | [F-001](09_FEATURES.md#f-001-service-liveness) |
 | FR-02 | Retrieve ABS data for a dataflow, data key and period range through the API (raw passthrough, not stored) | `IMPLEMENTED · COMMITTED` | [F-002](09_FEATURES.md#f-002-abs-data-proxy) |
 | FR-03 | Map upstream ABS failures to meaningful HTTP errors (timeout → 504, other → 502) | `IMPLEMENTED · COMMITTED`. Upstream 4xx is also reported as 502 ([KI-016](14_KNOWN_ISSUES.md#ki-016)) | [F-002](09_FEATURES.md#f-002-abs-data-proxy) |
-| FR-04 | Register and list data sources | `IMPLEMENTED · UNCOMMITTED` | [F-003](09_FEATURES.md#f-003-data-source-registry) |
-| FR-05 | Report database connectivity | `IMPLEMENTED · UNCOMMITTED` | [F-004](09_FEATURES.md#f-004-database-health) |
-| FR-06 | Convert ABS SDMX-JSON into flat observation records | `IMPLEMENTED · UNCOMMITTED`. Library function only; works for dataflows with `MEASURE/REGION/FREQ` ([KI-006](14_KNOWN_ISSUES.md#ki-006)) | [F-005](09_FEATURES.md#f-005-sdmx-json-transformation) |
+| FR-04 | Register and list data sources | `IMPLEMENTED · COMMITTED` | [F-003](09_FEATURES.md#f-003-data-source-registry) |
+| FR-05 | Report database connectivity | `IMPLEMENTED · COMMITTED` | [F-004](09_FEATURES.md#f-004-database-health) |
+| FR-06 | Convert ABS SDMX-JSON into flat observation records | `IMPLEMENTED · COMMITTED`. Library function only. Hardening (`c43d026`) keeps all dimensions and attributes; tested against five ABS dataflows only ([KI-006](14_KNOWN_ISSUES.md#ki-006)) | [F-005](09_FEATURES.md#f-005-sdmx-json-transformation) |
 | FR-07 | Persist observations idempotently, linked to indicators and sources | `PLANNED`. The current unique key is unsafe for this ([KI-006](14_KNOWN_ISSUES.md#ki-006), [ADR-0007](adr/0007-observation-identity-and-provenance.md) Proposed) | [F-006](09_FEATURES.md#f-006-ingestion-pipeline-planned) |
 | FR-08 | Record each ingestion run (start, end, status, record count) | `PLANNED`. The table exists; nothing writes to it | [F-006](09_FEATURES.md#f-006-ingestion-pipeline-planned) |
 | FR-09 | Query stored indicators and observations through the API | `PLANNED` | [F-007](09_FEATURES.md#f-007-indicator--observation-query-api-planned) |
@@ -68,7 +68,7 @@ IDs are stable; link to them from features and issues. Status uses implementatio
 | ID | Requirement | Current state |
 |---|---|---|
 | NFR-01 | **Upstream resilience.** Bounded wait on external APIs | `IMPLEMENTED · COMMITTED`: 20 s httpx timeout. No retries or backoff ([KI-016](14_KNOWN_ISSUES.md#ki-016)) |
-| NFR-02 | **Numeric fidelity.** No float rounding of statistics | Partly met. `NUMERIC(20,6)` column (`COMMITTED`) and `Decimal` conversion in the transformer (`UNCOMMITTED`) avoid float error. But the transformer drops the SDMX `UNIT_MEASURE`/`UNIT_MULT` attributes, so the unit and scale of a value are lost ([KI-006](14_KNOWN_ISSUES.md#ki-006)) |
+| NFR-02 | **Numeric fidelity.** No float rounding of statistics | Partly met. `NUMERIC(20,6)` column and `Decimal` conversion in the transformer (both `COMMITTED`) avoid float error, but the column rounds beyond 6 decimal places ([ADR-0005 review](adr/0005-observation-storage-model.md#technical-review-2026-12-15)). The transformer hardening (`c43d026`) now reports `UNIT_MEASURE`/`UNIT_MULT`, but the schema has no column for the multiplier, so unit and scale would still be lost on storage ([KI-006](14_KNOWN_ISSUES.md#ki-006)) |
 | NFR-03 | **Idempotent storage.** Re-ingesting does not duplicate data | `PLANNED`. A unique constraint `(indicator_id, series_key, period)` exists, but `series_key` is positional and verified unstable across requests, so an upsert on it could overwrite the wrong series ([KI-006](14_KNOWN_ISSUES.md#ki-006)). No upsert logic exists |
 | NFR-04 | **Traceability.** Each figure traceable to source and run | Gap: observations have no link to `ingestion_runs`, and no raw payload or request metadata is retained ([04](04_DATABASE.md#5-design-gaps), [ADR-0007](adr/0007-observation-identity-and-provenance.md) Proposed) |
 | NFR-05 | **Self-documenting API** | `IMPLEMENTED · COMMITTED`: FastAPI OpenAPI at `/docs` |

@@ -108,7 +108,7 @@ No explicit indexes are declared. PostgreSQL creates indexes for primary keys an
 
 | Table | Purpose | Written by today |
 |---|---|---|
-| `data_sources` | A provider such as the ABS | `POST /api/v1/sources/` (`IMPLEMENTED · UNCOMMITTED`) |
+| `data_sources` | A provider such as the ABS | `POST /api/v1/sources/` (`IMPLEMENTED · COMMITTED`) |
 | `indicators` | A statistical measure from a source (code, name, unit, frequency) | Nothing in code (rows can only be inserted manually) |
 | `observations` | One value for one series and one period. Long/narrow layout ([ADR-0005](adr/0005-observation-storage-model.md)) | Nothing yet (`PLANNED`, [06](06_DATA_PIPELINE.md)) |
 | `ingestion_runs` | Audit row per ingestion attempt | Nothing yet (`PLANNED`) |
@@ -129,7 +129,7 @@ These are tracked in [14_KNOWN_ISSUES](14_KNOWN_ISSUES.md). They are listed here
 | `indicators.unit`/`frequency` are implicitly NOT NULL | Inserts without unit/frequency fail | [KI-004](14_KNOWN_ISSUES.md#ki-004) |
 | No unique `(source_id, code)` on `indicators` | Duplicate indicators possible | [KI-009](14_KNOWN_ISSUES.md#ki-009) |
 | No `ingestion_run_id` on `observations`, no `created_at`/`updated_at` anywhere | No lineage or audit of which run wrote a value | [KI-009](14_KNOWN_ISSUES.md#ki-009) |
-| Transformer emits `geography_code`, `measure_*`, `frequency_code` but `observations` stores only the `geography` name | Lossy mapping; geography name is not a stable key | [KI-006](14_KNOWN_ISSUES.md#ki-006) |
+| Transformer emits `geography_code`, `measure_*`, `frequency_code`, and (hardening, `c43d026`) all `dimensions`, `unit_measure`, `unit_mult` and other attributes, but `observations` stores only the `geography` name | Lossy mapping; geography name is not a stable key | [KI-006](14_KNOWN_ISSUES.md#ki-006) |
 | `series_key` is response-relative | The same real series gets different keys across requests (verified), and different series can share a key | [KI-006](14_KNOWN_ISSUES.md#ki-006), [ADR-0007](adr/0007-observation-identity-and-provenance.md) |
 | `indicators` has no dataflow/dataset column; SDMX unit attributes have no destination | Measure codes can collide across dataflows; unit and scale are lost | [ADR-0007](adr/0007-observation-identity-and-provenance.md) |
 | No migrations | Model changes are not applied to existing tables | [KI-008](14_KNOWN_ISSUES.md#ki-008) |

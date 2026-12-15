@@ -8,9 +8,9 @@ Related: [01 Requirements](01_PRODUCT_VISION.md#3-functional-requirements) · [0
 |---|---|---|---|
 | F-001 | Service liveness | `IMPLEMENTED · COMMITTED` | FR-01 |
 | F-002 | ABS data proxy | `IMPLEMENTED · COMMITTED` | FR-02, FR-03 |
-| F-003 | Data-source registry | `IMPLEMENTED · UNCOMMITTED` | FR-04 |
-| F-004 | Database health | `IMPLEMENTED · UNCOMMITTED` | FR-05 |
-| F-005 | SDMX-JSON transformation | `IMPLEMENTED · UNCOMMITTED` | FR-06 |
+| F-003 | Data-source registry | `IMPLEMENTED · COMMITTED` | FR-04 |
+| F-004 | Database health | `IMPLEMENTED · COMMITTED` | FR-05 |
+| F-005 | SDMX-JSON transformation | `IMPLEMENTED · COMMITTED` (hardening in `c43d026`) | FR-06 |
 | F-006 | Ingestion pipeline | `PLANNED` | FR-07, FR-08 |
 | F-007 | Indicator & observation query API | `PLANNED` | FR-09 |
 | F-008 | AI research briefs | `PLANNED` | FR-10 |
@@ -34,21 +34,22 @@ Related: [01 Requirements](01_PRODUCT_VISION.md#3-functional-requirements) · [0
 - **Gaps:** no period validation, no retries or caching, untransformed output ([KI-016](14_KNOWN_ISSUES.md#ki-016)).
 
 ## F-003 Data-source registry
-- **Status:** `IMPLEMENTED · UNCOMMITTED`.
+- **Status:** `IMPLEMENTED · COMMITTED` (`67bd680`).
 - **Behaviour:** create a source (unique name, valid HTTP URL) and list all sources.
-- **Acceptance (derived from code; untested):** 201 on create; 409 on duplicate name; 422 on invalid URL; list returns every row.
-- **Gaps:** oversize input → 500 ([KI-003](14_KNOWN_ISSUES.md#ki-003)); no update/delete; no auth ([KI-020](14_KNOWN_ISSUES.md#ki-020)); registry not used by the ABS client ([KI-007](14_KNOWN_ISSUES.md#ki-007)); **no tests**.
+- **Acceptance:** 201 on create; 409 on duplicate name (original row kept, session usable afterwards); 422 on invalid URL or missing field; list returns every row; no trailing slash → 307 ✔ `tests/unit/test_data_sources_api.py` (`423c25b`; in-memory SQLite, see [11 §4](11_TESTING.md#4-sqlite-test-database-limitations)).
+- **Gaps:** oversize input → 500 ([KI-003](14_KNOWN_ISSUES.md#ki-003); not testable on SQLite); no update/delete; no auth ([KI-020](14_KNOWN_ISSUES.md#ki-020)); registry not used by the ABS client ([KI-007](14_KNOWN_ISSUES.md#ki-007)).
 
 ## F-004 Database health
-- **Status:** `IMPLEMENTED · UNCOMMITTED`.
+- **Status:** `IMPLEMENTED · COMMITTED` (`67bd680`).
 - **Behaviour:** `SELECT 1` → 200 when connected.
-- **Gap:** DB down → unhandled 500 rather than a structured 503 ([KI-002](14_KNOWN_ISSUES.md#ki-002)); no tests.
+- **Acceptance:** 200 with `{"database": "connected", "status": "healthy"}`; `get_db` closes its session on success and on failure ✔ `tests/unit/test_database_health.py` (`423c25b`).
+- **Gap:** DB down → unhandled 500 rather than a structured 503 ([KI-002](14_KNOWN_ISSUES.md#ki-002)). A test records the current 500; it does not endorse it.
 
 ## F-005 SDMX-JSON transformation
-- **Status:** `IMPLEMENTED · UNCOMMITTED`. A library function, not exposed or invoked.
+- **Status:** `IMPLEMENTED · COMMITTED` (`df201b0`); defensive hardening in `c43d026`. A library function, not exposed or invoked.
 - **Behaviour:** see [06 §4](06_DATA_PIPELINE.md#4-transform-abs_transformertransform_abs_response).
-- **Acceptance:** 2 series × 2 periods → 4 records with correct geography, period and value ✔ `tests/unit/test_abs_transformer.py`.
-- **Gaps:** hard-coded dimension names ([KI-006](14_KNOWN_ISSUES.md#ki-006)); null values conflict with schema ([KI-005](14_KNOWN_ISSUES.md#ki-005)); observation attributes ignored; error paths untested.
+- **Acceptance:** 2 series × 2 periods → 4 records with correct geography, period and value ✔ `tests/unit/test_abs_transformer.py`. Real responses from five ABS dataflows (RES_DWELL ×2, CPI, BOP, JV): all dimensions kept, attributes resolved at their declared level, null values retained with `OBS_STATUS`, malformed keys and indexes → `ValueError` ✔ `tests/unit/test_abs_transformer_fixtures.py` (`c43d026`). Not tested against any non-ABS provider.
+- **Gaps:** positional `series_key` is not a stable identity ([KI-006](14_KNOWN_ISSUES.md#ki-006), [ADR-0007](adr/0007-observation-identity-and-provenance.md) Proposed); null values conflict with the schema ([KI-005](14_KNOWN_ISSUES.md#ki-005)); dimensions and unit multiplier have no column; only ABS dataflows tested. As committed (`df201b0`), dimension names were hard-coded and attributes ignored; the hardening (`c43d026`) fixes that.
 
 ## F-006 Ingestion pipeline (planned)
 - **Status:** `PLANNED` (models exist; design `PROPOSED` in [06 §5](06_DATA_PIPELINE.md#5-planned-ingestion-pipeline)).

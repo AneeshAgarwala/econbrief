@@ -58,7 +58,7 @@ The schema uses only long-standing PostgreSQL features (`SERIAL`, `NUMERIC`, `TI
 
 ## 2. Technology choices, rationale and alternatives
 
-**Rationale provenance.** "Recorded" means the owner wrote the reason (originally in `docs/decisions.md`, now ADR-0001…0003). "Not recorded" means the reasons shown are the usual arguments for this choice and need owner confirmation. Do not quote them as the owner's reasoning.
+**Rationale provenance.** "Recorded" means the owner wrote the reason (originally in `docs/decisions.md`, now ADR-0001…0003; the original file was removed and remains in history at `01440a3`). "Not recorded" means the reasons shown are the usual arguments for this choice and need owner confirmation. Do not quote them as the owner's reasoning.
 
 ### FastAPI (web framework): `IMPLEMENTED`
 - **Role:** declares routes, resolves dependencies (`Depends(get_db)`), validates inputs through Pydantic, serialises responses (`response_model`), and generates OpenAPI at `/docs`.
@@ -87,7 +87,7 @@ The schema uses only long-standing PostgreSQL features (`SERIAL`, `NUMERIC`, `TI
 - Rationale not recorded. Alternatives: psycopg2 (legacy), asyncpg (async only).
 
 ### Pydantic v2 (validation and serialisation): `IMPLEMENTED`
-- **Role:** FastAPI uses it for path and query validation in the committed ABS router. Explicit request/response schemas exist only in `backend/app/schemas/data_source.py` (`UNCOMMITTED` file).
+- **Role:** FastAPI uses it for path and query validation in the committed ABS router. Explicit request/response schemas exist only in `backend/app/schemas/data_source.py` (`COMMITTED`, `67bd680`).
 - It ships with FastAPI, so there was no real alternative within this stack.
 
 ### python-dotenv (configuration): `IMPLEMENTED`
@@ -95,7 +95,7 @@ The schema uses only long-standing PostgreSQL features (`SERIAL`, `NUMERIC`, `TI
 - Alternative: `pydantic-settings` (typed, validated settings), `PROPOSED` in [10](10_CODING_STANDARDS.md#3-proposed-standards).
 
 ### pytest (testing): `IMPLEMENTED`
-- **Role:** runs the unit tests in `tests/unit/`. It is configured in `pytest.ini` (`UNCOMMITTED` file) with `pythonpath = .` and `testpaths = tests`.
+- **Role:** runs the unit tests in `tests/unit/`. It is configured in `pytest.ini` (`COMMITTED`, `67bd680`) with `pythonpath = .` and `testpaths = tests`.
 - Alternative: unittest.
 
 ### Uvicorn (ASGI server): `IMPLEMENTED` (dependency only)

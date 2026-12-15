@@ -4,27 +4,37 @@ Related: [08 Roadmap](08_ROADMAP.md) · [14 Known issues](14_KNOWN_ISSUES.md)
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There are **no git tags**. The version numbers shown are the `version=` string in `FastAPI(...)` in `backend/app/main.py`. That string changed from `0.1.0` to `0.2.0` in `56a9dde`.
 
-## [Unreleased]: working tree on `feature/abs-api-integration` (staged, not committed, as of 2026-12-15)
+## [Unreleased]: `feature/abs-api-integration`, committed locally and not pushed (as of 2026-12-15)
 
-### Added
+### docs: refresh documentation to the committed state
+- Status labels, KI-001/005/006/018, testing strategy (SQLite limitations) and changelog updated to the committed state. `docs/decisions.md` references corrected. ADR-0007 remains **Proposed**.
+
+### `b811a7a`: chore: use a placeholder password in .env.example
+- `.env.example` uses an unmistakable placeholder password.
+
+### `c43d026`: fix: harden ABS SDMX-JSON transformer
+- Validates series-key structure; keeps all series dimensions in `dimensions`; `None` instead of `KeyError` for absent `MEASURE`/`REGION`/`FREQ`; resolves dataset-, series- and observation-level attributes (`status` from `OBS_STATUS`, plus `unit_measure`, `unit_mult`, `obs_comment`, `attributes`). `series_key` semantics and null-value retention unchanged. No schema change.
+- Real ABS SDMX-JSON fixtures (`tests/fixtures/abs/`: RES_DWELL ×2, CPI, BOP, JV) and fixture-based transformer tests, including error paths.
+
+### `423c25b`: test: add data sources API and database health tests
+- Tests for `POST`/`GET /api/v1/sources/`, `GET /api/v1/database/health` and `get_db` session closing, on an isolated in-memory SQLite database per test.
+- `tests/conftest.py`: test-only `DATABASE_URL`, so the suite needs neither `.env` nor PostgreSQL (mitigates KI-001 for tests only).
+
+### `0298797`: docs: add project documentation, ADRs and agent guidance
+- Documentation system: `docs/00`–`15`, `docs/adr/` (ADR-0001…0007; ADR-0007 **Proposed**), and root `AGENTS.md`. `docs/decisions.md` migrated to ADR-0001…0003 and removed (in history at `01440a3`).
+- Includes the documentation audit and review passes of 2026-12-15: two-axis status convention; supported vs. observed versions; data paths, failure boundaries and data lifecycle; git-safety, API-contract, data-provenance and scope rules for agents; ADR review (provenance labelling, ADR-0005 technical review, ADR-0006 Alembic sequence, ADR-0007 design by concern).
+
+### `df201b0`: feat: add ABS SDMX-JSON transformer
+- SDMX-JSON → flat records transformer (`backend/app/services/abs_transformer.py`) and its unit test.
+- `scripts/inspect_abs_response.py`, which prints the structure of a live ABS response.
+
+### `67bd680`: feat: add data sources API and database health check
 - `get_db` session dependency (`backend/app/db/database.py`).
 - `GET /api/v1/database/health` DB connectivity check (`backend/app/api/database.py`).
 - Data-source registry: `POST` and `GET /api/v1/sources/` (`backend/app/api/data_sources.py`) with Pydantic schemas `DataSourceCreate` and `DataSourceResponse` (`backend/app/schemas/data_source.py`).
-- SDMX-JSON → flat records transformer (`backend/app/services/abs_transformer.py`) and its unit test.
-- `scripts/inspect_abs_response.py`, which prints the structure of a live ABS response.
-- `pytest.ini` (`pythonpath = .`, `testpaths = tests`).
-- `backend/__init__.py`.
-- Documentation system: `docs/00`–`15`, `docs/adr/`, and root `AGENTS.md`. `docs/decisions.md` migrated to ADR-0001…0003.
-- Documentation review (2026-12-15, second pass): two-axis status convention (implementation vs. repository); `02` supported vs. observed versions and runtime roles; `03` data paths, layer responsibilities, failure boundaries and data lifecycle; `01` repository facts separated from owner goals; `AGENTS.md` git-safety, API-contract, data-provenance and scope rules; proposed ADR-0007 (observation identity). KI-006 and KI-016 strengthened with live-verified evidence.
-- ADR review (2026-12-15): ADR-0003 implementation check, owner text separated from added context; ADR-0004 separates unique constraints, (unimplemented) upserts and (unevaluated) pgvector; ADR-0005 technical review and multi-provider assumptions; ADR-0006 states `create_all` is not a migration system and details the proposed Alembic sequence; ADR-0007 (still Proposed) adds a design-by-concern section and three owner questions.
-- Documentation audit (2026-12-15): corrected verification claims, untracked `frontend/` status, diagram syntax and roadmap alignment; added missing limitations to KI-009 and KI-012.
-
-### Changed
-- `backend/app/main.py` registers the database and data-sources routers.
-- `backend/app/models/__init__.py`: leading blank line removed (no functional change).
-
-### Known issues introduced
-- KI-002, KI-003, KI-005, KI-006, KI-014, KI-015 ([14_KNOWN_ISSUES](14_KNOWN_ISSUES.md)).
+- `pytest.ini` (`pythonpath = .`, `testpaths = tests`); `backend/__init__.py`.
+- `backend/app/main.py` registers the database and data-sources routers; `backend/app/models/__init__.py`: leading blank line removed (no functional change).
+- Known issues introduced: KI-002, KI-003, KI-005, KI-006, KI-014, KI-015 ([14_KNOWN_ISSUES](14_KNOWN_ISSUES.md)).
 
 ## [0.2.0]: `feature/abs-api-integration` (pushed, not merged to `main`)
 

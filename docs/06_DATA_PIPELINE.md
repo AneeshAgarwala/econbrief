@@ -9,7 +9,7 @@ Related: [04 Database](04_DATABASE.md) · [05 API](05_API.md) · [07 AI/RAG](07_
 | Stage | Component | Status |
 |---|---|---|
 | Fetch | `services/abs_client.py: fetch_abs_data` | `IMPLEMENTED` |
-| Transform | `services/abs_transformer.py: transform_abs_response` | `IMPLEMENTED · UNCOMMITTED`; not called by any endpoint or script |
+| Transform | `services/abs_transformer.py: transform_abs_response` | `IMPLEMENTED · COMMITTED` (`df201b0`); 2026-12-15 hardening in `c43d026`; not called by any endpoint or script |
 | Map to indicators | none | `PLANNED` |
 | Persist (upsert observations) | none | `PLANNED` |
 | Run tracking | `IngestionRun` model only | `PLANNED` |
@@ -55,32 +55,42 @@ flowchart TD
 
 ## 4. Transform: `abs_transformer.transform_abs_response`
 
-Status: `IMPLEMENTED · UNCOMMITTED`.
+Status: `IMPLEMENTED · COMMITTED` (`df201b0`). The defensive hardening described here was added in `c43d026` (2026-12-15). Not called by any endpoint or script.
 
 Input: the full SDMX-JSON dict. Output: `list[dict]`, one record per observation.
 
-**Algorithm (as written):**
+**Algorithm (as written, with the hardening):**
 1. Take `data.dataSets[0]`. Raise `ValueError` if there are none. Further datasets are ignored.
 2. Require exactly one observation dimension, with id `TIME_PERIOD` (otherwise `ValueError`).
-3. For each series key (e.g. `"0:1:0"`), split on `:` and resolve each index through `structure.dimensions.series[*].values` using `keyPosition`. Raise `ValueError` on an out-of-range or non-integer index. A key with fewer parts than there are dimensions raises an unchecked `IndexError` (verified).
-4. **Read the `MEASURE`, `REGION` and `FREQ` dimensions by name.** If any is missing, this raises `KeyError` (verified) ([KI-006](14_KNOWN_ISSUES.md#ki-006)).
-5. For each observation, map the time index to its `TIME_PERIOD` id. Convert `observation[0]` to `Decimal(str(v))`, or `None` if null.
+3. Resolve **dataset-level** attributes (`structure.attributes.dataSet`, indexes in `dataSets[0].attributes`).
+4. For each series key (e.g. `"0:1:0"`), require exactly one non-negative integer part per series dimension (otherwise `ValueError`), then resolve each index through `structure.dimensions.series[*].values` using `keyPosition` (out of range → `ValueError`).
+5. Keep **every** series dimension in `dimensions`. Fill the `MEASURE`, `REGION` and `FREQ` convenience fields when those dimensions exist; otherwise they are `None` (previously `KeyError`).
+6. Resolve **series-level** attributes from `series[key].attributes`.
+7. For each observation, map the time index to its `TIME_PERIOD` id (out of range → `ValueError`). Convert `observation[0]` to `Decimal(str(v))`, or keep `None` for a null value (null observations are retained; persistence policy is undecided, [KI-005](14_KNOWN_ISSUES.md#ki-005)). Resolve **observation-level** attributes from `observation[1:]`.
+
+An attribute index that is `null` or absent means "not set" (`None`). An index outside the declared values raises `ValueError`. The three attribute levels are merged into one `attributes` dict per record.
 
 **Output record:**
 
 | Field | Example | Present in DB? |
 |---|---|---|
-| `measure_code` / `measure_name` | `1` / `Number of Established House Transfers` | Intended for `indicators.code`/`name` (not wired) |
-| `geography_code` | `1GSYD` | **No column** |
-| `geography` | `Greater Sydney` | `observations.geography` |
+| `measure_code` / `measure_name` | `1` / `Number of Established House Transfers`; `None` without `MEASURE` | Intended for `indicators.code`/`name` (not wired) |
+| `geography_code` | `1GSYD`; `None` without `REGION` | **No column** |
+| `geography` | `Greater Sydney`; `None` without `REGION` | `observations.geography` (NOT NULL) |
 | `frequency_code` | `Q` | Intended for `indicators.frequency` (not wired) |
-| `series_key` | `0:0:0` | `observations.series_key` |
+| `dimensions` | `{"MEASURE": {"code": "1", "name": "…"}, "REGION": {…}, "FREQ": {…}}`, all series dimensions in key order | **No column** ([ADR-0007](adr/0007-observation-identity-and-provenance.md) proposes one; Proposed) |
+| `series_key` | `0:0:0`, **unchanged**: positional and response-relative | `observations.series_key` (unsafe as an identity, [KI-006](14_KNOWN_ISSUES.md#ki-006)) |
 | `period` | `2020-Q1` | `observations.period` |
 | `value` | `Decimal('10009')` or `None` | `observations.value` (**NOT NULL**, [KI-005](14_KNOWN_ISSUES.md#ki-005)) |
-| `status` | always `None` (`OBS_STATUS` is ignored) | `observations.status` |
-| *(not emitted)* | `UNIT_MEASURE`, `UNIT_MULT` | `indicators.unit` is NOT NULL but has no source; the scale multiplier is lost ([ADR-0007](adr/0007-observation-identity-and-provenance.md)) |
+| `status` | `OBS_STATUS` code, e.g. `q` ("not available"), or `None` | `observations.status` |
+| `unit_measure` | `NUM`, `AUD`, `IN` | Intended for `indicators.unit` (not wired) |
+| `unit_mult` | `"0"`, `"3"`, `"6"` (the code; **not applied** to `value`) | **No column** |
+| `obs_comment` | `None` in every tested response | **No column** |
+| `attributes` | `{id: {"code", "name"} or None}` for every declared attribute at any level, e.g. `BASE_PERIOD`, `DECIMALS` | **No column** |
 
-Test coverage: one happy-path test (`tests/unit/test_abs_transformer.py`). Error paths are untested ([11](11_TESTING.md)).
+**Tested scope.** Real responses from five ABS requests, saved on 2026-12-15 ([`tests/fixtures/abs/`](../tests/fixtures/abs/README.md)): `RES_DWELL` (two requests), `CPI`, `BOP` (no `REGION`; null values with `OBS_STATUS`) and `JV` (`UNIT_MULT = 3`). Not tested: other SDMX providers, multiple datasets, attribute values without an `id`. Compatibility beyond these ABS dataflows is **not established**.
+
+Test coverage: `tests/unit/test_abs_transformer.py` (inline fixture) and `tests/unit/test_abs_transformer_fixtures.py` (real fixtures plus error paths) ([11](11_TESTING.md)).
 
 ## 5. Planned ingestion pipeline
 
@@ -90,7 +100,7 @@ The models and the transformer show the intent: fetch → transform → persist,
 flowchart LR
     TRG["Trigger<br/>(CLI / API / scheduler)<br/>PROPOSED"]:::planned --> RUN["Create ingestion_runs row<br/>status=running<br/>PLANNED"]:::planned
     RUN --> F["fetch_abs_data<br/>IMPLEMENTED"]:::done
-    F --> T["transform_abs_response<br/>IMPLEMENTED, UNCOMMITTED"]:::done
+    F --> T["transform_abs_response<br/>IMPLEMENTED"]:::done
     T --> MAP["Upsert indicator<br/>(source_id, measure_code)<br/>PLANNED"]:::planned
     MAP --> UP["Upsert observations<br/>ON CONFLICT on a stable series identity<br/>(see ADR-0007, Proposed)<br/>PLANNED"]:::planned
     UP --> FIN["Update run: status, completed_at,<br/>records_processed<br/>PLANNED"]:::planned

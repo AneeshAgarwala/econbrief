@@ -4,7 +4,7 @@ Related: [00 Overview](../00_OVERVIEW.md) · [02 Tech stack](../02_TECH_STACK.md
 
 An ADR records one significant decision: its context, the decision itself, alternatives and consequences. ADRs are immutable once accepted. To change a decision, write a new ADR that supersedes the old one. Clarifications that leave the decision unchanged (provenance labels, implementation checks, dated technical reviews) may be added to an accepted ADR; they must never rewrite the owner's words.
 
-**Provenance matters.** ADR-0001…0003 were migrated from the owner's original `docs/decisions.md` (DEC-001…003), with the owner's rationale text preserved. ADR-0007 is a **proposal** drafted during a documentation review; it is not a decision. ADR-0004…0006 were **recorded retroactively** from decisions visible in the code, *without* a rationale written by the owner. Their "Rationale" sections are marked unconfirmed and need owner review.
+**Provenance matters.** ADR-0001…0003 were migrated from the owner's original `docs/decisions.md` (DEC-001…003), with the owner's rationale text preserved. That file was removed after migration; it remains in git history at `01440a3`. ADR-0007 is a **proposal** drafted during a documentation review; it is not a decision. ADR-0004…0006 were **recorded retroactively** from decisions visible in the code, *without* a rationale written by the owner. Their "Rationale" sections are marked unconfirmed and need owner review.
 
 | ADR | Title | Status | Provenance |
 |---|---|---|---|

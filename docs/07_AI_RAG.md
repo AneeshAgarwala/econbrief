@@ -9,7 +9,7 @@ Related: [01 Product vision](01_PRODUCT_VISION.md) · [04 Database](04_DATABASE.
 | Asset | Status | Relevance |
 |---|---|---|
 | Structured observations table (`NUMERIC` values, period, geography) | Schema `IMPLEMENTED`, **no data loaded** | The ground truth that briefs must cite |
-| ABS client + transformer | `IMPLEMENTED` (client `COMMITTED`, transformer `UNCOMMITTED`) | Supplies the data. Traceability of figures depends on [ADR-0007](adr/0007-observation-identity-and-provenance.md) (Proposed) |
+| ABS client + transformer | `IMPLEMENTED · COMMITTED` (transformer hardening in `c43d026`) | Supplies the data. Traceability of figures depends on [ADR-0007](adr/0007-observation-identity-and-provenance.md) (Proposed) |
 | PostgreSQL | `IMPLEMENTED` | Could host vectors via `pgvector` (extension availability not checked) |
 
 **Hard dependency:** briefs need data in the database. That means the ingestion pipeline ([06 §5](06_DATA_PIPELINE.md#5-planned-ingestion-pipeline)) has to come first.

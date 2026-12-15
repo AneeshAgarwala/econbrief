@@ -30,7 +30,7 @@ Write them together, e.g. `IMPLEMENTED · UNCOMMITTED`. Code can be implemented 
 | Inspect a live ABS payload | `python -m scripts.inspect_abs_response` (network) |
 
 Gotchas (verified unless noted):
-- **`DATABASE_URL` must be set** (in `.env`) even to import the app or run tests. Without it, `RuntimeError` at import ([KI-001](docs/14_KNOWN_ISSUES.md#ki-001)). No test touches the database.
+- **`DATABASE_URL` must be set** (in `.env`) to import or run the app. Without it, `RuntimeError` at import ([KI-001](docs/14_KNOWN_ISSUES.md#ki-001)). The test suite does not need it: `tests/conftest.py` sets a test-only in-memory SQLite URL, so tests never read `.env` or touch PostgreSQL.
 - Scripts must run as **modules** (`python -m scripts.x`). Running them by file path fails ([KI-011](docs/14_KNOWN_ISSUES.md#ki-011)).
 - `create_all` does **not** migrate existing tables (documented SQLAlchemy behaviour; not exercised here) ([KI-008](docs/14_KNOWN_ISSUES.md#ki-008)).
 - The canonical sources path is `/api/v1/sources/` (with slash); without it you get a 307.
@@ -45,7 +45,9 @@ backend/app/schemas/         Pydantic v2 request/response models
 backend/app/models/          SQLAlchemy models, one per file, re-exported in __init__.py
 backend/app/db/database.py   engine, SessionLocal, Base, get_db
 scripts/                     dev utilities (run with python -m)
+tests/conftest.py            test-only DATABASE_URL + in-memory SQLite fixtures (client, db_engine)
 tests/unit/                  pytest unit tests
+tests/fixtures/abs/          real ABS SDMX-JSON responses (see its README)
 docs/                        documentation (see docs/00_OVERVIEW.md)
 ```
 
