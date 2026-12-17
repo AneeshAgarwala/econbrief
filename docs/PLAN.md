@@ -1,13 +1,14 @@
 # EconBrief
+
 ## Product Discovery and Pilot Plan — Version 1.0
 
 **Product theme:** From economic data to research insight.
 
-**Initial geographical focus:** Australia  
-**Primary audience:** Economic researchers and economists  
+**Initial geographical focus:** Australia\
+**Primary audience:** Economic researchers and economists\
 **Product stage:** Pilot
 
----
+------------------------------------------------------------------------
 
 # 1. Executive Summary
 
@@ -15,9 +16,9 @@ EconBrief is an academically grounded Australian economic data exploration and r
 
 The platform aims to bring together three stages of economic research:
 
-1. Discovering and accessing authoritative economic data.
-2. Exploring economic indicators and understanding their statistical and economic significance.
-3. Communicating findings through structured, evidence-backed research briefs.
+1.  Discovering and accessing authoritative economic data.
+2.  Exploring economic indicators and understanding their statistical and economic significance.
+3.  Communicating findings through structured, evidence-backed research briefs.
 
 The initial pilot will focus on a curated collection of Australian economic indicators. Users will be able to explore historical data, compare indicators, access relevant definitions and methodological information, and receive contextual economic guidance.
 
@@ -128,22 +129,13 @@ The proposed initial institutional sources are:
 
 **Australian Bureau of Statistics (ABS)**
 
-Potential coverage:
-- Consumer Price Index.
-- Employment and unemployment.
-- Gross Domestic Product.
-- Wages and household income.
-- Population statistics.
+Potential coverage: - Consumer Price Index. - Employment and unemployment. - Gross Domestic Product. - Wages and household income. - Population statistics.
 
 Website: https://www.abs.gov.au/
 
 **Reserve Bank of Australia (RBA)**
 
-Potential coverage:
-- Cash rate.
-- Selected lending rates.
-- Monetary policy information.
-- Relevant financial and economic statistics.
+Potential coverage: - Cash rate. - Selected lending rates. - Monetary policy information. - Relevant financial and economic statistics.
 
 Website: https://www.rba.gov.au/
 
@@ -155,15 +147,15 @@ Website: https://treasury.gov.au/
 
 The pilot will begin with four curated themes:
 
-1. Inflation and prices.
-2. Employment and the labour market.
-3. Economic growth.
-4. Interest rates and monetary policy.
+1.  Inflation and prices.
+2.  Employment and the labour market.
+3.  Economic growth.
+4.  Interest rates and monetary policy.
 
 ## Proposed initial indicator catalogue
 
 | Theme | Potential indicators |
-|---|---|
+|------------------------------------|------------------------------------|
 | Inflation | Headline CPI, trimmed mean inflation, selected price categories |
 | Employment | Unemployment rate, employment growth, labour force participation |
 | Economic growth | Real GDP growth, GDP per capita, household consumption |
@@ -222,24 +214,13 @@ Two types of research output are envisioned.
 
 A focused report examining one economic indicator.
 
-Potential contents:
-- Indicator overview and definition.
-- Latest available observations.
-- Historical trends.
-- Charts and tables.
-- Economic and statistical context.
-- Key observations.
-- Source references and limitations.
+Potential contents: - Indicator overview and definition. - Latest available observations. - Historical trends. - Charts and tables. - Economic and statistical context. - Key observations. - Source references and limitations.
 
 **Topic-based research briefs — subsequent stage**
 
 A broader report investigating a research question using multiple indicators.
 
-Potential topics:
-- Understanding Australia's cost-of-living pressures.
-- Investigating Australian labour market conditions.
-- Examining the relationship between inflation and interest rates.
-- Understanding changes in Australian economic growth.
+Potential topics: - Understanding Australia's cost-of-living pressures. - Investigating Australian labour market conditions. - Examining the relationship between inflation and interest rates. - Understanding changes in Australian economic growth.
 
 These reports should connect multiple datasets and clearly explain the evidence supporting their conclusions.
 
@@ -259,10 +240,7 @@ Make relevant definitions, measurement methods, transformations and assumptions 
 
 ### 8.3 Distinguish evidence from interpretation
 
-Clearly separate:
-- What the data demonstrates.
-- What the evidence may suggest.
-- What remains a hypothesis or requires further investigation.
+Clearly separate: - What the data demonstrates. - What the evidence may suggest. - What remains a hypothesis or requires further investigation.
 
 ### 8.4 Communicate uncertainty and limitations
 
@@ -310,14 +288,14 @@ These exclusions are intended to protect the focus and manageability of the pilo
 
 **Research question:** How has Australian inflation evolved, and how does it compare with interest rates?
 
-1. The user discovers the Australian CPI indicator.
-2. The user reads its definition, methodology and source information.
-3. The user explores historical inflation observations.
-4. The user discovers the RBA cash rate indicator.
-5. The user compares the two indicators over an appropriate period.
-6. EconBrief provides relevant statistical and economic context.
-7. The user records observations and develops their own interpretation.
-8. The user creates an indicator brief containing charts, findings and references.
+1.  The user discovers the Australian CPI indicator.
+2.  The user reads its definition, methodology and source information.
+3.  The user explores historical inflation observations.
+4.  The user discovers the RBA cash rate indicator.
+5.  The user compares the two indicators over an appropriate period.
+6.  EconBrief provides relevant statistical and economic context.
+7.  The user records observations and develops their own interpretation.
+8.  The user creates an indicator brief containing charts, findings and references.
 
 This illustrates the intended connection between data discovery, exploration and research communication.
 
@@ -328,7 +306,7 @@ The pilot should be evaluated on usefulness and research quality, not simply the
 Proposed evaluation dimensions:
 
 | Dimension | Questions to evaluate |
-|---|---|
+|------------------------------------|------------------------------------|
 | Data discovery | Can users find relevant indicators efficiently? |
 | Data reliability | Are observations accurate and traceable to their sources? |
 | Data usability | Can users explore and compare indicators without unnecessary effort? |
@@ -367,19 +345,185 @@ If the pilot demonstrates value, introduce topic-based research briefs, addition
 
 # 13. Open Product Decisions
 
-The following questions remain unresolved and should be addressed before finalising the product requirements:
+The decisions fall into three tiers. Tier 0 shapes everything else and should be settled first. Tier 1 covers product behaviour. Tier 2 covers technical choices. A separate list holds tasks: things to check, not things to decide.
 
-1. **User workflow:** Which research tasks should EconBrief make substantially easier than existing alternatives?
-2. **Data coverage:** How many indicators should the initial curated catalogue contain?
-3. **Indicator selection:** Which exact ABS and RBA series should be prioritised?
-4. **Comparison functionality:** Should users be able to compare any compatible indicators or only predefined combinations?
-5. **Analytical guidance:** How much context should be provided for each indicator?
-6. **Reporting format:** What structure and level of customisation should indicator briefs support?
-7. **Validation:** Which researchers or economists can provide feedback during the pilot?
+**Status key:** ✅ Decided · 🟡 Proposed (awaiting confirmation) · ⬜ Open
 
-These decisions should be refined through product discovery and user feedback rather than assumed in advance.
+## 13.1 Summary
 
----
+| \# | Decision | Tier | Status | Decide by |
+|----|----------|------|--------|-----------|
+| D0 | Project purpose | 0 | ✅ Decided: portfolio now, product later | Before Phase 1 |
+| D1 | Workflow wedge | 0 | ✅ Decided: B core, C payoff | Before Phase 1 |
+| D2 | Catalogue size | 1 | ✅ Decided | Phase 1 |
+| D3 | Indicator selection | 1 | ✅ Decided: 4 themes; new themes after pilot | Phase 1 |
+| D4 | Comparison functionality | 1 | ✅ Decided | Phase 2 |
+| D5 | Depth of analytical guidance | 1 | ✅ Decided | Phase 3 |
+| D6 | Indicator brief format | 1 | ✅ Decided: fixed template + exports | Phase 4 |
+| D7 | Pilot validation | 1 | ✅ Decided (with caveat) | Phase 5 |
+| D8 | Role of AI | 1 | ✅ Decided: factual drafting only (client and model open) | Before Phase 3 |
+| D9 | Frontend framework | 2 | ✅ Decided: React / Next.js | Phase 2 |
+| D10 | Hosting and storage | 2 | 🟡 Partly decided: Postgres, free-tier cloud (providers, brief storage open) | Phase 2 |
+
+Outcomes of 17 Dec 2026 are recorded in the table above. Details are in [Spec.md](Spec.md) and [Tech_stack.md](Tech_stack.md).
+
+## 13.2 Tier 0: foundational decisions
+
+### D0. Project purpose ✅
+
+**Question:** Is EconBrief mainly a portfolio project showing engineering and product skills, or a product meant to win real users?
+
+**Why it matters:** The answer sets how much polish the pilot needs, how prominent AI features should be (D8), and what counts as success (§11).
+
+**Options:**
+
+- **Portfolio-first:** judge success by technical quality, sound data handling and a convincing end-to-end demo.
+- **Product-first:** judge success by external users adopting it, which needs real validation (see D7).
+- **Portfolio now, product later:** build to a product standard, validate personally during the pilot, and add external users afterwards.
+
+**Recommendation:** Portfolio now, product later. This is the option that fits D7.
+
+### D1. Workflow wedge ✅
+
+**Question:** Which research task should EconBrief make *substantially* easier than existing tools?
+
+**Context:** Researchers already have workable, if fragmented, options. They can download from ABS Data Explorer or the RBA statistical tables, clean and chart in Excel, R or Python, and write up in Word or LaTeX. Aggregators such as FRED cover some Australian series but with little local methodological context. A new tool is adopted only if it is clearly better at one specific step, not slightly better at all of them. Candidate wedges:
+
+| Candidate wedge | Pain it removes | What it means for the product |
+|-----------------|-----------------|-------------------------------|
+| **A. Fast, trustworthy data access** | Finding the right series across ABS and RBA, handling SDMX and XLSX formats, keeping data current | A strong catalogue, clean downloads and reliable updates. Briefs become secondary. |
+| **B. Interpretation in context** | Hunting through explanatory notes for definitions, seasonal adjustment, revisions and series breaks | Rich indicator pages and comparison warnings. This sets EconBrief apart from FRED. |
+| **C. From data to write-up** | Copying charts and numbers into documents and building citations by hand | Brief generation with automatic references and charts that are ready to export |
+
+**Recommendation:** Use **B as the core differentiator**, with **C as the visible payoff**. A is needed as a foundation but does not set EconBrief apart on its own. Revisit this once you have used the pilot yourself for real research tasks (see D7).
+
+## 13.3 Tier 1: product decisions
+
+### D2. Catalogue size ✅
+
+**Decision:** 20–30 indicators for the initial pilot.
+
+**Implications:**
+
+- Count **series**, not just indicators. With seasonally adjusted, trend and original versions, and growth-rate variants, 20–30 indicators may mean 40–60 series to ingest and validate.
+- Each indicator needs a guidance paragraph (D5): roughly 20–30 paragraphs to write and check.
+- Four themes may be too narrow for 20–30 indicators. See D3.
+
+### D3. Indicator selection ✅
+
+**Direction given:** broad macroeconomic coverage.
+
+**Proposal:** Keep the four existing themes and add up to three more to reach 20–30 indicators:
+
+| Theme | Status | Example indicators |
+|-------|--------|--------------------|
+| Inflation and prices | Existing | Headline CPI, trimmed mean, weighted median, selected CPI groups, Wage Price Index |
+| Labour market | Existing | Unemployment rate, employment growth, participation rate, underemployment rate, hours worked |
+| Economic growth | Existing | Real GDP growth, GDP per capita, household consumption, business investment |
+| Interest rates and monetary policy | Existing | Cash rate target, variable housing lending rate, 10-year government bond yield |
+| External sector | Proposed | Trade balance, terms of trade, AUD/USD exchange rate (trade-weighted index) |
+| Housing | Proposed | Residential property prices, dwelling approvals, housing credit growth |
+| Population | Proposed | Estimated resident population, population growth |
+
+**Selection criteria:** each series must have authoritative publication, at least 20 years of history where possible, clear metadata, a licence that permits reuse, and ingestion that can be automated.
+
+**To confirm:** whether to add the proposed themes, and the final list of series (see the tasks in 13.5).
+
+### D4. Comparison functionality ✅
+
+**Decision:** Start with **predefined combinations**. Move to any compatible combination later if that proves feasible.
+
+**Proposed initial combinations:**
+
+- Headline CPI vs trimmed mean inflation
+- CPI inflation vs cash rate target
+- Unemployment rate vs wage growth
+- Cash rate vs variable housing lending rate
+- Real GDP growth vs employment growth
+
+**Compatibility rules for the later "any compatible combination" stage:**
+
+- Different frequencies are allowed. Each series is shown at its native frequency and clearly labelled. There is no silent resampling.
+- Different units: suggest converting both series to % change first, and offer a dual axis only with a visible warning.
+- Mixed seasonal adjustment (seasonally adjusted, trend, original) is not allowed.
+
+### D5. Depth of analytical guidance ✅
+
+**Decision:** About one paragraph of economic context per indicator.
+
+**Proposed structure:** a fixed set of short metadata fields, followed by the paragraph.
+
+- **Fields:** definition, unit, frequency, seasonal adjustment, source, release timing, known breaks in the series.
+- **Paragraph (about 100–150 words):** why the indicator matters, how it is commonly used, and its main limitation or common misreading.
+
+### D6. Indicator brief format ✅
+
+**Options:**
+
+| Option | Description | Strengths | Weaknesses |
+|--------|-------------|-----------|------------|
+| **A. Fixed template** | Standard sections filled automatically. The user edits the text only. | Quick to build. Consistent output. Enforces the standards in §8. | Rigid. Little room for the user's own angle. |
+| **B. Template with optional sections** | The same core sections, plus optional sections the user can switch on or off (e.g. extra chart, comparison, policy context) | Flexible enough for real use. Still structured. | More UI and testing work |
+| **C. Export building blocks** | No full brief. The user exports charts (PNG/SVG), tables (CSV) and a pre-formatted citation to use in their own documents. | Fits existing workflows (Word, LaTeX). Least to build. | Weakest version of wedge C (D1) |
+
+**Recommended core template (applies to A and B):**
+
+1. Indicator overview and definition
+2. Latest observation and recent change
+3. Historical trend (chart and table)
+4. Context and methodology
+5. **What the data shows** (observed facts)
+6. **What it may suggest** (the user's interpretation)
+7. **Limitations and open questions**
+8. Sources and references
+
+**Recommendation:** Build **A first**, with export to Markdown and PDF. Include **C's chart and data export** from the start, because it is cheap to build and useful on its own. Grow into **B** after the pilot.
+
+### D7. Pilot validation ✅ (with caveat)
+
+**Decision:** During the pilot, the product creator will be the only person validating it.
+
+**Caveat:** This conflicts with §11, which calls for validation by real researchers or economists. To keep self-validation honest:
+
+- Use EconBrief for at least 3–5 real research questions, and record time taken and friction points against your current workflow.
+- Keep a log of data errors and guidance errors found.
+- Before any claims beyond the portfolio (see D0), have at least one external economist review a sample of indicator guidance and briefs.
+- Update §11 and Phase 5 of the roadmap to match this decision.
+
+### D8. Role of AI ✅
+
+**Question:** Does the pilot use AI-generated content? If it does, where?
+
+**Options:**
+
+- **None:** all guidance is curated and all brief text is written by the user.
+- **Grounded drafting of facts only:** an LLM drafts the "What the data shows" section using only stored data and curated metadata. Each figure it states is checked against the database, and the user reviews and edits the draft. The LLM never writes interpretation.
+- **Broader assistance:** AI-drafted interpretation or Q&A. This is not recommended for the pilot, given §8.4 and the exclusions in §9.
+
+**Recommendation:** Grounded drafting of facts only. Its priority depends on D0: higher if the project is portfolio-first.
+
+## 13.4 Tier 2: technical decisions
+
+### D9. Frontend framework ✅
+
+**Options:** React/Next.js (a large ecosystem with strong charting libraries), or a lighter server-rendered approach (e.g. FastAPI templates with HTMX). Decide by the start of Phase 2.
+
+### D10. Hosting and storage 🟡
+
+**Questions:** Where is the pilot hosted? Are briefs stored on a server or locally?
+
+**Recommendation:** Low-cost hosting. No user accounts. Briefs saved locally or exported. Avoid shareable links without login, because they mean storing briefs on a server without access control.
+
+## 13.5 Tasks (verification, not decisions)
+
+- [ ] Confirm exact ABS Data API dataflows and RBA table IDs for each pilot series.
+- [ ] Check the current status of the ABS monthly CPI, and choose the main CPI series accordingly.
+- [ ] Confirm reuse terms and attribution wording for ABS (CC BY 4.0) and RBA data.
+- [ ] Check that each candidate series has enough history and that its seasonal adjustment versions are consistent.
+
+These decisions should be revisited as the pilot progresses and evidence accumulates.
+
+------------------------------------------------------------------------
 
 # 14. Final Product Positioning
 

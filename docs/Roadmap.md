@@ -1,0 +1,136 @@
+# EconBrief — Pilot Roadmap
+
+**Version:** 0.1 · **Last updated:** 17 December 2026
+**Related:** [PLAN.md](PLAN.md) §12 · [Spec.md](Spec.md) · [Architecture.md](Architecture.md) · [Data_catalogue.md](Data_catalogue.md)
+
+This document breaks the phases in PLAN.md §12 into tasks. Each task lists the Spec.md requirement IDs it delivers. Each phase has an **exit criterion**: the next phase starts only once it is met.
+
+> **Timing:** no dates are set yet. ⬜ Add target dates per phase once the time you can give the project is known.
+
+---
+
+## Phase 0: Setup and decisions
+
+Before any feature work.
+
+- [ ] Settle the open items that block Phase 1:
+  - [ ] Database provider (Tech_stack.md T3)
+  - [ ] Freshness target (Spec.md NFR-2)
+  - [ ] Confirm or replace the 🟡 proposals in Tech_stack.md (uv, pnpm, Vega-Lite, Tailwind)
+- [ ] Set up the backend: `pyproject.toml`, Ruff, mypy strict, pytest, pre-commit
+- [ ] Set up the frontend: Next.js + TypeScript strict, ESLint, Prettier, Vitest
+- [ ] Docker Compose with local Postgres
+- [ ] GitHub Actions CI: lint, type-check, test (coverage gate added once C1 is decided)
+- [ ] Protect `main` and add a PR template (Code_standards.md §6)
+- [ ] Fill in `.env.example` with the required keys
+
+**Exit:** CI passes on an empty "hello world" backend and frontend, and Phase 1's blocking decisions are recorded.
+
+---
+
+## Phase 1: Product foundation (data)
+
+- [ ] Verify every indicator in Data_catalogue.md (checklist §5). Settle the final list of 20–30. → S1
+- [ ] Settle the CPI question: monthly vs quarterly as the canonical series
+- [ ] Record the ABS and RBA licences and attribution wording → DATA-6
+- [ ] Data model and first Alembic migration (Architecture.md §3)
+- [ ] ABS ingestion parser, with saved fixtures and tests → DATA-1
+- [ ] RBA ingestion parser, with saved fixtures and tests → DATA-1
+- [ ] Release-based storage of revisions → DATA-2, DATA-3
+- [ ] Validation at ingestion → DATA-4
+- [ ] Ingestion run log → DATA-5
+- [ ] Scheduled ingestion in GitHub Actions
+- [ ] Spot-check script: latest stored values vs the published source → NFR-1
+
+**Exit:** all pilot series are ingested automatically, and 100% of spot checks pass.
+
+---
+
+## Phase 2: Data exploration
+
+- [ ] Settle the backend host (T4) and deploy the backend and frontend
+- [ ] Catalogue and theme API, plus pages → DISC-1
+- [ ] Search → DISC-2
+- [ ] Indicator page: metadata, latest value, source links → DISC-3
+- [ ] Time-series chart with range presets → EXPL-1
+- [ ] Data table → EXPL-2
+- [ ] CSV download with metadata header → EXPL-3
+- [ ] Seasonal adjustment switch → EXPL-4
+- [ ] Transformations: level, % change on previous period, % change on a year earlier → EXPL-5
+- [ ] Confirm the predefined comparisons (S2) and build them → COMP-1, COMP-2, COMP-3
+- [ ] Apply the chart conventions from Brand.md §6
+
+**Exit:** steps 1–5 of the user journey in PLAN.md §10 work end to end in the deployed app.
+
+---
+
+## Phase 3: Economic guidance
+
+- [ ] Guidance content model and API → GUID-1
+- [ ] Write the metadata and context paragraph for every indicator, following Brand.md §3–4 → GUID-2, GUID-3
+- [ ] Context notes for each predefined comparison → COMP-4
+- [ ] Links to official explanatory notes → GUID-4
+- [ ] Annotate series breaks on charts (Data_catalogue.md §4) → EXPL-6
+- [ ] Self-review every guidance block against its official source and log any corrections
+
+**Exit:** every indicator and comparison has guidance, checked against official explanatory notes, with no known errors outstanding.
+
+---
+
+## Phase 4: Indicator briefs
+
+- [ ] Settle brief storage (T5 / S3)
+- [ ] Brief assembly from the fixed template → BRIEF-1, BRIEF-2
+- [ ] Brief editor → BRIEF-3
+- [ ] Markdown and PDF export → BRIEF-4
+- [ ] Chart PNG/SVG export → BRIEF-5
+- [ ] Save and reopen, if T5 allows → BRIEF-6
+- [ ] AI factual drafting:
+  - [ ] Settle the LLM client library and default model (T1, T2) and the monthly budget (S5)
+  - [ ] Structured-output drafting through OpenRouter → AI-1
+  - [ ] Deterministic claim validator, with tests → AI-2
+  - [ ] Banned-phrase and causal-language guard → AI-3
+  - [ ] Labelling in the interface → AI-4
+  - [ ] Draft traceability records → AI-5
+
+**Exit:** the full user journey in PLAN.md §10 completes, including the exported brief. No AI-drafted claim that fails validation ever reaches the interface.
+
+---
+
+## Phase 5: Pilot validation (by the creator, D7)
+
+- [ ] Use EconBrief for 3–5 real research questions. Log time taken and friction points against your previous workflow.
+- [ ] Produce at least one brief per theme and export each one.
+- [ ] Review the error log (data and guidance) and fix the issues.
+- [ ] Playwright end-to-end test of the main user journey
+- [ ] Write up the pilot results against PLAN.md §11
+- [ ] Record a go / iterate / stop decision for the product phase (D0)
+
+**Exit:** every item in the pilot acceptance checklist (Spec.md §8) is complete.
+
+---
+
+## Phase 6: Expansion (after the pilot)
+
+These depend on the Phase 5 outcome:
+
+- Deferred themes: external sector, housing, population
+- Any compatible comparison → COMP-5
+- Topic-based research briefs
+- Validation by outside economists
+- Visual identity (Brand.md §7)
+
+---
+
+## Dependency summary
+
+```mermaid
+flowchart LR
+    P0[Phase 0 Setup] --> P1[Phase 1 Data]
+    P1 --> P2[Phase 2 Exploration]
+    P2 --> P3[Phase 3 Guidance]
+    P2 --> P4[Phase 4 Briefs]
+    P3 --> P4
+    P4 --> P5[Phase 5 Validation]
+    P5 --> P6[Phase 6 Expansion]
+```

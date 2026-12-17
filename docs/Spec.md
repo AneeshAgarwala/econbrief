@@ -1,0 +1,243 @@
+# EconBrief — Pilot Product Specification
+
+**Version:** 0.1 · **Last updated:** 17 December 2026
+**Related:** [PLAN.md](PLAN.md) · [Tech_stack.md](Tech_stack.md) · [Brand.md](Brand.md) · [Code_standards.md](Code_standards.md) · [Architecture.md](Architecture.md) · [Data_catalogue.md](Data_catalogue.md) · [Roadmap.md](Roadmap.md)
+
+**Status key:** ✅ Confirmed · 🟡 Proposed (awaiting confirmation) · ⬜ Open
+
+---
+
+## 1. Purpose and context
+
+This document specifies **what the EconBrief pilot does**. The *why* is in PLAN.md and the *how* is in Tech_stack.md.
+
+**Decisions this spec builds on** (PLAN.md §13):
+
+| Decision | Outcome |
+|---|---|
+| D0 Purpose | ✅ Portfolio now, product later: built to product quality and validated by the creator during the pilot |
+| D1 Workflow wedge | ✅ Interpretation in context is the core differentiator. From data to write-up is the visible payoff. |
+| D2 Catalogue size | ✅ 20–30 indicators |
+| D3 Themes | ✅ The four existing themes only. External sector, housing and population come after the pilot. |
+| D4 Comparison | ✅ Predefined combinations first. Any compatible combination comes later. |
+| D5 Guidance depth | ✅ Structured metadata plus one paragraph per indicator |
+| D6 Brief format | ✅ Fixed template plus exports (Markdown, PDF, PNG/SVG, CSV) |
+| D7 Validation | ✅ The creator validates during the pilot |
+| D8 Role of AI | ✅ Grounded drafting of facts only |
+
+---
+
+## 2. Goals and non-goals
+
+### 2.1 Goals
+
+- G1. Researchers can find, chart and download authoritative Australian macroeconomic data from the ABS and RBA in one place.
+- G2. Every indicator is shown with its definition, methodology and limitations next to the data.
+- G3. Users can compare indicators only in ways that are statistically sound.
+- G4. Users can turn an exploration into a cited indicator brief and export it.
+- G5. Every figure shown or exported can be traced to its source series and retrieval date.
+
+### 2.2 Non-goals (pilot)
+
+Out of scope for the pilot: international data, forecasting, causal inference, policy recommendations, topic-based briefs, autonomous agents, AI-written interpretation, user accounts and collaboration, and the themes deferred under D3.
+
+---
+
+## 3. Users
+
+| User | Description | Role in the pilot |
+|---|---|---|
+| **Product creator** | Economist or researcher building and using EconBrief | The only validator (D7) |
+| Economic researcher or economist | The primary target audience | Design target. Not tested during the pilot. |
+| Students, analysts | Secondary audiences | Considered in the design (accessible explanations) |
+
+---
+
+## 4. Content scope
+
+### 4.1 Themes ✅
+
+1. Inflation and prices
+2. Employment and the labour market
+3. Economic growth
+4. Interest rates and monetary policy
+
+### 4.2 Candidate indicators 🟡
+
+These are candidates to reach 20–30 indicators. The final list, with exact series IDs, will be confirmed in Phase 1.
+
+| Theme | Candidate indicators | Source |
+|---|---|---|
+| Inflation and prices | Headline CPI (annual and quarterly change), trimmed mean, weighted median, CPI groups (housing, food and non-alcoholic beverages, transport), monthly CPI, Producer Price Index (final demand) | ABS, RBA (G1) |
+| Labour market | Unemployment rate, employment growth, participation rate, underemployment rate, hours worked, Wage Price Index growth, job vacancies | ABS |
+| Economic growth | Real GDP growth (q/q, y/y), real GDP per capita, household final consumption expenditure, private business investment, household saving ratio, nominal GDP | ABS National Accounts |
+| Interest rates and monetary policy | Cash rate target, outstanding variable housing lending rate, 3-year government bond yield, 10-year government bond yield, 90-day bank bill rate | RBA (F1, F2, F5/F6) |
+
+**Selection criteria:** each series must have authoritative publication, at least 20 years of history where possible, clear metadata, a licence that permits reuse, and ingestion that can be automated.
+
+---
+
+## 5. Functional requirements
+
+Priority: **M** = must, **S** = should, **C** = could.
+
+### 5.1 Discovery (DISC)
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| DISC-1 | Browse indicators by theme | M | The home page lists the 4 themes. Each opens a list of its indicators with name, latest value and date. |
+| DISC-2 | Search indicators | M | Searching by name, abbreviation or keyword (e.g. "inflation", "CPI", "jobs") returns matching indicators. Results appear in under 1 s for the pilot catalogue. |
+| DISC-3 | Indicator page | M | Shows name, description, source institution, latest value with its period, last-updated date, and links to the source and methodology. |
+| DISC-4 | Next release date | C | Shows the next scheduled ABS or RBA release for the indicator, where known. |
+
+### 5.2 Exploration (EXPL)
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| EXPL-1 | Time-series chart | M | An interactive chart covering the full history, with a date-range selector and preset ranges (5y, 10y, 20y, max). Follows the chart conventions in Brand.md. |
+| EXPL-2 | Data table | M | A table of the observations behind the chart, matching the selected range. |
+| EXPL-3 | CSV download | M | The CSV contains the observations plus a metadata header: source, series ID, unit, seasonal adjustment, retrieval date. |
+| EXPL-4 | Seasonal adjustment choice | M | Where the source publishes seasonally adjusted, trend and original versions, the user can switch between them. The current choice is always labelled. |
+| EXPL-5 | Basic transformations | S | Level, % change on the previous period, % change on a year earlier. The chosen transformation is labelled on the chart and in exports. |
+| EXPL-6 | Series break annotations | S | Known breaks and methodology changes are marked on the chart. |
+
+### 5.3 Comparison (COMP)
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| COMP-1 | Predefined comparisons | M | From an indicator page, the user can open the predefined comparisons that include it (see 5.3.1). |
+| COMP-2 | Native frequencies | M | Series with different frequencies are each plotted at their own frequency and labelled. Nothing is silently resampled. |
+| COMP-3 | Unit handling | M | When units differ, the default view converts both to a comparable % change if possible. A dual axis appears only with a visible warning. |
+| COMP-4 | Context note | M | Each predefined comparison has a curated note explaining why the pair is commonly compared, and a warning against causal reading. |
+| COMP-5 | Any compatible combination | C | Post-pilot candidate. The compatibility rules (frequency, unit, seasonal adjustment) are enforced in code. |
+
+#### 5.3.1 Initial predefined comparisons 🟡
+
+1. Headline CPI vs trimmed mean inflation
+2. CPI inflation vs cash rate target
+3. Unemployment rate vs Wage Price Index growth
+4. Cash rate target vs variable housing lending rate
+5. Real GDP growth vs employment growth
+
+### 5.4 Guidance (GUID)
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| GUID-1 | Structured metadata | M | Every indicator shows: definition, unit, frequency, seasonal adjustment, source, release timing, known breaks. |
+| GUID-2 | Context paragraph | M | Every indicator has one curated paragraph (about 100–150 words) covering why it matters, how it is used, and its main limitation or common misreading. |
+| GUID-3 | Human-authored | M | Guidance text is written or reviewed by the creator. It is not generated by the LLM when a user requests it. |
+| GUID-4 | Guidance references | S | Each guidance block links to the official explanatory notes it draws on. |
+
+### 5.5 Indicator briefs (BRIEF)
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| BRIEF-1 | Create a brief | M | A "Create brief" action on the indicator page produces a brief using the fixed template (5.5.1). |
+| BRIEF-2 | Auto-filled sections | M | Sections 1–4 and 8 fill in automatically from data and guidance. The charts match the user's current view. |
+| BRIEF-3 | Editable text | M | The user can edit sections 5–7. Sections 1–4 and 8 can be edited but are flagged if changed. |
+| BRIEF-4 | Export: Markdown and PDF | M | Both exports contain every section, chart, source line and reference, and follow the conventions in Brand.md. |
+| BRIEF-5 | Export: chart PNG/SVG | M | Any chart can be exported on its own, including its title, subtitle and source line. |
+| BRIEF-6 | Save and reopen | ⬜ | Depends on the brief storage decision (Tech_stack.md T5). |
+
+#### 5.5.1 Fixed brief template ✅
+
+1. Indicator overview and definition
+2. Latest observation and recent change
+3. Historical trend (chart and table)
+4. Context and methodology
+5. **What the data shows** (observed facts; can be AI-drafted, see 5.6)
+6. **What it may suggest** (the user's interpretation, never AI-drafted)
+7. **Limitations and open questions**
+8. Sources and references
+
+### 5.6 AI factual drafting (AI)
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| AI-1 | Draft section 5 | S | On request, the LLM drafts "What the data shows" using only the stored observations and metadata for the brief. |
+| AI-2 | Deterministic validation | M (if AI-1 is built) | Each numeric claim must match a stored value or a computed change, within the published precision. The draft is shown only if every claim passes. Failed claims are removed or the draft is rejected. |
+| AI-3 | No interpretation | M (if AI-1 is built) | The draft contains no causal, predictive or evaluative language. This is checked by the prompt design and by a list of banned phrases. |
+| AI-4 | Labelling | M (if AI-1 is built) | AI-drafted text is labelled until the user edits or accepts it. |
+| AI-5 | Traceability | M (if AI-1 is built) | Each draft stores the model ID, prompt version, input data hash and validation result. |
+
+**Drafting flow:**
+
+```
+User clicks "Draft from data"
+  → backend assembles the observations and metadata (no other context)
+  → LLM via OpenRouter returns structured claims [{text, observation_ids, values}]
+  → validator checks each value against the database
+  → all claims pass:  show the draft, labelled "AI-drafted"
+  → any claim fails:  drop or reject it, log it, show only what passed (or an error)
+  → user edits or accepts
+```
+
+### 5.7 Data management (DATA)
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| DATA-1 | Automated ingestion | M | All pilot series are fetched from the ABS Data API and the RBA statistical tables by scheduled jobs. |
+| DATA-2 | Provenance | M | Every observation stores its series ID, source, retrieval timestamp and release tag. |
+| DATA-3 | Revisions | M | Revised values create new records and never overwrite. The interface shows the latest release, with an "as of" date. |
+| DATA-4 | Validation on ingest | M | Checks unit and frequency consistency, expected ranges, duplicate periods and unexpected gaps. Failures are logged and block publication of that series' update. |
+| DATA-5 | Ingestion log | M | Every run records the series, rows added or revised, status and errors. |
+| DATA-6 | Attribution | M | Source attribution follows the ABS and RBA licence terms wherever data is shown or exported. |
+
+---
+
+## 6. Non-functional requirements
+
+| ID | Area | Requirement |
+|---|---|---|
+| NFR-1 | Accuracy | 100% of spot-checked latest values match the published source. |
+| NFR-2 | Freshness | ⬜ Target lag between an official release and its availability in EconBrief (e.g. ≤ 1 business day) |
+| NFR-3 | Performance | Indicator pages and charts load in under 2 s when the backend is awake. A free-tier cold start is accepted and shown with a loading state. |
+| NFR-4 | Accessibility | WCAG 2.2 AA as the aim. Every chart has a table and a text alternative. |
+| NFR-5 | Browsers | The latest two versions of Chrome, Edge, Firefox and Safari. Desktop first, readable on mobile. |
+| NFR-6 | Security | No secrets in the client. The OpenRouter key is used only on the server. |
+| NFR-7 | Cost | Runs on free tiers, apart from LLM usage. ⬜ Monthly LLM budget to be set. |
+
+---
+
+## 7. API outline 🟡
+
+Indicative only. The final contract is the FastAPI OpenAPI schema.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/themes` | List themes |
+| GET | `/indicators?theme=&q=` | List or search indicators |
+| GET | `/indicators/{id}` | Indicator detail, metadata and guidance |
+| GET | `/series/{id}/observations?from=&to=&transform=` | Observations for a series |
+| GET | `/series/{id}/observations.csv` | CSV download with metadata header |
+| GET | `/comparisons` · `/comparisons/{id}` | Predefined comparisons and their data |
+| POST | `/briefs` | Create a brief from an indicator and view state |
+| POST | `/briefs/{id}/draft-facts` | AI factual drafting (validated) |
+| GET | `/briefs/{id}/export?format=md\|pdf` | Export a brief |
+| GET | `/charts/{spec_id}.{png\|svg}` | Export a chart |
+
+---
+
+## 8. Pilot acceptance (validation by the creator)
+
+The pilot is complete when the creator has done all of the following:
+
+- [ ] Ingested 20–30 indicators, with spot checks passing (NFR-1).
+- [ ] Completed the main user journey (PLAN.md §10) end to end.
+- [ ] Used EconBrief for 3–5 real research questions and logged the time taken and friction points against their previous workflow.
+- [ ] Produced at least one brief per theme, each exported to both Markdown and PDF.
+- [ ] Kept a log of data and guidance errors found and fixed.
+- [ ] Recorded a go / iterate / stop decision for the product phase.
+
+---
+
+## 9. Open items
+
+| # | Item | Decide by |
+|---|---|---|
+| S1 | Final indicator list and series IDs (4.2) | Phase 1 |
+| S2 | Confirm the predefined comparisons (5.3.1) | Phase 2 |
+| S3 | Brief storage, save and reopen (BRIEF-6) | Phase 4 |
+| S4 | Freshness target (NFR-2) | Phase 1 |
+| S5 | Monthly LLM budget (NFR-7) | Before Phase 3 |
+| S6 | LLM client library and default model (Tech_stack.md T1, T2) | Before Phase 3 |
