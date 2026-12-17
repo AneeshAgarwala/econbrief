@@ -13,12 +13,12 @@ This document follows the choices in Tech_stack.md. Where those are 🟡 propose
 flowchart LR
     U[User / researcher] -->|browser| FE[Next.js frontend]
     FE -->|REST / JSON| API[FastAPI backend]
-    API --> DB[(PostgreSQL)]
+    API --> DB[(SQLite)]
     API -->|factual drafting| OR[OpenRouter LLM]
     ING[Ingestion jobs] --> DB
     ING -->|SDMX| ABS[ABS Data API]
     ING -->|CSV / XLSX| RBA[RBA statistical tables]
-    CRON[GitHub Actions cron 🟡] --> ING
+    CRON[Manual command, run by the creator] --> ING
 ```
 
 ---
@@ -33,7 +33,7 @@ flowchart LR
 | **Services** | Business logic (see 2.1) | `backend/app/services/` |
 | **Models** | SQLAlchemy ORM models | `backend/app/models/` |
 | **Ingestion CLI** | Fetch → parse → validate → store, one source at a time | `backend/app/services/ingest/` + CLI entry point |
-| **Database** | Series, observations, metadata, guidance, briefs, run logs | PostgreSQL |
+| **Database** | Series, observations, metadata, guidance, briefs, run logs | SQLite (`data/econbrief.db`) |
 
 ### 2.1 Service modules
 
@@ -85,7 +85,7 @@ erDiagram
 
 - `OBSERVATION` is unique on (`series_id`, `period_start`, `release_id`). A revision is a new row under a new release and never an update in place.
 - The "current" value is the observation from the series' latest successful release.
-- `value` is stored as `NUMERIC`. `period_start` together with the series' `frequency` defines the period.
+- `value` is stored as an exact decimal (decimal text in SQLite, via a SQLAlchemy type). `period_start` together with the series' `frequency` defines the period.
 - How `BRIEF` is stored depends on Tech_stack.md T5 ⬜. If briefs are not stored on the server, the table is dropped and briefs exist only on the client.
 
 ---
@@ -96,7 +96,7 @@ erDiagram
 
 ```mermaid
 sequenceDiagram
-    participant C as Cron (GitHub Actions)
+    participant C as Creator (manual command)
     participant I as Ingestion CLI
     participant S as Source (ABS/RBA)
     participant V as Validator
@@ -159,32 +159,25 @@ The client library (LangChain or the OpenAI SDK) and the default model are ⬜ o
 
 ## 5. Deployment
 
+**Pilot: local only ✅.** Production hosting is deferred (Tech_stack.md T4).
+
 ```mermaid
 flowchart LR
-    subgraph Vercel 🟡
-        FE[Next.js]
-    end
-    subgraph "Backend host ⬜ (Render / Fly / Railway)"
-        API[FastAPI]
-    end
-    subgraph "Managed Postgres ⬜ (Neon / Supabase)"
-        DB[(PostgreSQL)]
+    subgraph "Local machine"
+        FE[Next.js dev server] --> API[FastAPI / uvicorn] --> DB[(SQLite file)]
+        ING[Ingestion CLI] --> DB
     end
     subgraph GitHub
         CI[Actions: CI]
-        CRON[Actions: scheduled ingestion]
     end
-    FE --> API --> DB
-    CRON --> DB
     API --> OR[OpenRouter]
 ```
 
 | Environment | Database | Notes |
 |---|---|---|
-| Local | Postgres in Docker Compose 🟡 | Seeded from saved fixtures, so no network is needed |
-| Production | Managed Postgres, free tier | Migrations run with Alembic at deploy time |
-
----
+| Local | SQLite at `data/econbrief.db` | Created by migrations. Tests use a temporary database built from saved fixtures. |
+| CI | Temporary SQLite | No network access to ABS or RBA in tests |
+| Production | ⬜ Deferred | Moving to a hosted database is a `DATABASE_URL` change plus a data migration |
 
 ## 6. Cross-cutting concerns
 
@@ -195,7 +188,6 @@ flowchart LR
 | Logging | Structured logs. Ingestion runs are stored in `INGESTION_RUN`. |
 | Errors | Consistent error format from the API. The frontend shows specific, honest messages (Brand.md §5). |
 | Caching | TanStack Query on the client 🟡. HTTP caching headers on observation endpoints. |
-| Cold starts | The free-tier backend may sleep, so the frontend shows a loading state. |
 | Attribution | Source and retrieval date travel with every response and export. |
 
 ---
@@ -206,6 +198,5 @@ flowchart LR
 |---|---|---|
 | A1 | Brief storage model (server, client or export-only) | Tech_stack.md T5, Spec.md BRIEF-6 |
 | A2 | LLM client library and default model | Tech_stack.md T1, T2 |
-| A3 | Hosting providers | Tech_stack.md T3, T4 |
-| A4 | Confirm Vega-Lite as the shared chart format | Tech_stack.md §3.1 |
+| A3 | Production hosting | Tech_stack.md T4 |
 | A5 | Whether daily RBA series are stored daily or reduced to monthly (end-of-month or average) | Data_catalogue.md §3.4 |

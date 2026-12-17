@@ -9,24 +9,25 @@ This document breaks the phases in PLAN.md §12 into tasks. Each task lists the 
 
 ---
 
-## Phase 0: Setup and decisions
+## Phase 0: Setup and decisions ✅
 
-Before any feature work.
+Completed 17 December 2026.
 
-- [ ] Settle the open items that block Phase 1:
-  - [ ] Database provider (Tech_stack.md T3)
-  - [ ] Freshness target (Spec.md NFR-2)
-  - [ ] Confirm or replace the 🟡 proposals in Tech_stack.md (uv, pnpm, Vega-Lite, Tailwind)
-- [ ] Set up the backend: `pyproject.toml`, Ruff, mypy strict, pytest, pre-commit
-- [ ] Set up the frontend: Next.js + TypeScript strict, ESLint, Prettier, Vitest
-- [ ] Docker Compose with local Postgres
-- [ ] GitHub Actions CI: lint, type-check, test (coverage gate added once C1 is decided)
-- [ ] Protect `main` and add a PR template (Code_standards.md §6)
-- [ ] Fill in `.env.example` with the required keys
+- [x] Settle the open items that block Phase 1:
+  - [x] Database: SQLite, local only for the pilot (replaces the managed Postgres plan, T3)
+  - [x] Freshness target: ≤ 1 business day (Spec.md NFR-2)
+  - [x] Confirm uv, pnpm, Vega-Lite and Tailwind. Python 3.14.
+  - [x] Coverage threshold: 80% (C1)
+- [x] Set up the backend: `backend/pyproject.toml` (uv), Ruff, mypy strict, pytest with coverage gate, `/health` endpoint
+- [x] Set up the frontend: Next.js 16 + TypeScript strict, Tailwind v4, ESLint (type-checked), Prettier, Vitest
+- [x] ~~Docker Compose with local Postgres~~: not needed with SQLite
+- [x] GitHub Actions CI: lint, type-check, test with 80% coverage gate, frontend build
+- [x] Pre-commit hooks
+- [x] PR template
+- [ ] Protect `main`: waiting for the GitHub CLI to be installed and authenticated
+- [x] Fill in `.env.example`
 
-**Exit:** CI passes on an empty "hello world" backend and frontend, and Phase 1's blocking decisions are recorded.
-
----
+**Exit:** CI passes on an empty "hello world" backend and frontend, and Phase 1's blocking decisions are recorded. *(Local checks pass. CI will first run when the branch is pushed.)*
 
 ## Phase 1: Product foundation (data)
 
@@ -39,7 +40,7 @@ Before any feature work.
 - [ ] Release-based storage of revisions → DATA-2, DATA-3
 - [ ] Validation at ingestion → DATA-4
 - [ ] Ingestion run log → DATA-5
-- [ ] Scheduled ingestion in GitHub Actions
+- [ ] Single command that ingests every pilot series, run manually (T7). Show the last successful run in the logs.
 - [ ] Spot-check script: latest stored values vs the published source → NFR-1
 
 **Exit:** all pilot series are ingested automatically, and 100% of spot checks pass.
@@ -48,7 +49,6 @@ Before any feature work.
 
 ## Phase 2: Data exploration
 
-- [ ] Settle the backend host (T4) and deploy the backend and frontend
 - [ ] Catalogue and theme API, plus pages → DISC-1
 - [ ] Search → DISC-2
 - [ ] Indicator page: metadata, latest value, source links → DISC-3

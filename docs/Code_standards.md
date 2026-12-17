@@ -62,7 +62,7 @@ These rules are specific to EconBrief and are checked in review.
 
 | Rule | Reason |
 |---|---|
-| Store observation values as `NUMERIC`/`Decimal` in the database, and convert to float only for charting. | Avoids rounding drift between the stored value and the published one. |
+| Store observation values as exact decimals (`Decimal` in Python; decimal text in SQLite via a SQLAlchemy `TypeDecorator`), and convert to float only for charting. | Avoids rounding drift between the stored value and the published one. |
 | Represent periods with an explicit type (e.g. period start date + frequency), never a free-text string. | Monthly, quarterly and daily series must line up correctly. |
 | Store all timestamps in UTC. Convert to Australia/Sydney only for display. | ABS and RBA release times are in Australian local time. |
 | Never overwrite an observation in place. A revision creates a new record with a release tag. | Revisions must stay traceable. |
@@ -101,7 +101,7 @@ These rules are specific to EconBrief and are checked in review.
 
 | Area | Requirement |
 |---|---|
-| Coverage threshold | ⬜ **Open.** CI enforces a minimum to be decided (e.g. 70%, 80% or 90%). |
+| Coverage threshold | **80%** minimum, enforced in CI for backend (pytest-cov) and frontend (Vitest). Ingestion and validation code should be well above this. |
 | Ingestion parsers | Tested against **saved sample files** from ABS and RBA in `tests/fixtures/`. Unit tests make no network calls. |
 | Transformations (% change, rebasing) | Checked against hand-calculated values, including edge cases: first period, gaps and revisions. |
 | Comparison compatibility | A test for each rule (frequency, unit, seasonal adjustment) and each predefined pair. |
@@ -148,7 +148,7 @@ These rules are specific to EconBrief and are checked in review.
 
 - Secrets (DB URL, OpenRouter key) live only in `.env` (already git-ignored) and in host or CI secrets. `.env.example` lists the keys with no values.
 - No credentials in code, tests, fixtures or logs.
-- Dependencies are pinned through lock files (`uv.lock` / `pnpm-lock.yaml`, per Tech_stack.md).
+- Dependencies are pinned through lock files (`backend/uv.lock`, `frontend/pnpm-lock.yaml`).
 - Respect source terms: attribute ABS and RBA data as their licences require.
 
 ---
@@ -165,5 +165,4 @@ These rules are specific to EconBrief and are checked in review.
 
 | # | Item |
 |---|---|
-| C1 | Minimum test coverage threshold enforced in CI |
-| C2 | Final package managers (uv / pnpm are proposals in Tech_stack.md) |
+| — | None. Coverage (80%) and package managers (uv, pnpm) are decided. |

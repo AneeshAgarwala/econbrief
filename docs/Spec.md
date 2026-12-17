@@ -176,7 +176,7 @@ User clicks "Draft from data"
 
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| DATA-1 | Automated ingestion | M | All pilot series are fetched from the ABS Data API and the RBA statistical tables by scheduled jobs. |
+| DATA-1 | Automated ingestion | M | One command fetches every pilot series from the ABS Data API and the RBA statistical tables, with no manual steps. Scheduling is manual during the pilot. |
 | DATA-2 | Provenance | M | Every observation stores its series ID, source, retrieval timestamp and release tag. |
 | DATA-3 | Revisions | M | Revised values create new records and never overwrite. The interface shows the latest release, with an "as of" date. |
 | DATA-4 | Validation on ingest | M | Checks unit and frequency consistency, expected ranges, duplicate periods and unexpected gaps. Failures are logged and block publication of that series' update. |
@@ -190,12 +190,12 @@ User clicks "Draft from data"
 | ID | Area | Requirement |
 |---|---|---|
 | NFR-1 | Accuracy | 100% of spot-checked latest values match the published source. |
-| NFR-2 | Freshness | ⬜ Target lag between an official release and its availability in EconBrief (e.g. ≤ 1 business day) |
-| NFR-3 | Performance | Indicator pages and charts load in under 2 s when the backend is awake. A free-tier cold start is accepted and shown with a loading state. |
+| NFR-2 | Freshness | ✅ New official releases are available in EconBrief within 1 business day. During the pilot this depends on the creator running the ingestion command (Tech_stack.md T7). |
+| NFR-3 | Performance | Indicator pages and charts load in under 2 s locally. |
 | NFR-4 | Accessibility | WCAG 2.2 AA as the aim. Every chart has a table and a text alternative. |
 | NFR-5 | Browsers | The latest two versions of Chrome, Edge, Firefox and Safari. Desktop first, readable on mobile. |
 | NFR-6 | Security | No secrets in the client. The OpenRouter key is used only on the server. |
-| NFR-7 | Cost | Runs on free tiers, apart from LLM usage. ⬜ Monthly LLM budget to be set. |
+| NFR-7 | Cost | Runs locally at no cost, apart from LLM usage. ⬜ Monthly LLM budget to be set. |
 
 ---
 
@@ -238,6 +238,6 @@ The pilot is complete when the creator has done all of the following:
 | S1 | Final indicator list and series IDs (4.2) | Phase 1 |
 | S2 | Confirm the predefined comparisons (5.3.1) | Phase 2 |
 | S3 | Brief storage, save and reopen (BRIEF-6) | Phase 4 |
-| S4 | Freshness target (NFR-2) | Phase 1 |
+| S4 | ~~Freshness target~~: decided, ≤ 1 business day | — |
 | S5 | Monthly LLM budget (NFR-7) | Before Phase 3 |
 | S6 | LLM client library and default model (Tech_stack.md T1, T2) | Before Phase 3 |

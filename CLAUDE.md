@@ -6,7 +6,7 @@ Guidance for AI coding assistants working in this repository.
 
 EconBrief is a research tool for Australian economic data, built for economists and researchers. It covers three steps: find ABS and RBA indicators, explore them with their methodology and limitations alongside, and export cited **indicator briefs**. The project is a pilot: built to product quality, and validated by its creator.
 
-**Status:** planning complete, implementation not started. The backend skeleton in `backend/app/` is empty, and `frontend/` is empty.
+**Status:** Phase 0 (setup) complete. The backend has a `/health` endpoint, and the frontend has a placeholder home page.
 
 ## Read first
 
@@ -25,14 +25,35 @@ EconBrief is a research tool for Australian economic data, built for economists 
 
 ## Stack (summary)
 
-- Backend: Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL
-- Frontend: Next.js + TypeScript (strict)
+- Backend: Python 3.14, FastAPI, Pydantic, SQLAlchemy, SQLite (local only), managed with uv
+- No Docker
+- Frontend: Next.js 16 + TypeScript (strict), Tailwind v4, pnpm. Read `frontend/AGENTS.md` first: this Next.js version differs from older ones.
 - LLM: OpenRouter (client library and model still open)
-- Tooling: Ruff, mypy strict, ESLint, Prettier, pytest, Vitest
+- Tooling: Ruff, mypy strict, ESLint, Prettier, pytest, Vitest, pre-commit. CI requires 80% coverage.
 
 ## Commands
 
-Not set up yet; see Roadmap.md Phase 0. Add the real commands here once they exist: install, run backend, run frontend, test, lint, type-check, ingest, migrate.
+Backend (run from `backend/`):
+
+```bash
+uv sync                                  # install dependencies
+uv run uvicorn app.main:app --reload     # run the API at http://127.0.0.1:8000
+uv run pytest                            # tests (fails below 80% coverage)
+uv run ruff format . && uv run ruff check .
+uv run mypy app tests
+```
+
+Frontend (run from `frontend/`):
+
+```bash
+pnpm install
+pnpm dev                                 # http://localhost:3000
+pnpm test:coverage                       # tests (fails below 80% coverage)
+pnpm lint && pnpm format:check && pnpm typecheck
+pnpm build
+```
+
+Pre-commit hooks (from `backend/`, once): `uv run pre-commit install`. Run all hooks: `uv run pre-commit run --all-files`.
 
 ## Non-negotiable rules
 
@@ -40,7 +61,7 @@ Not set up yet; see Roadmap.md Phase 0. Add the real commands here once they exi
 2. **Provenance:** every observation carries its series ID, source, retrieval timestamp and release tag.
 3. **Revisions never overwrite.** A revision is a new row under a new release.
 4. **No silent resampling, interpolation or filling of gaps.**
-5. **Values are `NUMERIC`/`Decimal` in storage.** Timestamps are UTC.
+5. **Values are exact decimals in storage** (decimal text in SQLite). Timestamps are UTC.
 6. **LLM output reaches the user only after deterministic validation.** The LLM drafts only the "What the data shows" section and never interpretation.
 7. **No causal language** in system-generated text (Brand.md §4).
 8. **Backend layers:** `api` → `services` → `models`. Routers never touch the database, and ORM models are never returned from endpoints.

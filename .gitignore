@@ -24,3 +24,14 @@ Thumbs.db
 *.log
 data/
 outputs/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local SQLite databases
+*.db
+*.db-journal
+
+# Frontend
+node_modules/

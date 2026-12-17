@@ -15,7 +15,7 @@ Every choice below has a status:
 
 ```
 ABS Data API (SDMX) ──┐
-                      ├─► Ingestion (Python CLI, scheduled) ─► PostgreSQL ─► FastAPI ─► Next.js frontend
+                      ├─► Ingestion (Python CLI, on demand) ─► SQLite ─► FastAPI ─► Next.js frontend
 RBA tables (CSV/XLSX)─┘                                          ▲             │
                                                                  │             ├─► Brief export (MD / PDF / PNG / SVG / CSV)
                                                                  └── OpenRouter LLM (factual drafting only, validated)
@@ -25,8 +25,8 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 |---|---|---|
 | Frontend | Next.js + TypeScript | ✅ |
 | Backend API | Python + FastAPI | ✅ (existing skeleton in `backend/app`) |
-| Database | PostgreSQL, free-tier managed cloud | ✅ |
-| Hosting | Free-tier cloud | ✅ approach · ⬜ providers |
+| Database | SQLite (local file) | ✅ |
+| Hosting | Local only for the pilot. Production deployment decided later. | ✅ |
 | LLM access | OpenRouter, frontier models | ✅ |
 | LLM client library | LangChain or the OpenAI SDK | ⬜ Open (before Phase 3) |
 | Default LLM model | — | ⬜ Open (before Phase 3) |
@@ -37,7 +37,7 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 
 | Concern | Choice | Status | Notes |
 |---|---|---|---|
-| Language | Python 3.12 | 🟡 | Any version from 3.11 up works with everything below |
+| Language | Python 3.14 | ✅ | `requires-python = ">=3.14"` |
 | Web framework | FastAPI | ✅ | Matches `backend/app/{api,models,schemas,services}` |
 | Validation and schemas | Pydantic v2 | 🟡 | Comes with FastAPI |
 | ORM | SQLAlchemy 2.x (typed, `Mapped[...]`) | 🟡 | |
@@ -46,12 +46,13 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | Parsing | pandas + openpyxl | 🟡 | ABS: request SDMX-CSV from the Data API. RBA: CSV/XLSX statistical tables. |
 | Templating (briefs) | Jinja2 | 🟡 | One template set for both Markdown and HTML/PDF |
 | Settings | pydantic-settings, reading `.env` | 🟡 | `.env.example` already exists |
-| Package manager | uv (`pyproject.toml`) | 🟡 | Would replace the empty `requirements.txt`. With pip instead, keep `requirements.txt`. |
+| Package manager | uv (`backend/pyproject.toml`, `backend/uv.lock`) | ✅ | |
 
 ### 2.1 Ingestion
 
 - A Python CLI (e.g. `python -m app.ingest --source abs --series <id>`) that is **idempotent**: re-running it never creates duplicate data.
-- **Scheduling:** GitHub Actions cron 🟡. It's free, needs no always-on worker, and fits free-tier hosting.
+- **Freshness target:** ≤ 1 business day after an official release ✅ (Spec.md NFR-2), so ingestion runs once per weekday.
+- **Scheduling:** ✅ Manual for the pilot. The creator runs the ingestion command on release days. Automate it once production hosting is decided (T4).
 - Every run is logged: source, series, rows added and revised, status, and duration.
 - There is one parser module per source, so a change in one source's format breaks only that parser.
 
@@ -63,11 +64,11 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 |---|---|---|---|
 | Framework | Next.js (App Router) | ✅ | |
 | Language | TypeScript, strict mode | ✅ | See Code_standards.md |
-| Styling | Tailwind CSS | 🟡 | Design tokens come from Brand.md once there is a visual identity |
-| Charts | Vega-Lite (via `react-vega`) | 🟡 | See 3.1 |
+| Styling | Tailwind CSS v4 | ✅ | Design tokens come from Brand.md once there is a visual identity |
+| Charts | Vega-Lite (via `react-vega`) | ✅ | See 3.1 |
 | Data fetching | TanStack Query | 🟡 | Caching and loading states for API calls |
 | API types | Generated from FastAPI's OpenAPI schema (`openapi-typescript`) | 🟡 | Keeps frontend and backend types in sync |
-| Package manager | pnpm | 🟡 | |
+| Package manager | pnpm | ✅ | |
 
 ### 3.1 Why Vega-Lite (proposed)
 
@@ -115,14 +116,14 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 
 | Concern | Choice | Status |
 |---|---|---|
-| Production database | Managed PostgreSQL, free tier (e.g. Neon or Supabase) | ✅ approach · ⬜ provider |
-| Local database | PostgreSQL via Docker Compose | 🟡 |
-| Backend hosting | Free tier (e.g. Render, Fly.io or Railway) | ✅ approach · ⬜ provider |
-| Frontend hosting | Vercel free tier | 🟡 |
+| Database | SQLite file at `data/econbrief.db` (git-ignored), configurable via `DATABASE_URL` | ✅ |
+| Docker | Not used | ✅ |
+| Backend hosting | Local only during the pilot | ✅ |
+| Frontend hosting | Local only during the pilot | ✅ |
 | Secrets | Host environment variables and GitHub Actions secrets. Never committed. | 🟡 |
 | Brief storage | Server-side, local-only, or export-only | ⬜ Open (PLAN.md D10) |
 
-**Free-tier constraints to plan for:** the backend may sleep when idle (slow first request), the database has storage caps (fine for about 60 series), and scheduled jobs run in GitHub Actions, not on the host.
+**SQLite constraints to plan for:** SQLite has no exact decimal type, so observation values are stored as decimal text through a SQLAlchemy type (Code_standards.md §3.3). Writes are single-writer, which suits one ingestion process. Moving to a hosted database later is a SQLAlchemy URL change plus a data migration.
 
 ---
 
@@ -134,12 +135,12 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 | Python types | mypy, strict | ✅ |
 | TS lint and format | ESLint + Prettier | ✅ |
 | TS types | `tsc --noEmit`, strict | ✅ |
-| Python tests | pytest + pytest-cov | 🟡 |
-| Frontend tests | Vitest + Testing Library | 🟡 |
+| Python tests | pytest + pytest-cov | ✅ |
+| Frontend tests | Vitest + Testing Library | ✅ |
 | End-to-end tests | Playwright, covering the main user journey (PLAN.md §10) | 🟡 |
-| Pre-commit hooks | `pre-commit` running Ruff, mypy, ESLint and Prettier | 🟡 |
-| CI | GitHub Actions: lint, type-check, test, coverage gate | 🟡 |
-| Coverage threshold | See Code_standards.md | ⬜ Open |
+| Pre-commit hooks | `pre-commit` running Ruff, mypy, ESLint and Prettier | ✅ (`.pre-commit-config.yaml`) |
+| CI | GitHub Actions: lint, type-check, test, coverage gate, build | ✅ (`.github/workflows/ci.yml`) |
+| Coverage threshold | 80% (backend and frontend) | ✅ |
 
 ---
 
@@ -149,7 +150,8 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 |---|---|---|
 | T1 | LLM client library: LangChain or OpenAI SDK | Before Phase 3 |
 | T2 | Default LLM model through OpenRouter | Before Phase 3 |
-| T3 | Database provider (Neon, Supabase or other) | Phase 1 |
-| T4 | Backend host (Render, Fly.io, Railway or other) | Phase 2 |
+| T3 | ~~Database provider~~: decided, SQLite | — |
+| T4 | Production hosting (frontend, backend, database) | After the pilot |
 | T5 | Brief storage model | Phase 4 |
-| T6 | Confirm or replace each 🟡 proposal (especially Vega-Lite, uv and Tailwind) | Before Phase 1 |
+| T6 | ~~Confirm uv, pnpm, Vega-Lite, Tailwind~~: confirmed | — |
+| T7 | ~~Scheduled ingestion~~: decided, run manually during the pilot | — |

@@ -363,7 +363,7 @@ The decisions fall into three tiers. Tier 0 shapes everything else and should be
 | D7 | Pilot validation | 1 | ✅ Decided (with caveat) | Phase 5 |
 | D8 | Role of AI | 1 | ✅ Decided: factual drafting only (client and model open) | Before Phase 3 |
 | D9 | Frontend framework | 2 | ✅ Decided: React / Next.js | Phase 2 |
-| D10 | Hosting and storage | 2 | 🟡 Partly decided: Postgres, free-tier cloud (providers, brief storage open) | Phase 2 |
+| D10 | Hosting and storage | 2 | 🟡 Partly decided: SQLite, local only for the pilot (brief storage, production hosting open) | Phase 2 |
 
 Outcomes of 17 Dec 2026 are recorded in the table above. Details are in [Spec.md](Spec.md) and [Tech_stack.md](Tech_stack.md).
 
