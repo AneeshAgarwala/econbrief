@@ -1,6 +1,7 @@
 """Reading the catalogue for the API: themes, indicators, series and search."""
 
 from datetime import UTC, date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
@@ -21,7 +22,20 @@ from app.services.ingest import abs as abs_source
 from app.services.ingest import rba as rba_source
 from app.services.observations import latest_release, latest_with_precision
 
-_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
 
 # Position of each series in the catalogue definitions, for a stable display order.
 _SERIES_ORDER = {s.id: i for i, (_, s) in enumerate(all_series())}
@@ -32,11 +46,21 @@ class NotFoundError(LookupError):
 
 
 def period_label(period_start: date, frequency: str) -> str:
-    """Label a period the way ABS and RBA releases do: 'Nov 2026' or 'Sep qtr 2026'."""
+    """Label a period following ABS conventions (Brand.md §3.2).
+
+    'November 2026' for a month, 'September quarter 2026' for a quarter.
+    """
     if frequency == "Q":
         end_month = period_start.month + 2
-        return f"{_MONTHS[end_month - 1]} qtr {period_start.year}"
+        return f"{_MONTHS[end_month - 1]} quarter {period_start.year}"
     return f"{_MONTHS[period_start.month - 1]} {period_start.year}"
+
+
+def display_value(value: Decimal, decimals: int | None) -> str:
+    """Round to the published number of decimal places, never adding precision."""
+    if decimals is None:
+        return str(value)
+    return str(value.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP))
 
 
 def as_utc(moment: datetime) -> datetime:
@@ -65,6 +89,7 @@ def _latest(session: Session, series: Series) -> LatestValue | None:
         period_start=obs.period_start,
         period_label=period_label(obs.period_start, series.frequency),
         value=str(obs.value),
+        display_value=display_value(obs.value, obs.decimals),
         decimals=obs.decimals,
         unit=series.unit,
         measure=series.measure,

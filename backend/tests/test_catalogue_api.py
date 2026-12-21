@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.deps import get_session
 from app.main import create_app
 from app.models import IngestionRun
-from app.services.catalogue import period_label
+from app.services.catalogue import display_value, period_label
 from app.services.catalogue_data import INDICATORS, SEARCH_KEYWORDS
 from app.services.ingest import abs as abs_source
 from app.services.ingest import rba as rba_source
@@ -91,8 +91,9 @@ def test_theme_lists_indicators_with_latest_current_value(client: TestClient) ->
     latest = by_id["unemployment-rate"]["latest"]
     assert latest["series_id"] == "unemployment-rate-sa"
     assert latest["value"] == "4.3"
+    assert latest["display_value"] == "4.3"
     assert latest["period_start"] == "2026-02-01"
-    assert latest["period_label"] == "Feb 2026"
+    assert latest["period_label"] == "February 2026"
     assert latest["seasonal_adjustment"] == "Seasonally adjusted"
     assert by_id["employment"]["latest"] is None
 
@@ -186,10 +187,10 @@ def test_search_of_whitespace_returns_nothing(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("period", "frequency", "label"),
     [
-        (date(2026, 11, 1), "M", "Nov 2026"),
-        (date(2026, 1, 1), "Q", "Mar qtr 2026"),
-        (date(2026, 7, 1), "Q", "Sep qtr 2026"),
-        (date(2026, 10, 1), "Q", "Dec qtr 2026"),
+        (date(2026, 11, 1), "M", "November 2026"),
+        (date(2026, 1, 1), "Q", "March quarter 2026"),
+        (date(2026, 7, 1), "Q", "September quarter 2026"),
+        (date(2026, 10, 1), "Q", "December quarter 2026"),
     ],
 )
 def test_period_label(period: date, frequency: str, label: str) -> None:
@@ -200,3 +201,21 @@ def test_every_indicator_has_search_keywords() -> None:
     ids = {i.id for i in INDICATORS}
 
     assert set(SEARCH_KEYWORDS) == ids
+
+
+@pytest.mark.parametrize(
+    ("value", "decimals", "shown"),
+    [
+        ("14731.06854569", 1, "14731.1"),
+        ("14731.05", 1, "14731.1"),
+        ("-0.25", 1, "-0.3"),
+        ("4.3", 1, "4.3"),
+        ("3.6", 2, "3.60"),
+        ("612345.4", 0, "612345"),
+        ("3.60", None, "3.60"),
+    ],
+)
+def test_display_value_rounds_to_published_precision(
+    value: str, decimals: int | None, shown: str
+) -> None:
+    assert display_value(Decimal(value), decimals) == shown

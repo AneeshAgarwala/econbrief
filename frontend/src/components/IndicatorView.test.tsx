@@ -1,0 +1,76 @@
+import { screen, within } from "@testing-library/react";
+
+import { saSeries, unemploymentDetail } from "@/test/data";
+import { mockFetch, renderWithClient } from "@/test/render";
+
+import { IndicatorView } from "./IndicatorView";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("IndicatorView", () => {
+  it("shows metadata, latest value, update date and source links", async () => {
+    mockFetch({ "/indicators/unemployment-rate": unemploymentDetail });
+    renderWithClient(<IndicatorView indicatorId="unemployment-rate" />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Unemployment rate");
+    expect(
+      screen.getByText("Unemployed people as a share of the labour force."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Employment and the labour market" })).toHaveAttribute(
+      "href",
+      "/themes/labour",
+    );
+
+    const latest = screen.getByRole("region", { name: "Latest value" });
+    expect(within(latest).getByText("4.3%")).toBeInTheDocument();
+    expect(
+      within(latest).getByText("February 2026 · Rate, %, seasonally adjusted, monthly"),
+    ).toBeInTheDocument();
+    expect(within(latest).getByText("Australian Bureau of Statistics")).toBeInTheDocument();
+    expect(
+      within(latest).getByText("Retrieved 18 Dec 2026, published 17 Dec 2026"),
+    ).toBeInTheDocument();
+    expect(
+      within(latest).getByText(
+        "Source: ABS, Unemployment rate (series SYNTHETIC.KEY.SA), retrieved 18 Dec 2026.",
+      ),
+    ).toBeInTheDocument();
+
+    const series = screen.getByRole("region", { name: "Available series" });
+    const links = within(series).getAllByRole("link", { name: "ABS LF" });
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "https://example.test/sa.csv",
+      "https://example.test/trend.csv",
+    ]);
+    expect(within(series).getByText("No data yet")).toBeInTheDocument();
+  });
+
+  it("explains when the default series has no data yet", async () => {
+    mockFetch({
+      "/indicators/new": {
+        ...unemploymentDetail,
+        id: "new",
+        series: [{ ...saSeries, latest: null, last_retrieved_at: null, source_published: null }],
+      },
+    });
+    renderWithClient(<IndicatorView indicatorId="new" />);
+
+    const latest = await screen.findByRole("region", { name: "Latest value" });
+    expect(
+      within(latest).getByText("No observations have been retrieved for this series yet."),
+    ).toBeInTheDocument();
+    expect(within(latest).getByText("Not yet retrieved")).toBeInTheDocument();
+    expect(
+      within(latest).getByText("Source: ABS, Unemployment rate (series SYNTHETIC.KEY.SA)."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the API's message for an unknown indicator", async () => {
+    mockFetch({
+      "/indicators/nope": { status: 404, body: { detail: "No indicator with ID 'nope'" } },
+    });
+    renderWithClient(<IndicatorView indicatorId="nope" />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No indicator with ID 'nope'");
+  });
+});

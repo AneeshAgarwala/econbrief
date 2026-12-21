@@ -1,6 +1,6 @@
 # EconBrief — Pilot Roadmap
 
-**Version:** 0.1 · **Last updated:** 17 December 2026
+**Version:** 0.1 · **Last updated:** 21 December 2026
 **Related:** [PLAN.md](PLAN.md) §12 · [Spec.md](Spec.md) · [Architecture.md](Architecture.md) · [Data_catalogue.md](Data_catalogue.md)
 
 This document breaks the phases in PLAN.md §12 into tasks. Each task lists the Spec.md requirement IDs it delivers. Each phase has an **exit criterion**: the next phase starts only once it is met.
@@ -51,9 +51,10 @@ Completed 18 December 2026.
 
 ## Phase 2: Data exploration
 
-- [ ] Catalogue and theme API, plus pages → DISC-1
-- [ ] Search → DISC-2
-- [ ] Indicator page: metadata, latest value, source links → DISC-3
+- [x] Catalogue and theme API, plus pages → DISC-1
+- [x] Search → DISC-2 (name, description, theme and curated keywords in `catalogue_data.SEARCH_KEYWORDS`)
+- [x] Indicator page: metadata, latest value, source links → DISC-3. Methodology links wait for verified URLs (GUID-4, Phase 3).
+- [x] Show values at their published precision (`display_value`, Brand.md §3.2)
 - [ ] Time-series chart with range presets → EXPL-1
 - [ ] Data table → EXPL-2
 - [ ] CSV download with metadata header → EXPL-3

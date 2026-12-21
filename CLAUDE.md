@@ -6,7 +6,7 @@ Guidance for AI coding assistants working in this repository.
 
 EconBrief is a research tool for Australian economic data, built for economists and researchers. It covers three steps: find ABS and RBA indicators, explore them with their methodology and limitations alongside, and export cited **indicator briefs**. The project is a pilot: built to product quality, and validated by its creator.
 
-**Status:** Phase 1 (data foundation) complete. All 46 pilot series are ingested from ABS and RBA into local SQLite, and the spot-check passes. Phase 2 (exploration) is next.
+**Status:** Phase 1 (data foundation) complete. Phase 2 (exploration) in progress: theme, search and indicator pages (DISC-1 to DISC-3) are done. Charts, tables and CSV export (EXPL) are next.
 
 ## Read first
 
@@ -57,6 +57,7 @@ pnpm dev                                 # http://localhost:3000
 pnpm test:coverage                       # tests (fails below 80% coverage)
 pnpm lint && pnpm format:check && pnpm typecheck
 pnpm build
+pnpm gen:api                             # regenerate src/lib/api/schema.ts from the backend's OpenAPI schema
 ```
 
 Pre-commit hooks (from `backend/`, once): `uv run pre-commit install`. Run all hooks: `uv run pre-commit run --all-files`.

@@ -1,0 +1,71 @@
+import { act, render, screen } from "@testing-library/react";
+
+import { Providers } from "@/components/Providers";
+import { unemployment, unemploymentDetail } from "@/test/data";
+import { mockFetch } from "@/test/render";
+
+import IndicatorPage from "./indicators/[id]/page";
+import SearchPage from "./search/page";
+import ThemePage from "./themes/[id]/page";
+
+vi.mock("next/form", () => ({
+  default: (props: React.ComponentProps<"form">) => <form {...props} />,
+}));
+
+afterEach(() => vi.unstubAllGlobals());
+
+async function renderPage(ui: React.ReactElement) {
+  await act(() => {
+    render(<Providers>{ui}</Providers>);
+    return Promise.resolve();
+  });
+}
+
+describe("route pages", () => {
+  it("theme page loads the theme named in the URL", async () => {
+    mockFetch({
+      "/themes/labour": { id: "labour", name: "Employment and the labour market", indicators: [] },
+    });
+    await renderPage(
+      <ThemePage params={Promise.resolve({ id: "labour" })} searchParams={Promise.resolve({})} />,
+    );
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "Employment and the labour market",
+    );
+  });
+
+  it("indicator page loads the indicator named in the URL", async () => {
+    mockFetch({ "/indicators/unemployment-rate": unemploymentDetail });
+    await renderPage(
+      <IndicatorPage
+        params={Promise.resolve({ id: "unemployment-rate" })}
+        searchParams={Promise.resolve({})}
+      />,
+    );
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Unemployment rate");
+  });
+
+  it("search page searches for the q parameter and keeps it in the box", async () => {
+    mockFetch({ "/indicators/search?q=jobs": { query: "jobs", results: [unemployment] } });
+    await renderPage(
+      <SearchPage
+        params={Promise.resolve({})}
+        searchParams={Promise.resolve({ q: ["jobs", "x"] })}
+      />,
+    );
+
+    expect(await screen.findByText("1 indicator matches “jobs”")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("jobs");
+  });
+
+  it("search page without a query asks for one", async () => {
+    mockFetch({});
+    await renderPage(
+      <SearchPage params={Promise.resolve({})} searchParams={Promise.resolve({})} />,
+    );
+
+    expect(await screen.findByText("Enter a word to search for.")).toBeInTheDocument();
+  });
+});

@@ -1,6 +1,6 @@
 # EconBrief — Tech Stack
 
-**Version:** 0.1 (pilot) · **Last updated:** 17 December 2026
+**Version:** 0.1 (pilot) · **Last updated:** 21 December 2026
 **Related:** [PLAN.md](PLAN.md) · [Spec.md](Spec.md) · [Code_standards.md](Code_standards.md)
 
 Every choice below has a status:
@@ -66,8 +66,8 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | Language | TypeScript, strict mode | ✅ | See Code_standards.md |
 | Styling | Tailwind CSS v4 | ✅ | Design tokens come from Brand.md once there is a visual identity |
 | Charts | Vega-Lite (via `react-vega`) | ✅ | See 3.1 |
-| Data fetching | TanStack Query | 🟡 | Caching and loading states for API calls |
-| API types | Generated from FastAPI's OpenAPI schema (`openapi-typescript`) | 🟡 | Keeps frontend and backend types in sync |
+| Data fetching | TanStack Query | ✅ | Caching and loading states for API calls. Confirmed 21 December 2026. |
+| API types | Generated from FastAPI's OpenAPI schema (`openapi-typescript`) | ✅ | Keeps frontend and backend types in sync. Run `pnpm gen:api` after changing a backend schema. Confirmed 21 December 2026. |
 | Package manager | pnpm | ✅ | |
 
 ### 3.1 Why Vega-Lite (proposed)

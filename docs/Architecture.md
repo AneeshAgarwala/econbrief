@@ -189,7 +189,7 @@ flowchart LR
 | Secrets | Environment variables only. The OpenRouter key is used only on the server. |
 | Logging | Structured logs. Ingestion runs are stored in `INGESTION_RUN`. |
 | Errors | Consistent error format from the API. The frontend shows specific, honest messages (Brand.md §5). |
-| Caching | TanStack Query on the client 🟡. HTTP caching headers on observation endpoints. |
+| Caching | TanStack Query on the client ✅. HTTP caching headers on observation endpoints. |
 | Attribution | Source and retrieval date travel with every response and export. |
 
 ---

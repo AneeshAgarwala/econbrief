@@ -1,0 +1,654 @@
+{
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Response body for the health check endpoint.",
+        "properties": {
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "app",
+          "environment"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "IndicatorDetail": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "series": {
+            "description": "Default series first.",
+            "items": {
+              "$ref": "#/components/schemas/SeriesInfo"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "theme_id": {
+            "title": "Theme Id",
+            "type": "string"
+          },
+          "theme_name": {
+            "title": "Theme Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "theme_id",
+          "theme_name",
+          "series"
+        ],
+        "title": "IndicatorDetail",
+        "type": "object"
+      },
+      "IndicatorSummary": {
+        "description": "An indicator in a list, with the latest value of its default series.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatestValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null if the default series has no observations yet."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "theme_id": {
+            "title": "Theme Id",
+            "type": "string"
+          },
+          "theme_name": {
+            "title": "Theme Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "theme_id",
+          "theme_name",
+          "latest"
+        ],
+        "title": "IndicatorSummary",
+        "type": "object"
+      },
+      "LatestValue": {
+        "description": "The most recent observation of a series, as currently published.",
+        "properties": {
+          "decimals": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Published display precision, where the source states it.",
+            "title": "Decimals"
+          },
+          "display_value": {
+            "description": "The value rounded to its published precision (half away from zero), or the exact value when the source states no precision.",
+            "title": "Display Value",
+            "type": "string"
+          },
+          "frequency": {
+            "description": "\"M\" (monthly) or \"Q\" (quarterly).",
+            "title": "Frequency",
+            "type": "string"
+          },
+          "measure": {
+            "title": "Measure",
+            "type": "string"
+          },
+          "period_label": {
+            "examples": [
+              "November 2026",
+              "September quarter 2026"
+            ],
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "description": "First day of the period.",
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "seasonal_adjustment": {
+            "title": "Seasonal Adjustment",
+            "type": "string"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "description": "Exact stored decimal value, as text.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "series_id",
+          "period_start",
+          "period_label",
+          "value",
+          "display_value",
+          "unit",
+          "measure",
+          "frequency",
+          "seasonal_adjustment"
+        ],
+        "title": "LatestValue",
+        "type": "object"
+      },
+      "SearchResults": {
+        "properties": {
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorSummary"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "query",
+          "results"
+        ],
+        "title": "SearchResults",
+        "type": "object"
+      },
+      "SeriesInfo": {
+        "description": "One published series of an indicator, with its provenance.",
+        "properties": {
+          "frequency": {
+            "title": "Frequency",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "last_retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UTC time of the most recent retrieval that changed this series.",
+            "title": "Last Retrieved At"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatestValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "measure": {
+            "title": "Measure",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Tag"
+          },
+          "seasonal_adjustment": {
+            "title": "Seasonal Adjustment",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceInfo"
+          },
+          "source_dataset": {
+            "description": "ABS dataflow or RBA table.",
+            "title": "Source Dataset",
+            "type": "string"
+          },
+          "source_key": {
+            "description": "ABS SDMX series key or RBA series ID.",
+            "title": "Source Key",
+            "type": "string"
+          },
+          "source_published": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publication date stated by the source for that release, where given.",
+            "title": "Source Published"
+          },
+          "source_url": {
+            "description": "The data file EconBrief retrieves this series from.",
+            "title": "Source Url",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_multiplier": {
+            "description": "Values are in units of 10^unit_multiplier.",
+            "title": "Unit Multiplier",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "measure",
+          "unit",
+          "unit_multiplier",
+          "frequency",
+          "seasonal_adjustment",
+          "is_default",
+          "source",
+          "source_dataset",
+          "source_key",
+          "source_url",
+          "latest",
+          "last_retrieved_at",
+          "source_published",
+          "release_tag"
+        ],
+        "title": "SeriesInfo",
+        "type": "object"
+      },
+      "SourceInfo": {
+        "description": "The institution that publishes a series.",
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "id": {
+            "examples": [
+              "ABS"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "licence": {
+            "title": "Licence",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "licence",
+          "attribution"
+        ],
+        "title": "SourceInfo",
+        "type": "object"
+      },
+      "ThemeDetail": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorSummary"
+            },
+            "title": "Indicators",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "indicators"
+        ],
+        "title": "ThemeDetail",
+        "type": "object"
+      },
+      "ThemeSummary": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "indicator_count": {
+            "title": "Indicator Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "indicator_count"
+        ],
+        "title": "ThemeSummary",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "EconBrief API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "description": "Report that the API is running.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health check",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/indicators/search": {
+      "get": {
+        "description": "Indicators whose name, description, theme or keywords contain every word of `q`.\n\nMatches in the indicator name rank first, then exact keyword matches.",
+        "operationId": "search_indicators_indicators_search_get",
+        "parameters": [
+          {
+            "description": "Search text",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Search text",
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search indicators",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/indicators/{indicator_id}": {
+      "get": {
+        "description": "An indicator's metadata and every series it has, with provenance and latest value.",
+        "operationId": "get_indicator_indicators__indicator_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "indicator_id",
+            "required": true,
+            "schema": {
+              "title": "Indicator Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicatorDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get an indicator",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/themes": {
+      "get": {
+        "description": "All themes in display order, with the number of indicators in each.",
+        "operationId": "list_themes_themes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ThemeSummary"
+                  },
+                  "title": "Response List Themes Themes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List themes",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/themes/{theme_id}": {
+      "get": {
+        "description": "A theme's indicators, each with the latest value of its default series.",
+        "operationId": "get_theme_themes__theme_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "theme_id",
+            "required": true,
+            "schema": {
+              "title": "Theme Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a theme and its indicators",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    }
+  }
+}

@@ -19,8 +19,12 @@ class LatestValue(BaseModel):
 
     series_id: str
     period_start: date = Field(description="First day of the period.")
-    period_label: str = Field(examples=["Nov 2026", "Sep qtr 2026"])
-    value: str = Field(description="Exact decimal value as published, as text.")
+    period_label: str = Field(examples=["November 2026", "September quarter 2026"])
+    value: str = Field(description="Exact stored decimal value, as text.")
+    display_value: str = Field(
+        description="The value rounded to its published precision (half away from zero), "
+        "or the exact value when the source states no precision."
+    )
     decimals: int | None = Field(
         default=None, description="Published display precision, where the source states it."
     )

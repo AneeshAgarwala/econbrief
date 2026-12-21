@@ -38,7 +38,8 @@ uv run uvicorn app.main:app --reload   # http://127.0.0.1:8000/health
 # Frontend (in a second terminal)
 cd frontend
 pnpm install
-pnpm dev                      # http://localhost:3000
+pnpm dev                      # http://localhost:3000 (calls the API at http://127.0.0.1:8000; set NEXT_PUBLIC_API_URL in frontend/.env.local to change it)
+pnpm gen:api                  # regenerate API types after changing a backend schema
 ```
 
 The database is a local SQLite file at `data/econbrief.db` (git-ignored). To create it and load the data:
