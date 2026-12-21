@@ -39,7 +39,9 @@ flowchart LR
 
 | Module | Responsibility |
 |---|---|
-| `ingest/abs.py`, `ingest/rba.py` | Source-specific fetching and parsing |
+| `ingest/abs.py`, `ingest/rba.py` | Source-specific URLs and parsing |
+| `ingest/fetch.py`, `ingest/store.py`, `ingest/runner.py` | HTTP with retries, release-based storage, run orchestration |
+| `catalogue_data.py`, `catalogue_sync.py` | Verified series definitions, synced into the database |
 | `ingest/validate.py` | Checks run at ingestion (unit, frequency, range, duplicates, gaps) |
 | `catalogue.py` | Themes, indicators, search |
 | `observations.py` | Reading series data, choosing the release, filtering by date |
@@ -199,4 +201,4 @@ flowchart LR
 | A1 | Brief storage model (server, client or export-only) | Tech_stack.md T5, Spec.md BRIEF-6 |
 | A2 | LLM client library and default model | Tech_stack.md T1, T2 |
 | A3 | Production hosting | Tech_stack.md T4 |
-| A5 | Whether daily RBA series are stored daily or reduced to monthly (end-of-month or average) | Data_catalogue.md §3.4 |
+| A5 | ~~Daily vs monthly RBA series~~: decided, monthly tables (F1.1, F2.1) are used | Data_catalogue.md §2 |

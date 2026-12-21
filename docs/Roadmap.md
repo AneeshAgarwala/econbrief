@@ -29,21 +29,23 @@ Completed 17 December 2026.
 
 **Exit:** CI passes on an empty "hello world" backend and frontend, and Phase 1's blocking decisions are recorded. *(Local checks pass. CI will first run when the branch is pushed.)*
 
-## Phase 1: Product foundation (data)
+## Phase 1: Product foundation (data) ✅
 
-- [ ] Verify every indicator in Data_catalogue.md (checklist §5). Settle the final list of 20–30. → S1
-- [ ] Settle the CPI question: monthly vs quarterly as the canonical series
-- [ ] Record the ABS and RBA licences and attribution wording → DATA-6
-- [ ] Data model and first Alembic migration (Architecture.md §3)
-- [ ] ABS ingestion parser, with saved fixtures and tests → DATA-1
-- [ ] RBA ingestion parser, with saved fixtures and tests → DATA-1
-- [ ] Release-based storage of revisions → DATA-2, DATA-3
-- [ ] Validation at ingestion → DATA-4
-- [ ] Ingestion run log → DATA-5
-- [ ] Single command that ingests every pilot series, run manually (T7). Show the last successful run in the logs.
-- [ ] Spot-check script: latest stored values vs the published source → NFR-1
+Completed 18 December 2026.
 
-**Exit:** all pilot series are ingested automatically, and 100% of spot checks pass.
+- [x] Verify every indicator in Data_catalogue.md. Final list: 26 indicators, 46 series. → S1
+- [x] Settle the CPI question: quarterly is canonical, monthly is a labelled extra
+- [x] Record the ABS and RBA licences and attribution wording (both CC BY 4.0) → DATA-6
+- [x] Data model and first Alembic migration (Architecture.md §3)
+- [x] ABS ingestion parser, with saved fixtures and tests → DATA-1
+- [x] RBA ingestion parser, with saved fixtures and tests → DATA-1
+- [x] Release-based storage of revisions → DATA-2, DATA-3
+- [x] Validation at ingestion → DATA-4
+- [x] Ingestion run log → DATA-5
+- [x] Single command that ingests every pilot series, run manually (T7): `python -m app.ingest`. `--last-run` shows the last run.
+- [x] Spot-check script: latest stored values vs the published source → NFR-1 (`python -m app.spotcheck`)
+
+**Exit:** all pilot series are ingested automatically, and 100% of spot checks pass. *(Met: 46/46 series ingested and matching, 18 December 2026.)*
 
 ---
 

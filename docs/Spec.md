@@ -62,9 +62,9 @@ Out of scope for the pilot: international data, forecasting, causal inference, p
 3. Economic growth
 4. Interest rates and monetary policy
 
-### 4.2 Candidate indicators 🟡
+### 4.2 Indicators ✅
 
-These are candidates to reach 20–30 indicators. The final list, with exact series IDs, will be confirmed in Phase 1.
+The final, verified list (26 indicators, 46 series), with exact series IDs, is in [Data_catalogue.md](Data_catalogue.md). The table below is the original candidate list, kept for context. The monthly CPI is now a series under each CPI indicator, not a separate indicator, and the housing lending rate is split into outstanding (F6) and standard variable (F5).
 
 | Theme | Candidate indicators | Source |
 |---|---|---|
@@ -235,7 +235,7 @@ The pilot is complete when the creator has done all of the following:
 
 | # | Item | Decide by |
 |---|---|---|
-| S1 | Final indicator list and series IDs (4.2) | Phase 1 |
+| S1 | ~~Final indicator list and series IDs~~: decided, see Data_catalogue.md | — |
 | S2 | Confirm the predefined comparisons (5.3.1) | Phase 2 |
 | S3 | Brief storage, save and reopen (BRIEF-6) | Phase 4 |
 | S4 | ~~Freshness target~~: decided, ≤ 1 business day | — |

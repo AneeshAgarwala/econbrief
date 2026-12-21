@@ -516,10 +516,10 @@ Outcomes of 17 Dec 2026 are recorded in the table above. Details are in [Spec.md
 
 ## 13.5 Tasks (verification, not decisions)
 
-- [ ] Confirm exact ABS Data API dataflows and RBA table IDs for each pilot series.
-- [ ] Check the current status of the ABS monthly CPI, and choose the main CPI series accordingly.
-- [ ] Confirm reuse terms and attribution wording for ABS (CC BY 4.0) and RBA data.
-- [ ] Check that each candidate series has enough history and that its seasonal adjustment versions are consistent.
+- [x] Confirm exact ABS Data API dataflows and RBA table IDs for each pilot series (see Data_catalogue.md).
+- [x] Check the current status of the ABS monthly CPI, and choose the main CPI series accordingly. Quarterly is the main series. The complete monthly CPI starts in April 2024.
+- [x] Confirm reuse terms and attribution wording for ABS (CC BY 4.0) and RBA data (CC BY 4.0).
+- [x] Check that each candidate series has enough history and that its seasonal adjustment versions are consistent. Bond yields only go back to 2013, which is accepted.
 
 These decisions should be revisited as the pilot progresses and evidence accumulates.
 

@@ -40,10 +40,10 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | Language | Python 3.14 | ✅ | `requires-python = ">=3.14"` |
 | Web framework | FastAPI | ✅ | Matches `backend/app/{api,models,schemas,services}` |
 | Validation and schemas | Pydantic v2 | 🟡 | Comes with FastAPI |
-| ORM | SQLAlchemy 2.x (typed, `Mapped[...]`) | 🟡 | |
-| Migrations | Alembic | 🟡 | |
-| HTTP client (ingestion) | httpx | 🟡 | Timeouts and retries required |
-| Parsing | pandas + openpyxl | 🟡 | ABS: request SDMX-CSV from the Data API. RBA: CSV/XLSX statistical tables. |
+| ORM | SQLAlchemy 2.x (typed, `Mapped[...]`) | ✅ | |
+| Migrations | Alembic | ✅ | `backend/alembic/` |
+| HTTP client (ingestion) | httpx | ✅ | Timeouts, plus retries on network errors and 429/5xx |
+| Parsing | Python standard library `csv` | ✅ | ABS: SDMX-CSV from the Data API. RBA: CSV statistical tables. pandas and openpyxl were not needed. |
 | Templating (briefs) | Jinja2 | 🟡 | One template set for both Markdown and HTML/PDF |
 | Settings | pydantic-settings, reading `.env` | 🟡 | `.env.example` already exists |
 | Package manager | uv (`backend/pyproject.toml`, `backend/uv.lock`) | ✅ | |

@@ -4,7 +4,7 @@
 
 EconBrief is a research tool for Australian economic data from the ABS and RBA. You can find indicators, explore them with their methodology and limitations alongside, and export cited indicator briefs.
 
-> Status: pilot in development. Phase 0 (project setup) is complete. See [docs/Roadmap.md](docs/Roadmap.md).
+> Status: pilot in development. Phase 1 (data foundation) is complete: 46 ABS and RBA series are loaded. See [docs/Roadmap.md](docs/Roadmap.md).
 
 ## Documentation
 
@@ -41,7 +41,14 @@ pnpm install
 pnpm dev                      # http://localhost:3000
 ```
 
-The database is a local SQLite file at `data/econbrief.db` (git-ignored).
+The database is a local SQLite file at `data/econbrief.db` (git-ignored). To create it and load the data:
+
+```bash
+cd backend
+uv run alembic upgrade head
+uv run python -m app.ingest       # about a minute; rerun on release days
+uv run python -m app.spotcheck    # confirm stored values match ABS and RBA
+```
 
 ## Checks
 

@@ -6,7 +6,7 @@ Guidance for AI coding assistants working in this repository.
 
 EconBrief is a research tool for Australian economic data, built for economists and researchers. It covers three steps: find ABS and RBA indicators, explore them with their methodology and limitations alongside, and export cited **indicator briefs**. The project is a pilot: built to product quality, and validated by its creator.
 
-**Status:** Phase 0 (setup) complete. The backend has a `/health` endpoint, and the frontend has a placeholder home page.
+**Status:** Phase 1 (data foundation) complete. All 46 pilot series are ingested from ABS and RBA into local SQLite, and the spot-check passes. Phase 2 (exploration) is next.
 
 ## Read first
 
@@ -41,7 +41,13 @@ uv run uvicorn app.main:app --reload     # run the API at http://127.0.0.1:8000
 uv run pytest                            # tests (fails below 80% coverage)
 uv run ruff format . && uv run ruff check .
 uv run mypy app tests
+uv run alembic upgrade head              # create or upgrade data/econbrief.db
+uv run python -m app.ingest              # fetch every pilot series (run manually on release days)
+uv run python -m app.ingest --last-run   # show the last ingestion run
+uv run python -m app.spotcheck           # compare stored latest values with the sources
 ```
+
+The series catalogue lives in `backend/app/services/catalogue_data.py`. Only add a series after verifying it (docs/Data_catalogue.md §5).
 
 Frontend (run from `frontend/`):
 
