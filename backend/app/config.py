@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     environment: str = "local"
     log_level: str = "INFO"
     database_url: str = f"sqlite:///{(REPO_ROOT / 'data' / 'econbrief.db').as_posix()}"
+    # Browser origins allowed to call the API (the Next.js dev server).
+    cors_origins: list[str] = ["http://localhost:3000"]
     openrouter_api_key: SecretStr | None = None
     llm_model: str | None = None
 

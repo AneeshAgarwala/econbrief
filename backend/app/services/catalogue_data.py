@@ -783,6 +783,39 @@ INDICATORS: tuple[IndicatorDef, ...] = (
 )
 
 
+# Extra search terms per indicator: abbreviations and everyday words that do not appear
+# in the indicator's name or description (Spec.md DISC-2). Search also matches the name,
+# description and theme name, so those words need not be repeated here.
+SEARCH_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "cpi-headline": ("CPI", "inflation", "prices", "cost of living", "headline"),
+    "cpi-trimmed-mean": ("CPI", "core", "underlying"),
+    "cpi-weighted-median": ("CPI", "core", "underlying"),
+    "cpi-housing": ("CPI", "rent", "rents", "housing costs"),
+    "cpi-food": ("CPI", "groceries"),
+    "cpi-transport": ("CPI", "petrol", "fuel"),
+    "ppi-final-demand": ("PPI", "producer prices", "business prices"),
+    "unemployment-rate": ("jobs", "jobless", "unemployed"),
+    "employment": ("jobs", "employment", "workers"),
+    "participation-rate": ("jobs", "labour force"),
+    "underemployment-rate": ("jobs", "spare capacity", "hours"),
+    "hours-worked": ("jobs", "hours"),
+    "wage-price-index": ("WPI", "wages", "pay", "wage growth"),
+    "job-vacancies": ("jobs", "vacancies", "labour demand"),
+    "gdp-real": ("GDP", "output", "economic growth", "national accounts"),
+    "gdp-per-capita": ("GDP", "living standards", "national accounts"),
+    "household-consumption": ("consumption", "spending", "national accounts"),
+    "business-investment": ("investment", "capex", "GFCF", "national accounts"),
+    "household-saving-ratio": ("saving", "savings", "national accounts"),
+    "gdp-nominal": ("GDP", "current prices", "national accounts"),
+    "cash-rate-target": ("cash rate", "interest rates", "RBA", "monetary policy"),
+    "bank-bill-90d": ("BBSW", "interest rates", "money market"),
+    "govt-bond-3y": ("bonds", "yields", "ACGB", "interest rates"),
+    "govt-bond-10y": ("bonds", "yields", "ACGB", "interest rates"),
+    "housing-rate-outstanding": ("mortgage", "mortgages", "home loans", "interest rates"),
+    "housing-rate-standard": ("mortgage", "mortgages", "home loans", "interest rates"),
+}
+
+
 def all_series() -> list[tuple[IndicatorDef, SeriesDef]]:
     """Every (indicator, series) pair in catalogue order."""
     return [(ind, s) for ind in INDICATORS for s in ind.series]

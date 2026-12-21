@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session
 
 from app.models import Indicator, Series, Source, Theme
-from app.services.catalogue_data import INDICATORS, SOURCES, THEMES
+from app.services.catalogue_data import INDICATORS, SEARCH_KEYWORDS, SOURCES, THEMES
 
 
 def sync_catalogue(session: Session) -> None:
@@ -27,6 +27,7 @@ def sync_catalogue(session: Session) -> None:
                 name=ind.name,
                 description=ind.description,
                 sort_order=order,
+                keywords=", ".join(SEARCH_KEYWORDS.get(ind.id, ())),
             )
         )
         for sd in ind.series:

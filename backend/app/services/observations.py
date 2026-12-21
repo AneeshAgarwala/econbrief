@@ -1,12 +1,13 @@
 """Reading observations. The current value of a period is the one from its latest release."""
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Observation
+from app.models import Observation, Release
 
 
 def current_values(session: Session, series_id: str) -> dict[date, Decimal]:
@@ -35,3 +36,34 @@ def latest_observation(session: Session, series_id: str) -> tuple[date, Decimal]
         return None
     period = max(values)
     return period, values[period]
+
+
+@dataclass(frozen=True)
+class LatestObservation:
+    period_start: date
+    value: Decimal
+    decimals: int | None
+
+
+def latest_with_precision(session: Session, series_id: str) -> LatestObservation | None:
+    """The most recent period's current value and its published precision.
+
+    The current value of a period is the one in the latest release containing it, so
+    ordering by period, then release, puts it first.
+    """
+    row = session.execute(
+        select(Observation.period_start, Observation.value, Observation.decimals)
+        .where(Observation.series_id == series_id)
+        .order_by(Observation.period_start.desc(), Observation.release_id.desc())
+        .limit(1)
+    ).first()
+    if row is None:
+        return None
+    return LatestObservation(row.period_start, row.value, row.decimals)
+
+
+def latest_release(session: Session, series_id: str) -> Release | None:
+    """The most recent release (a retrieval that added or revised rows) of a series."""
+    return session.scalars(
+        select(Release).where(Release.series_id == series_id).order_by(Release.id.desc()).limit(1)
+    ).first()

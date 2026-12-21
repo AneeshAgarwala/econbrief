@@ -34,6 +34,8 @@ class Indicator(Base):
     name: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer)
+    # Comma-separated extra search terms (catalogue_data.SEARCH_KEYWORDS).
+    keywords: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     theme: Mapped[Theme] = relationship(back_populates="indicators")
     series: Mapped[list[Series]] = relationship(back_populates="indicator")
