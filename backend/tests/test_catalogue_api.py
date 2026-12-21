@@ -13,56 +13,29 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_session
 from app.main import create_app
-from app.models import IngestionRun
 from app.services.catalogue import display_value, period_label
 from app.services.catalogue_data import INDICATORS, SEARCH_KEYWORDS
 from app.services.ingest import abs as abs_source
 from app.services.ingest import rba as rba_source
-from app.services.ingest.store import store_series
-from app.services.ingest.types import ParsedObservation, ParsedSeries
+from tests.conftest import store_values
 
 FIRST = datetime(2026, 12, 1, tzinfo=UTC)
 SECOND = datetime(2026, 12, 18, tzinfo=UTC)
 
 
-def _store(
-    session: Session,
-    series_id: str,
-    values: list[tuple[date, str]],
-    retrieved_at: datetime,
-    published: date | None = None,
-) -> None:
-    run = IngestionRun(started_at=retrieved_at, status="running")
-    session.add(run)
-    session.flush()
-    store_series(
-        session,
-        series_id=series_id,
-        parsed=ParsedSeries(
-            key="k",
-            frequency="M",
-            unit="PCT",
-            source_published=published,
-            observations=[ParsedObservation(p, Decimal(v), 1) for p, v in values],
-        ),
-        run_id=run.id,
-        retrieved_at=retrieved_at,
-    )
-
-
 @pytest.fixture
 def client(seeded_factory: sessionmaker[Session]) -> Iterator[TestClient]:
     with seeded_factory.begin() as s:
-        _store(s, "unemployment-rate-sa", [(date(2026, 1, 1), "4.1")], FIRST)
+        store_values(s, "unemployment-rate-sa", [(date(2026, 1, 1), "4.1")], FIRST)
         # A revision of January plus a new month, in a later release.
-        _store(
+        store_values(
             s,
             "unemployment-rate-sa",
             [(date(2026, 1, 1), "4.0"), (date(2026, 2, 1), "4.3")],
             SECOND,
             published=date(2026, 12, 17),
         )
-        _store(s, "cash-rate-target-m", [(date(2026, 11, 1), "3.60")], SECOND)
+        store_values(s, "cash-rate-target-m", [(date(2026, 11, 1), "3.60")], SECOND)
 
     def override() -> Iterator[Session]:
         with seeded_factory() as session:

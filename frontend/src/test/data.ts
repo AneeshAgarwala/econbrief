@@ -1,5 +1,10 @@
 // Synthetic API responses for tests. Values are made up and are not published figures.
-import type { IndicatorDetail, IndicatorSummary, SeriesInfo } from "@/lib/api/client";
+import type {
+  IndicatorDetail,
+  IndicatorSummary,
+  SeriesInfo,
+  SeriesObservations,
+} from "@/lib/api/client";
 
 export const unemployment: IndicatorSummary = {
   id: "unemployment-rate",
@@ -44,10 +49,12 @@ export const saSeries: SeriesInfo = {
   frequency: "M",
   seasonal_adjustment: "Seasonally adjusted",
   is_default: true,
+  subtitle: "Rate, %, seasonally adjusted, monthly",
   source: abs,
   source_dataset: "LF",
   source_key: "SYNTHETIC.KEY.SA",
   source_url: "https://example.test/sa.csv",
+  source_line: "Source: ABS, Unemployment rate (series SYNTHETIC.KEY.SA), retrieved 18 Dec 2026.",
   latest: unemployment.latest,
   last_retrieved_at: "2026-12-18T00:00:00Z",
   source_published: "2026-12-17",
@@ -59,6 +66,8 @@ export const trendSeries: SeriesInfo = {
   id: "unemployment-rate-trend",
   seasonal_adjustment: "Trend",
   is_default: false,
+  subtitle: "Rate, %, trend, monthly",
+  source_line: "Source: ABS, Unemployment rate (series SYNTHETIC.KEY.TREND).",
   source_key: "SYNTHETIC.KEY.TREND",
   source_url: "https://example.test/trend.csv",
   latest: null,
@@ -75,3 +84,35 @@ export const unemploymentDetail: IndicatorDetail = {
   theme_name: "Employment and the labour market",
   series: [saSeries, trendSeries],
 };
+
+export function observationsFor(
+  series: SeriesInfo,
+  rows: SeriesObservations["observations"],
+): SeriesObservations {
+  return {
+    series,
+    indicator_id: "unemployment-rate",
+    indicator_name: "Unemployment rate",
+    start: null,
+    end: null,
+    observations: rows,
+    chart: { description: `Synthetic chart of ${series.id}` },
+  };
+}
+
+export const twoRows: SeriesObservations["observations"] = [
+  {
+    period_start: "2026-01-01",
+    period_label: "January 2026",
+    value: "4.1",
+    display_value: "4.1",
+    release_tag: "retrieved-2026-12-01T0000Z",
+  },
+  {
+    period_start: "2026-02-01",
+    period_label: "February 2026",
+    value: "4.2999",
+    display_value: "4.3",
+    release_tag: "published-2026-12-17",
+  },
+];

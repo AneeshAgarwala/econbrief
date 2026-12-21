@@ -9,6 +9,8 @@ export type IndicatorDetail = Schemas["IndicatorDetail"];
 export type SeriesInfo = Schemas["SeriesInfo"];
 export type LatestValue = Schemas["LatestValue"];
 export type SearchResults = Schemas["SearchResults"];
+export type SeriesObservations = Schemas["SeriesObservations"];
+export type ObservationRow = Schemas["ObservationRow"];
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -46,4 +48,27 @@ export async function apiGet<T>(path: string, params?: Record<string, string>): 
     throw new ApiError(detail, response.status);
   }
   return (await response.json()) as T;
+}
+
+function rangeParams(start: string | null, end: string | null): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (start) params.start = start;
+  if (end) params.end = end;
+  return params;
+}
+
+export function getObservations(seriesId: string, start: string | null, end: string | null) {
+  return apiGet<SeriesObservations>(
+    `/series/${encodeURIComponent(seriesId)}/observations`,
+    rangeParams(start, end),
+  );
+}
+
+/** Link to the CSV download of a series over a range (Spec.md EXPL-3). */
+export function csvUrl(seriesId: string, start: string | null, end: string | null): string {
+  const url = new URL(`/series/${encodeURIComponent(seriesId)}/observations.csv`, API_URL);
+  for (const [key, value] of Object.entries(rangeParams(start, end))) {
+    url.searchParams.set(key, value);
+  }
+  return url.toString();
 }

@@ -1,6 +1,6 @@
 import { mockFetch } from "@/test/render";
 
-import { ApiError, apiGet } from "./client";
+import { ApiError, apiGet, csvUrl } from "./client";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,5 +45,16 @@ describe("apiGet", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBeNull();
     expect((error as ApiError).message).toContain("could not be reached");
+  });
+});
+
+describe("csvUrl", () => {
+  it("adds only the range bounds that are set", () => {
+    expect(csvUrl("cash-rate-target-m", null, null)).toBe(
+      "http://127.0.0.1:8000/series/cash-rate-target-m/observations.csv",
+    );
+    expect(csvUrl("cash-rate-target-m", "2020-01-01", "2021-06-01")).toBe(
+      "http://127.0.0.1:8000/series/cash-rate-target-m/observations.csv?start=2020-01-01&end=2021-06-01",
+    );
   });
 });

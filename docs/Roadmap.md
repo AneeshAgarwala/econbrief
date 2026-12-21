@@ -55,13 +55,13 @@ Completed 18 December 2026.
 - [x] Search → DISC-2 (name, description, theme and curated keywords in `catalogue_data.SEARCH_KEYWORDS`)
 - [x] Indicator page: metadata, latest value, source links → DISC-3. Methodology links wait for verified URLs (GUID-4, Phase 3).
 - [x] Show values at their published precision (`display_value`, Brand.md §3.2)
-- [ ] Time-series chart with range presets → EXPL-1
-- [ ] Data table → EXPL-2
-- [ ] CSV download with metadata header → EXPL-3
-- [ ] Seasonal adjustment switch → EXPL-4
+- [x] Time-series chart with range presets (5y, 10y, 20y, all) and a custom range → EXPL-1. The backend builds the Vega-Lite spec (`services/charts.py`).
+- [x] Data table → EXPL-2
+- [x] CSV download with metadata header → EXPL-3
+- [x] Seasonal adjustment switch → EXPL-4
 - [ ] Transformations: level, % change on previous period, % change on a year earlier → EXPL-5
 - [ ] Confirm the predefined comparisons (S2) and build them → COMP-1, COMP-2, COMP-3
-- [ ] Apply the chart conventions from Brand.md §6
+- [ ] Apply the chart conventions from Brand.md §6 (done for single-series charts: title, subtitle, source line, unit axis, one highlight colour, alt text and data table. Direct labels and dual-axis warnings come with comparisons.)
 
 **Exit:** steps 1–5 of the user journey in PLAN.md §10 work end to end in the deployed app.
 

@@ -196,6 +196,43 @@
         "title": "LatestValue",
         "type": "object"
       },
+      "ObservationRow": {
+        "description": "One period's current value, with the release it comes from.",
+        "properties": {
+          "display_value": {
+            "description": "The value at its published precision.",
+            "title": "Display Value",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "release_tag": {
+            "title": "Release Tag",
+            "type": "string"
+          },
+          "value": {
+            "description": "Exact stored decimal value, as text.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_start",
+          "period_label",
+          "value",
+          "display_value",
+          "release_tag"
+        ],
+        "title": "ObservationRow",
+        "type": "object"
+      },
       "SearchResults": {
         "properties": {
           "query": {
@@ -291,6 +328,11 @@
             "title": "Source Key",
             "type": "string"
           },
+          "source_line": {
+            "description": "Citation for the series (Brand.md \u00a73.4).",
+            "title": "Source Line",
+            "type": "string"
+          },
           "source_published": {
             "anyOf": [
               {
@@ -307,6 +349,11 @@
           "source_url": {
             "description": "The data file EconBrief retrieves this series from.",
             "title": "Source Url",
+            "type": "string"
+          },
+          "subtitle": {
+            "description": "Measure, unit, adjustment and frequency, for chart subtitles (Brand.md \u00a76).",
+            "title": "Subtitle",
             "type": "string"
           },
           "unit": {
@@ -328,16 +375,84 @@
           "frequency",
           "seasonal_adjustment",
           "is_default",
+          "subtitle",
           "source",
           "source_dataset",
           "source_key",
           "source_url",
+          "source_line",
           "latest",
           "last_retrieved_at",
           "source_published",
           "release_tag"
         ],
         "title": "SeriesInfo",
+        "type": "object"
+      },
+      "SeriesObservations": {
+        "description": "A series' observations in a date range, with a ready-to-render chart.",
+        "properties": {
+          "chart": {
+            "additionalProperties": true,
+            "description": "Vega-Lite spec of the chart, following Brand.md \u00a76. The same spec is used for exports.",
+            "title": "Chart",
+            "type": "object"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Requested end, or null for the latest period.",
+            "title": "End"
+          },
+          "indicator_id": {
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "indicator_name": {
+            "title": "Indicator Name",
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationRow"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "series": {
+            "$ref": "#/components/schemas/SeriesInfo"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Requested start, or null for the full history.",
+            "title": "Start"
+          }
+        },
+        "required": [
+          "series",
+          "indicator_id",
+          "indicator_name",
+          "start",
+          "end",
+          "observations",
+          "chart"
+        ],
+        "title": "SeriesObservations",
         "type": "object"
       },
       "SourceInfo": {
@@ -578,6 +693,164 @@
         "summary": "Get an indicator",
         "tags": [
           "catalogue"
+        ]
+      }
+    },
+    "/series/{series_id}/observations": {
+      "get": {
+        "description": "Each period's current value in the range, plus a Vega-Lite chart of those values.\n\nValues are never resampled, interpolated or filled.",
+        "operationId": "get_observations_series__series_id__observations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "title": "Series Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First period to include (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period to include (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period to include (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period to include (inclusive).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesObservations"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a series' observations and chart",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/series/{series_id}/observations.csv": {
+      "get": {
+        "description": "The observations in the range after a metadata header: source, series ID, unit,\nseasonal adjustment and retrieval date.",
+        "operationId": "download_csv_series__series_id__observations_csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "title": "Series Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First period to include (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period to include (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period to include (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period to include (inclusive).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download a series as CSV",
+        "tags": [
+          "series"
         ]
       }
     },

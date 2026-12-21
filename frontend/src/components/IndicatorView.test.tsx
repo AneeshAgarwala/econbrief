@@ -5,6 +5,8 @@ import { mockFetch, renderWithClient } from "@/test/render";
 
 import { IndicatorView } from "./IndicatorView";
 
+vi.mock("./SeriesChart", () => ({ SeriesChart: () => <div data-testid="chart" /> }));
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("IndicatorView", () => {
@@ -50,7 +52,15 @@ describe("IndicatorView", () => {
       "/indicators/new": {
         ...unemploymentDetail,
         id: "new",
-        series: [{ ...saSeries, latest: null, last_retrieved_at: null, source_published: null }],
+        series: [
+          {
+            ...saSeries,
+            latest: null,
+            last_retrieved_at: null,
+            source_published: null,
+            source_line: "Source: ABS, Unemployment rate (series SYNTHETIC.KEY.SA).",
+          },
+        ],
       },
     });
     renderWithClient(<IndicatorView indicatorId="new" />);

@@ -2,20 +2,11 @@
 
 import Link from "next/link";
 
-import type { SeriesInfo } from "@/lib/api/client";
 import { useIndicator } from "@/lib/api/queries";
-import { formatDate, formatValue, frequencyLabel } from "@/lib/format";
+import { formatDate, formatValue } from "@/lib/format";
 
 import { ErrorMessage, Loading } from "./QueryStatus";
-
-function describeSeries(s: SeriesInfo): string {
-  return `${s.measure}, ${s.unit}, ${s.seasonal_adjustment.toLowerCase()}, ${frequencyLabel(s.frequency)}`;
-}
-
-function sourceLine(s: SeriesInfo): string {
-  const retrieved = s.last_retrieved_at ? `, retrieved ${formatDate(s.last_retrieved_at)}` : "";
-  return `Source: ${s.source.id}, ${s.name} (series ${s.source_key})${retrieved}.`;
-}
+import { SeriesExplorer } from "./SeriesExplorer";
 
 export function IndicatorView({ indicatorId }: { indicatorId: string }) {
   const { data, error, isPending } = useIndicator(indicatorId);
@@ -51,7 +42,7 @@ export function IndicatorView({ indicatorId }: { indicatorId: string }) {
                 {formatValue(main.latest.display_value, main.latest.unit)}
               </p>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                {main.latest.period_label} · {describeSeries(main)}
+                {main.latest.period_label} · {main.subtitle}
               </p>
             </>
           ) : (
@@ -70,9 +61,11 @@ export function IndicatorView({ indicatorId }: { indicatorId: string }) {
               {main.source_published && `, published ${formatDate(main.source_published)}`}
             </dd>
           </dl>
-          <p className="mt-3 text-xs text-zinc-500">{sourceLine(main)}</p>
+          <p className="mt-3 text-xs text-zinc-500">{main.source_line}</p>
         </section>
       )}
+
+      <SeriesExplorer series={data.series} />
 
       <section aria-labelledby="series-heading" className="flex flex-col gap-2">
         <h2 id="series-heading" className="text-lg font-semibold">
@@ -100,7 +93,7 @@ export function IndicatorView({ indicatorId }: { indicatorId: string }) {
               <tr key={s.id} className="border-b border-zinc-200 align-top dark:border-zinc-800">
                 <td className="py-2 pr-4">
                   <span className="block">{s.name}</span>
-                  <span className="block text-xs text-zinc-500">{describeSeries(s)}</span>
+                  <span className="block text-xs text-zinc-500">{s.subtitle}</span>
                 </td>
                 <td className="py-2 pr-4 text-right tabular-nums">
                   {s.latest ? formatValue(s.latest.display_value, s.latest.unit) : "No data yet"}

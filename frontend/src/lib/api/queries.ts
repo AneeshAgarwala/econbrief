@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import {
   apiGet,
+  getObservations,
   type IndicatorDetail,
   type SearchResults,
   type ThemeDetail,
@@ -32,5 +33,14 @@ export function useSearch(query: string) {
     queryKey: ["search", q],
     queryFn: () => apiGet<SearchResults>("/indicators/search", { q }),
     enabled: q.length > 0,
+  });
+}
+
+export function useObservations(seriesId: string, start: string | null, end: string | null) {
+  return useQuery({
+    queryKey: ["observations", seriesId, start, end],
+    queryFn: () => getObservations(seriesId, start, end),
+    // Keep the current chart on screen while a new range loads.
+    placeholderData: keepPreviousData,
   });
 }

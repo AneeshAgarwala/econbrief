@@ -1,6 +1,7 @@
 """API contract for themes, indicators and their series."""
 
 from datetime import date, datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -69,10 +70,14 @@ class SeriesInfo(BaseModel):
     frequency: str
     seasonal_adjustment: str
     is_default: bool
+    subtitle: str = Field(
+        description="Measure, unit, adjustment and frequency, for chart subtitles (Brand.md §6)."
+    )
     source: SourceInfo
     source_dataset: str = Field(description="ABS dataflow or RBA table.")
     source_key: str = Field(description="ABS SDMX series key or RBA series ID.")
     source_url: str = Field(description="The data file EconBrief retrieves this series from.")
+    source_line: str = Field(description="Citation for the series (Brand.md §3.4).")
     latest: LatestValue | None
     last_retrieved_at: datetime | None = Field(
         description="UTC time of the most recent retrieval that changed this series."
@@ -95,3 +100,28 @@ class IndicatorDetail(BaseModel):
 class SearchResults(BaseModel):
     query: str
     results: list[IndicatorSummary]
+
+
+class ObservationRow(BaseModel):
+    """One period's current value, with the release it comes from."""
+
+    period_start: date
+    period_label: str
+    value: str = Field(description="Exact stored decimal value, as text.")
+    display_value: str = Field(description="The value at its published precision.")
+    release_tag: str
+
+
+class SeriesObservations(BaseModel):
+    """A series' observations in a date range, with a ready-to-render chart."""
+
+    series: SeriesInfo
+    indicator_id: str
+    indicator_name: str
+    start: date | None = Field(description="Requested start, or null for the full history.")
+    end: date | None = Field(description="Requested end, or null for the latest period.")
+    observations: list[ObservationRow]
+    chart: dict[str, Any] = Field(
+        description="Vega-Lite spec of the chart, following Brand.md §6. The same spec is used "
+        "for exports."
+    )

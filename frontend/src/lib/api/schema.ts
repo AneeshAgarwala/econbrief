@@ -66,6 +66,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/series/{series_id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a series' observations and chart
+         * @description Each period's current value in the range, plus a Vega-Lite chart of those values.
+         *
+         *     Values are never resampled, interpolated or filled.
+         */
+        get: operations["get_observations_series__series_id__observations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/series/{series_id}/observations.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a series as CSV
+         * @description The observations in the range after a metadata header: source, series ID, unit,
+         *     seasonal adjustment and retrieval date.
+         */
+        get: operations["download_csv_series__series_id__observations_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/themes": {
         parameters: {
             query?: never;
@@ -207,6 +250,31 @@ export interface components {
              */
             value: string;
         };
+        /**
+         * ObservationRow
+         * @description One period's current value, with the release it comes from.
+         */
+        ObservationRow: {
+            /**
+             * Display Value
+             * @description The value at its published precision.
+             */
+            display_value: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Release Tag */
+            release_tag: string;
+            /**
+             * Value
+             * @description Exact stored decimal value, as text.
+             */
+            value: string;
+        };
         /** SearchResults */
         SearchResults: {
             /** Query */
@@ -251,6 +319,11 @@ export interface components {
              */
             source_key: string;
             /**
+             * Source Line
+             * @description Citation for the series (Brand.md §3.4).
+             */
+            source_line: string;
+            /**
              * Source Published
              * @description Publication date stated by the source for that release, where given.
              */
@@ -260,6 +333,11 @@ export interface components {
              * @description The data file EconBrief retrieves this series from.
              */
             source_url: string;
+            /**
+             * Subtitle
+             * @description Measure, unit, adjustment and frequency, for chart subtitles (Brand.md §6).
+             */
+            subtitle: string;
             /** Unit */
             unit: string;
             /**
@@ -267,6 +345,36 @@ export interface components {
              * @description Values are in units of 10^unit_multiplier.
              */
             unit_multiplier: number;
+        };
+        /**
+         * SeriesObservations
+         * @description A series' observations in a date range, with a ready-to-render chart.
+         */
+        SeriesObservations: {
+            /**
+             * Chart
+             * @description Vega-Lite spec of the chart, following Brand.md §6. The same spec is used for exports.
+             */
+            chart: {
+                [key: string]: unknown;
+            };
+            /**
+             * End
+             * @description Requested end, or null for the latest period.
+             */
+            end: string | null;
+            /** Indicator Id */
+            indicator_id: string;
+            /** Indicator Name */
+            indicator_name: string;
+            /** Observations */
+            observations: components["schemas"]["ObservationRow"][];
+            series: components["schemas"]["SeriesInfo"];
+            /**
+             * Start
+             * @description Requested start, or null for the full history.
+             */
+            start: string | null;
         };
         /**
          * SourceInfo
@@ -395,6 +503,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IndicatorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_observations_series__series_id__observations_get: {
+        parameters: {
+            query?: {
+                /** @description First period to include (inclusive). */
+                start?: string | null;
+                /** @description Last period to include (inclusive). */
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesObservations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_csv_series__series_id__observations_csv_get: {
+        parameters: {
+            query?: {
+                /** @description First period to include (inclusive). */
+                start?: string | null;
+                /** @description Last period to include (inclusive). */
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
                 };
             };
             /** @description Validation Error */

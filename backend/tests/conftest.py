@@ -1,4 +1,6 @@
 from collections.abc import Callable, Iterator
+from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import httpx
@@ -8,7 +10,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 import app.models  # noqa: F401  (registers tables)
 from app.db import Base, make_engine, make_session_factory
+from app.models import IngestionRun
 from app.services.catalogue_sync import sync_catalogue
+from app.services.ingest.store import store_series
+from app.services.ingest.types import ParsedObservation, ParsedSeries
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -53,3 +58,30 @@ def routes_transport(routes: dict[str, str | int]) -> httpx.MockTransport:
         return httpx.Response(404)
 
     return httpx.MockTransport(handler)
+
+
+def store_values(
+    session: Session,
+    series_id: str,
+    values: list[tuple[date, str]],
+    retrieved_at: datetime,
+    published: date | None = None,
+    decimals: int | None = 1,
+) -> None:
+    """Store synthetic observations for a series as one ingestion run and release."""
+    run = IngestionRun(started_at=retrieved_at, status="running")
+    session.add(run)
+    session.flush()
+    store_series(
+        session,
+        series_id=series_id,
+        parsed=ParsedSeries(
+            key="k",
+            frequency="M",
+            unit="PCT",
+            source_published=published,
+            observations=[ParsedObservation(p, Decimal(v), decimals) for p, v in values],
+        ),
+        run_id=run.id,
+        retrieved_at=retrieved_at,
+    )

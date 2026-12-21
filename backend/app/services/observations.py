@@ -1,7 +1,7 @@
 """Reading observations. The current value of a period is the one from its latest release."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -67,3 +67,51 @@ def latest_release(session: Session, series_id: str) -> Release | None:
     return session.scalars(
         select(Release).where(Release.series_id == series_id).order_by(Release.id.desc()).limit(1)
     ).first()
+
+
+@dataclass(frozen=True)
+class CurrentObservation:
+    """A period's current value with the provenance of the release it came from."""
+
+    period_start: date
+    value: Decimal
+    decimals: int | None
+    release_tag: str
+    retrieved_at: datetime
+
+
+def current_observations(
+    session: Session,
+    series_id: str,
+    start: date | None = None,
+    end: date | None = None,
+) -> list[CurrentObservation]:
+    """Each period's current value in date order, optionally limited to [start, end]."""
+    latest = (
+        select(Observation.period_start, func.max(Observation.release_id).label("release_id"))
+        .where(Observation.series_id == series_id)
+        .group_by(Observation.period_start)
+    )
+    if start is not None:
+        latest = latest.where(Observation.period_start >= start)
+    if end is not None:
+        latest = latest.where(Observation.period_start <= end)
+    sub = latest.subquery()
+    rows = session.execute(
+        select(
+            Observation.period_start,
+            Observation.value,
+            Observation.decimals,
+            Release.release_tag,
+            Release.retrieved_at,
+        )
+        .join(
+            sub,
+            (Observation.period_start == sub.c.period_start)
+            & (Observation.release_id == sub.c.release_id)
+            & (Observation.series_id == series_id),
+        )
+        .join(Release, Release.id == Observation.release_id)
+        .order_by(Observation.period_start)
+    )
+    return [CurrentObservation(*row) for row in rows]

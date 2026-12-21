@@ -37,12 +37,14 @@ _MONTHS = (
     "December",
 )
 
+_FREQUENCIES = {"M": "monthly", "Q": "quarterly"}
+
 # Position of each series in the catalogue definitions, for a stable display order.
 _SERIES_ORDER = {s.id: i for i, (_, s) in enumerate(all_series())}
 
 
 class NotFoundError(LookupError):
-    """Raised when a requested theme or indicator does not exist."""
+    """Raised when a requested theme, indicator or series does not exist."""
 
 
 def period_label(period_start: date, frequency: str) -> str:
@@ -148,32 +150,9 @@ def get_indicator(session: Session, indicator_id: str) -> IndicatorDetail:
     if indicator is None:
         raise NotFoundError(f"No indicator with ID {indicator_id!r}")
     sources = {s.id: s for s in session.scalars(select(Source))}
-    series_info = []
-    for s in _ordered(indicator.series):
-        src = sources[s.source_id]
-        release = latest_release(session, s.id)
-        series_info.append(
-            SeriesInfo(
-                id=s.id,
-                name=s.name,
-                measure=s.measure,
-                unit=s.unit,
-                unit_multiplier=s.unit_multiplier,
-                frequency=s.frequency,
-                seasonal_adjustment=s.seasonal_adjustment,
-                is_default=s.is_default,
-                source=SourceInfo(
-                    id=src.id, name=src.name, licence=src.licence, attribution=src.attribution
-                ),
-                source_dataset=s.source_dataset,
-                source_key=s.source_key,
-                source_url=source_url(s),
-                latest=_latest(session, s),
-                last_retrieved_at=as_utc(release.retrieved_at) if release else None,
-                source_published=release.source_published if release else None,
-                release_tag=release.release_tag if release else None,
-            )
-        )
+    series_info = [
+        build_series_info(session, s, sources[s.source_id]) for s in _ordered(indicator.series)
+    ]
     return IndicatorDetail(
         id=indicator.id,
         name=indicator.name,
@@ -181,6 +160,51 @@ def get_indicator(session: Session, indicator_id: str) -> IndicatorDetail:
         theme_id=indicator.theme_id,
         theme_name=indicator.theme.name,
         series=series_info,
+    )
+
+
+def series_subtitle(series: Series) -> str:
+    """Measure, unit, adjustment and frequency, e.g. 'Rate, %, seasonally adjusted, monthly'."""
+    frequency = _FREQUENCIES.get(series.frequency, series.frequency)
+    adjustment = series.seasonal_adjustment.lower()
+    return f"{series.measure}, {series.unit}, {adjustment}, {frequency}"
+
+
+def short_date(day: date) -> str:
+    """'17 Dec 2026'."""
+    return f"{day.day} {day:%b %Y}"
+
+
+def source_line(series: Series, retrieved_at: datetime | None) -> str:
+    """The citation shown under every figure (Brand.md §3.4)."""
+    retrieved = f", retrieved {short_date(as_utc(retrieved_at).date())}" if retrieved_at else ""
+    return f"Source: {series.source_id}, {series.name} (series {series.source_key}){retrieved}."
+
+
+def build_series_info(session: Session, s: Series, src: Source) -> SeriesInfo:
+    release = latest_release(session, s.id)
+    retrieved_at = as_utc(release.retrieved_at) if release else None
+    return SeriesInfo(
+        id=s.id,
+        name=s.name,
+        measure=s.measure,
+        unit=s.unit,
+        unit_multiplier=s.unit_multiplier,
+        frequency=s.frequency,
+        seasonal_adjustment=s.seasonal_adjustment,
+        is_default=s.is_default,
+        subtitle=series_subtitle(s),
+        source=SourceInfo(
+            id=src.id, name=src.name, licence=src.licence, attribution=src.attribution
+        ),
+        source_dataset=s.source_dataset,
+        source_key=s.source_key,
+        source_url=source_url(s),
+        source_line=source_line(s, retrieved_at),
+        latest=_latest(session, s),
+        last_retrieved_at=retrieved_at,
+        source_published=release.source_published if release else None,
+        release_tag=release.release_tag if release else None,
     )
 
 
