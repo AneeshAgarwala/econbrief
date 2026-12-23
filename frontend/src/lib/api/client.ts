@@ -12,6 +12,10 @@ export type SearchResults = Schemas["SearchResults"];
 export type SeriesObservations = Schemas["SeriesObservations"];
 export type ObservationRow = Schemas["ObservationRow"];
 export type Transformation = Schemas["Transformation"];
+export type ComparisonSummary = Schemas["ComparisonSummary"];
+export type ComparisonDetail = Schemas["ComparisonDetail"];
+export type ComparisonView = Schemas["ComparisonView"];
+export type ComparisonObservations = Schemas["ComparisonObservations"];
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -72,6 +76,18 @@ export function getObservations(
   return apiGet<SeriesObservations>(
     `/series/${encodeURIComponent(seriesId)}/observations`,
     viewParams(start, end, transform),
+  );
+}
+
+export function getComparisonObservations(
+  comparisonId: string,
+  view: string,
+  start: string | null,
+  end: string | null,
+) {
+  return apiGet<ComparisonObservations>(
+    `/comparisons/${encodeURIComponent(comparisonId)}/observations`,
+    { view, ...viewParams(start, end, "level") },
   );
 }
 

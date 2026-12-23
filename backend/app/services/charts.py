@@ -4,10 +4,14 @@ The same spec is rendered in the browser (react-vega) and, from Phase 4, in expo
 (vl-convert), so a chart looks the same everywhere.
 """
 
+import textwrap
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from app.schemas.catalogue import ObservationRow, SeriesInfo
+from app.schemas.comparisons import ComparisonView, MemberObservations
+from app.services.comparisons_data import Axes
 
 VEGA_LITE_SCHEMA = "https://vega.github.io/schema/vega-lite/v6.json"
 
@@ -33,6 +37,62 @@ class ChartText:
     @classmethod
     def for_series(cls, series: SeriesInfo) -> ChartText:
         return cls(series.subtitle, series.unit, series.measure, series.source_line)
+
+
+X_ENCODING: dict[str, Any] = {
+    "field": "date",
+    "type": "temporal",
+    "scale": {"type": "utc"},
+    "title": None,
+}
+
+ZERO_RULE: dict[str, Any] = {
+    "data": {"values": [{"zero": 0}]},
+    "mark": {"type": "rule", "color": "#a1a1aa", "strokeWidth": 1},
+    "encoding": {"y": {"field": "zero", "type": "quantitative"}},
+}
+
+CONFIG: dict[str, Any] = {
+    "view": {"stroke": None},
+    "axis": {
+        "labelColor": TEXT_MUTED,
+        "titleColor": TEXT_MUTED,
+        "gridColor": GRID,
+        "domainColor": "#a1a1aa",
+    },
+    "title": {"subtitleColor": TEXT_MUTED, "fontSize": 16, "subtitleFontSize": 12},
+}
+
+HOVER_PARAM: dict[str, Any] = {
+    "name": "hover",
+    "select": {
+        "type": "point",
+        "encodings": ["x"],
+        "on": "pointerover",
+        "nearest": True,
+        "clear": "pointerout",
+    },
+}
+
+
+def _source_layer(lines: list[str]) -> dict[str, Any]:
+    """The source line(s), bottom left, below the axis labels (Brand.md §6)."""
+    return {
+        "data": {"values": [{}]},
+        "mark": {
+            "type": "text",
+            "text": lines[0] if len(lines) == 1 else lines,
+            "align": "left",
+            "baseline": "top",
+            "color": TEXT_MUTED,
+            "fontSize": 11,
+            "lineHeight": 15,
+        },
+        "encoding": {
+            "x": {"value": 0},
+            "y": {"value": PLOT_HEIGHT + SOURCE_LINE_OFFSET},
+        },
+    }
 
 
 def alt_text(title: str, text: ChartText, rows: list[ObservationRow]) -> str:
@@ -71,12 +131,7 @@ def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[
         }
         for row in rows
     ]
-    x = {
-        "field": "date",
-        "type": "temporal",
-        "scale": {"type": "utc"},
-        "title": None,
-    }
+    x = X_ENCODING
     y = {
         "field": "value",
         "type": "quantitative",
@@ -96,18 +151,7 @@ def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[
             "encoding": {"x": x, "y": y},
         },
         {
-            "params": [
-                {
-                    "name": "hover",
-                    "select": {
-                        "type": "point",
-                        "encodings": ["x"],
-                        "on": "pointerover",
-                        "nearest": True,
-                        "clear": "pointerout",
-                    },
-                }
-            ],
+            "params": [HOVER_PARAM],
             "mark": {"type": "point", "filled": True, "color": HIGHLIGHT, "size": 60},
             "encoding": {
                 "x": x,
@@ -125,31 +169,8 @@ def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[
     ]
     values = [float(row.value) for row in rows if row.value is not None]
     if values and min(values) < 0 < max(values):
-        layers.insert(
-            0,
-            {
-                "data": {"values": [{"zero": 0}]},
-                "mark": {"type": "rule", "color": "#a1a1aa", "strokeWidth": 1},
-                "encoding": {"y": {"field": "zero", "type": "quantitative"}},
-            },
-        )
-    layers.append(
-        {
-            "data": {"values": [{}]},
-            "mark": {
-                "type": "text",
-                "text": text.source_line,
-                "align": "left",
-                "baseline": "top",
-                "color": TEXT_MUTED,
-                "fontSize": 11,
-            },
-            "encoding": {
-                "x": {"value": 0},
-                "y": {"value": PLOT_HEIGHT + SOURCE_LINE_OFFSET},
-            },
-        }
-    )
+        layers.insert(0, ZERO_RULE)
+    layers.append(_source_layer([text.source_line]))
     return {
         "$schema": VEGA_LITE_SCHEMA,
         "description": alt_text(title, text, rows),
@@ -159,14 +180,186 @@ def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[
         "autosize": {"type": "fit-x", "contains": "padding"},
         "data": {"values": data},
         "layer": layers,
-        "config": {
-            "view": {"stroke": None},
-            "axis": {
-                "labelColor": TEXT_MUTED,
-                "titleColor": TEXT_MUTED,
-                "gridColor": GRID,
-                "domainColor": "#a1a1aa",
-            },
-            "title": {"subtitleColor": TEXT_MUTED, "fontSize": 16, "subtitleFontSize": 12},
-        },
+        "config": CONFIG,
     }
+
+
+# Comparison lines: the first series in the highlight colour, the others in greys. Each
+# line also has its own dash pattern, so colour is never the only difference (Brand.md §6).
+LINE_COLOURS = (HIGHLIGHT, "#52525b", "#71717a")
+LINE_DASHES: tuple[list[int], ...] = ([], [6, 3], [2, 2])
+LABEL_FONT_SIZE = 11
+LABEL_GAP_PX = 14  # minimum vertical gap between direct labels
+LABEL_CHAR_PX = 6.5  # approximate width of a label character, for right padding
+SUBTITLE_WRAP = 90  # characters per subtitle line, so a warning fits a narrow chart
+
+
+def _style(index: int) -> tuple[str, list[int]]:
+    return LINE_COLOURS[index % len(LINE_COLOURS)], LINE_DASHES[index % len(LINE_DASHES)]
+
+
+def _label_offsets(ends: list[float], low: float, high: float) -> list[float]:
+    """Pixel offsets that keep direct labels at least LABEL_GAP_PX apart.
+
+    Positions are estimated from the data range, which is close to the axis range.
+    """
+    span = (high - low) or 1.0
+    pixels = [PLOT_HEIGHT * (high - v) / span for v in ends]  # y grows downwards
+    order = sorted(range(len(ends)), key=lambda i: pixels[i])
+    placed = list(pixels)
+    for previous, current in pairwise(order):
+        placed[current] = max(placed[current], placed[previous] + LABEL_GAP_PX)
+    return [placed[i] - pixels[i] for i in range(len(ends))]
+
+
+def comparison_alt_text(title: str, view: ComparisonView, members: list[MemberObservations]) -> str:
+    parts = []
+    latest = []
+    for m, data in zip(view.members, members, strict=True):
+        shown = [r for r in data.observations if r.value is not None]
+        parts.append(f"{m.label} ({m.subtitle})")
+        if shown:
+            last = shown[-1]
+            latest.append(f"{m.label} {last.display_value} {m.unit} in {last.period_label}")
+    if not latest:
+        return f"Chart of {title}. There are no observations to show."
+    axes = " on two separate axes" if view.axes is Axes.DUAL else ""
+    listed = f"{', '.join(parts[:-1])} and {parts[-1]}"
+    return f"Line chart comparing {listed}{axes}. Latest values: {'; '.join(latest)}."
+
+
+def comparison_chart(
+    title: str, view: ComparisonView, members: list[MemberObservations]
+) -> dict[str, Any]:
+    """Two or three series, each at its own frequency (Spec.md COMP-2).
+
+    Shared axis: lines are labelled directly at their last value. Two axes (COMP-3): each
+    axis title names its series in the series' colour, and the subtitle carries a warning.
+    """
+    dual = view.axes is Axes.DUAL
+    data: list[dict[str, Any]] = []
+    for m, rows in zip(view.members, members, strict=True):
+        data += [
+            {
+                "series": m.label,
+                "date": r.period_start.isoformat(),
+                "value": None if r.value is None else float(r.value),
+                "display": f"{r.display_value} {m.unit}" if r.value is not None else "No value",
+                "period": r.period_label,
+            }
+            for r in rows.observations
+        ]
+    values = [d["value"] for d in data if d["value"] is not None]
+
+    layers: list[dict[str, Any]] = []
+    if not dual and values and min(values) < 0 < max(values):
+        layers.append(ZERO_RULE)
+    tooltip = [
+        {"field": "series", "title": "Series"},
+        {"field": "period", "title": "Period"},
+        {"field": "display", "title": "Value"},
+    ]
+    units = {m.unit for m in view.members}
+    # A shared axis holds % and % p.a. together (both per cent), so its title is "%".
+    shared_title = units.pop() if len(units) == 1 else "%"
+    ends: list[tuple[int, dict[str, Any]]] = []
+    for i, m in enumerate(view.members):
+        colour, dash = _style(i)
+        y: dict[str, Any] = {
+            "field": "value",
+            "type": "quantitative",
+            "scale": {"zero": False},
+            # Identical titles on a shared axis merge into one.
+            "title": f"{m.label} ({m.unit})" if dual else shared_title,
+        }
+        if dual:
+            y["axis"] = {"orient": "left" if i == 0 else "right", "titleColor": colour}
+        member_filter = {"filter": {"field": "series", "equal": m.label}}
+        line = {
+            "transform": [member_filter],
+            "mark": {
+                "type": "line",
+                "color": colour,
+                "strokeDash": dash,
+                "strokeWidth": 2,
+                "invalid": "break-paths-show-domains",
+            },
+            "encoding": {"x": X_ENCODING, "y": y},
+        }
+        points = {
+            "transform": [member_filter],
+            "mark": {"type": "point", "filled": True, "color": colour, "size": 50},
+            "encoding": {
+                "x": X_ENCODING,
+                "y": y,
+                "opacity": {
+                    "condition": {"param": "hover", "empty": False, "value": 1},
+                    "value": 0,
+                },
+                "tooltip": tooltip,
+            },
+        }
+        if i == 0:
+            points["params"] = [HOVER_PARAM]
+        # Each member's layers share one y scale; in a dual view the two members do not.
+        layers.append({"layer": [line, points]} if dual else line)
+        if not dual:
+            layers.append(points)
+        last = next(
+            (d for d in reversed(data) if d["series"] == m.label and d["value"] is not None),
+            None,
+        )
+        if last is not None:
+            ends.append((i, last))
+
+    padding_right = 8
+    if not dual and ends:
+        offsets = _label_offsets([e["value"] for _, e in ends], min(values), max(values))
+        for (i, end), offset in zip(ends, offsets, strict=True):
+            colour, _ = _style(i)
+            layers.append(
+                {
+                    "data": {"values": [end]},
+                    "mark": {
+                        "type": "text",
+                        "text": end["series"],
+                        "align": "left",
+                        "baseline": "middle",
+                        "dx": 6,
+                        "dy": offset,
+                        "color": colour,
+                        "fontSize": LABEL_FONT_SIZE,
+                        "fontWeight": "bold" if i == 0 else "normal",
+                    },
+                    "encoding": {
+                        "x": X_ENCODING,
+                        "y": {"field": "value", "type": "quantitative"},
+                    },
+                }
+            )
+        longest = max(len(m.label) for m in view.members)
+        padding_right = int(longest * LABEL_CHAR_PX) + 12
+
+    sources = list(dict.fromkeys(m.series.source_line for m in view.members))
+    if any(m.note for m in view.members):
+        sources.append("% changes calculated by EconBrief from the published values.")
+    layers.append(_source_layer(sources))
+
+    subtitle = [f"{m.label}: {m.subtitle}" for m in view.members]
+    if view.warning:
+        subtitle += textwrap.wrap(f"Warning: {view.warning}", SUBTITLE_WRAP)
+    spec: dict[str, Any] = {
+        "$schema": VEGA_LITE_SCHEMA,
+        "description": comparison_alt_text(title, view, members),
+        "title": {"text": title, "subtitle": subtitle, "anchor": "start"},
+        "width": "container",
+        "height": PLOT_HEIGHT,
+        "autosize": {"type": "fit-x", "contains": "padding"},
+        "padding": {"left": 5, "top": 5, "bottom": 5, "right": padding_right},
+        "data": {"values": data},
+        "layer": layers,
+        "config": CONFIG,
+    }
+    if dual:
+        spec["resolve"] = {"scale": {"y": "independent"}}
+    return spec

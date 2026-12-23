@@ -60,8 +60,8 @@ Completed 18 December 2026.
 - [x] CSV download with metadata header → EXPL-3
 - [x] Seasonal adjustment switch → EXPL-4
 - [x] Transformations: level, % change on previous period, % change on a year earlier → EXPL-5 (`services/transforms.py`; indexes and levels only)
-- [ ] Confirm the predefined comparisons (S2) and build them → COMP-1, COMP-2, COMP-3
-- [ ] Apply the chart conventions from Brand.md §6 (done for single-series charts: title, subtitle, source line, unit axis, one highlight colour, alt text and data table. Direct labels and dual-axis warnings come with comparisons.)
+- [x] Confirm the predefined comparisons (S2) and build them → COMP-1, COMP-2, COMP-3 (four comparisons, Spec.md §5.3.1; `services/comparisons.py`, page `/comparisons/[id]`)
+- [x] Apply the chart conventions from Brand.md §6: title, subtitle, source line, unit axis, one highlight colour, alt text, data table, direct labels and dual-axis warnings. Series break annotations come with EXPL-6 (Phase 3).
 
 **Exit:** steps 1–5 of the user journey in PLAN.md §10 work end to end in the deployed app.
 

@@ -78,7 +78,7 @@ erDiagram
     RELEASE { string id PK; string series_id FK; datetime retrieved_at; string release_tag; string run_id FK }
     OBSERVATION { string series_id FK; date period_start; numeric value; string release_id FK }
     INGESTION_RUN { string id PK; string source_id; datetime started_at; string status; int rows_added; int rows_revised; text errors }
-    COMPARISON { string id PK; string name; text context_note }
+    COMPARISON { string id PK "defined in code, not a table"; string name; text context_note }
     BRIEF { string id PK; string indicator_id FK; json view_state; json sections; datetime created_at }
     LLM_DRAFT { string id PK; string brief_id FK; string model_id; string prompt_version; string input_hash; json claims; string validation_status }
 ```
@@ -125,7 +125,7 @@ sequenceDiagram
 
 1. The frontend requests `/indicators/{id}` (metadata and guidance) and `/series/{id}/observations`.
 2. The backend applies the requested transformation in `transforms.py` and returns the data plus a Vega-Lite spec ✅ (confirmed 21 December 2026). The frontend only renders the spec with `react-vega`. Today: `GET /series/{id}/observations?start&end&transform` and `GET /series/{id}/observations.csv` with the same parameters. `transform` is `level` (default), `pct_change_previous` or `pct_change_year`; each series lists the ones it offers (Spec.md EXPL-5 rules).
-3. For a comparison, `comparisons.py` checks compatibility, decides how units are handled (convert to % change, or dual axis with a warning) and returns both series at their native frequencies.
+3. For a comparison, `comparisons.py` checks compatibility, decides how units are handled (convert to % change, or dual axis with a warning) and returns both series at their native frequencies. Today: `GET /comparisons?indicator`, `GET /comparisons/{id}` (views, units, shared period, warnings) and `GET /comparisons/{id}/observations?view&start&end` (each series' rows and the chart). Comparisons are defined in code (`comparisons_data.py`) and are not stored in the database: they are curated and read-only, and nothing queries them by SQL. Each comparison has one or more views, each listing its series, their transformations and whether they share an axis. Context notes (COMP-4) will join these definitions in Phase 3.
 
 ### 4.3 AI factual drafting
 

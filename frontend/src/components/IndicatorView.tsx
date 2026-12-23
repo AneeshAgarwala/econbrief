@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useIndicator } from "@/lib/api/queries";
 import { formatDate, formatValue } from "@/lib/format";
 
+import { IndicatorComparisons } from "./IndicatorComparisons";
 import { ErrorMessage, Loading } from "./QueryStatus";
 import { SeriesExplorer } from "./SeriesExplorer";
 
@@ -66,6 +67,8 @@ export function IndicatorView({ indicatorId }: { indicatorId: string }) {
       )}
 
       <SeriesExplorer series={data.series} />
+
+      <IndicatorComparisons indicatorId={data.id} />
 
       <section aria-labelledby="series-heading" className="flex flex-col gap-2">
         <h2 id="series-heading" className="text-lg font-semibold">

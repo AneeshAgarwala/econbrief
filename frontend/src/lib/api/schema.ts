@@ -4,6 +4,68 @@
  */
 
 export interface paths {
+    "/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List predefined comparisons
+         * @description All predefined comparisons, or those with a series of the given indicator.
+         */
+        get: operations["list_comparisons_comparisons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a comparison and its views
+         * @description The comparison's views, each with its series, units and any warning.
+         */
+        get: operations["get_comparison_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/comparisons/{comparison_id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a comparison's data and chart
+         * @description Each series' values in the range at its own frequency, plus a Vega-Lite chart.
+         *
+         *     Nothing is resampled, interpolated or filled.
+         */
+        get: operations["get_observations_comparisons__comparison_id__observations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -153,6 +215,125 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Axes
+         * @enum {string}
+         */
+        Axes: "shared" | "dual";
+        /** ComparisonDetail */
+        ComparisonDetail: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Views
+             * @description The default view first.
+             */
+            views: components["schemas"]["ComparisonView"][];
+        };
+        /**
+         * ComparisonMember
+         * @description One series in a comparison view, with the transformation it is shown in.
+         */
+        ComparisonMember: {
+            /** Indicator Id */
+            indicator_id: string;
+            /** Indicator Name */
+            indicator_name: string;
+            /**
+             * Label
+             * @description Short label, used for the line's direct label.
+             */
+            label: string;
+            /**
+             * Note
+             * @description How the values were derived, when EconBrief did so.
+             */
+            note: string | null;
+            series: components["schemas"]["SeriesInfo"];
+            /**
+             * Subtitle
+             * @description Measure, unit, adjustment and frequency of the values.
+             */
+            subtitle: string;
+            transformation: components["schemas"]["TransformationOption"];
+            /**
+             * Unit
+             * @description Unit of the values shown: the series' unit, or % for a change.
+             */
+            unit: string;
+        };
+        /** ComparisonObservations */
+        ComparisonObservations: {
+            /**
+             * Chart
+             * @description Vega-Lite spec of the chart (Brand.md §6).
+             */
+            chart: {
+                [key: string]: unknown;
+            };
+            /** End */
+            end: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Members
+             * @description In the order of view.members.
+             */
+            members: components["schemas"]["MemberObservations"][];
+            /** Name */
+            name: string;
+            /** Start */
+            start: string | null;
+            view: components["schemas"]["ComparisonView"];
+        };
+        /**
+         * ComparisonSummary
+         * @description A comparison in a list, e.g. on the page of an indicator it includes.
+         */
+        ComparisonSummary: {
+            /** Id */
+            id: string;
+            /**
+             * Labels
+             * @description Short labels of the series in the default view.
+             */
+            labels: string[];
+            /** Name */
+            name: string;
+        };
+        /** ComparisonView */
+        ComparisonView: {
+            /** @description One shared axis, or two axes (shown with a warning). */
+            axes: components["schemas"]["Axes"];
+            /**
+             * Frequency Note
+             * @description Says that each series is shown at its own frequency, when they differ.
+             */
+            frequency_note: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Latest
+             * @description Latest period of any series in the view.
+             */
+            latest: string | null;
+            /** Members */
+            members: components["schemas"]["ComparisonMember"][];
+            /**
+             * Shared Start
+             * @description First period from which every series has a value: the default range start.
+             */
+            shared_start: string | null;
+            /**
+             * Warning
+             * @description Shown with a dual-axis view (Spec.md COMP-3).
+             */
+            warning: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -249,6 +430,18 @@ export interface components {
              * @description Exact stored decimal value, as text.
              */
             value: string;
+        };
+        /**
+         * MemberObservations
+         * @description A member's values in the range, at its own frequency (Spec.md COMP-2).
+         */
+        MemberObservations: {
+            /** Label */
+            label: string;
+            /** Observations */
+            observations: components["schemas"]["ObservationRow"][];
+            /** Series Id */
+            series_id: string;
         };
         /**
          * ObservationRow
@@ -477,6 +670,107 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_comparisons_comparisons_get: {
+        parameters: {
+            query?: {
+                /** @description Only comparisons that include this indicator. */
+                indicator?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_comparison_comparisons__comparison_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_observations_comparisons__comparison_id__observations_get: {
+        parameters: {
+            query?: {
+                /** @description View ID; the default view if omitted. */
+                view?: string | null;
+                /** @description First period (inclusive). */
+                start?: string | null;
+                /** @description Last period (inclusive). */
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonObservations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;

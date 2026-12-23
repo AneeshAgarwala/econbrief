@@ -118,13 +118,26 @@ Priority: **M** = must, **S** = should, **C** = could.
 | COMP-4 | Context note | M | Each predefined comparison has a curated note explaining why the pair is commonly compared, and a warning against causal reading. |
 | COMP-5 | Any compatible combination | C | Post-pilot candidate. The compatibility rules (frequency, unit, seasonal adjustment) are enforced in code. |
 
-#### 5.3.1 Initial predefined comparisons 🟡
+#### 5.3.1 Initial predefined comparisons ✅
 
-1. Headline CPI vs trimmed mean inflation
-2. CPI inflation vs cash rate target
-3. Unemployment rate vs Wage Price Index growth
-4. Cash rate target vs variable housing lending rate
-5. Real GDP growth vs employment growth
+Approved 23 December 2026. Defined in `backend/app/services/comparisons_data.py`.
+
+| Comparison | Series (default view) | Axis |
+|---|---|---|
+| CPI inflation vs cash rate target | Headline CPI annual % change (RBA G1, quarterly, original); cash rate target (monthly average, original) | One % axis |
+| Unemployment rate vs Wage Price Index growth | Unemployment rate (monthly, seasonally adjusted); WPI annual % change (quarterly, seasonally adjusted) | One % axis |
+| Cash rate target vs variable housing lending rates | Cash rate target; standard variable rate (RBA F5); outstanding variable rate (RBA F6, from July 2019). All monthly, original. | One % axis |
+| Real GDP growth vs employment growth | % change on a year earlier, calculated from real GDP (quarterly) and employment (monthly), both seasonally adjusted. A second view shows the levels on two axes with a warning. | One % axis; levels view on two axes |
+
+Headline CPI vs trimmed mean inflation was dropped: the trimmed mean is published only seasonally adjusted and headline annual % change only from original data, and comparisons do not mix seasonal adjustments.
+
+**Comparison rules (decided 23 December 2026), checked in code by `comparisons.check_view` for every view:**
+
+- Every series in a view has the same seasonal adjustment. This applies to predefined comparisons too, not only to COMP-5.
+- Each series is shown at its own frequency and labelled with it. Nothing is resampled or aligned.
+- Series share one axis when their units are the same or are all per cent (% and % p.a.). Otherwise they are converted to % change; two axes are a fallback for exactly two series in different units, always with a visible warning on the page and in the chart.
+- Lines are labelled directly. The first series uses the highlight colour; the others use greys, each with its own dash pattern.
+- The default range is the shared period: from the first period in which every series has a value.
 
 ### 5.4 Guidance (GUID)
 

@@ -433,13 +433,14 @@ Outcomes of 17 Dec 2026 are recorded in the table above. Details are in [Spec.md
 
 **Decision:** Start with **predefined combinations**. Move to any compatible combination later if that proves feasible.
 
-**Proposed initial combinations:**
+**Initial combinations (approved 23 December 2026; series and rules in Spec.md §5.3.1):**
 
-- Headline CPI vs trimmed mean inflation
 - CPI inflation vs cash rate target
 - Unemployment rate vs wage growth
-- Cash rate vs variable housing lending rate
+- Cash rate vs variable housing lending rates (standard and outstanding)
 - Real GDP growth vs employment growth
+
+Headline CPI vs trimmed mean inflation was dropped: it would mix seasonal adjustments, which comparisons do not allow.
 
 **Compatibility rules for the later "any compatible combination" stage:**
 

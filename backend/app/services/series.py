@@ -1,4 +1,4 @@
-"""A series' observations for exploration: rows, chart and CSV export (EXPL-1 to EXPL-3)."""
+"""A series' observations for exploration: rows, chart and CSV export (EXPL-1 to EXPL-5)."""
 
 import csv
 import io
@@ -8,7 +8,12 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from app.models import Indicator, Series, Source
-from app.schemas.catalogue import ObservationRow, SeriesObservations, TransformationOption
+from app.schemas.catalogue import (
+    ObservationRow,
+    SeriesInfo,
+    SeriesObservations,
+    TransformationOption,
+)
 from app.services.catalogue import (
     FREQUENCY_NAMES,
     NotFoundError,
@@ -41,7 +46,7 @@ class CsvExport:
     text: str
 
 
-def _load(session: Session, series_id: str) -> tuple[Series, Indicator, Source]:
+def load_series(session: Session, series_id: str) -> tuple[Series, Indicator, Source]:
     series = session.get(Series, series_id)
     if series is None:
         raise NotFoundError(f"No series with ID {series_id!r}")
@@ -51,13 +56,45 @@ def _load(session: Session, series_id: str) -> tuple[Series, Indicator, Source]:
     return series, series.indicator, source
 
 
-def _rows(
+def check_range(start: date | None, end: date | None) -> None:
+    if start and end and start > end:
+        raise InvalidRangeError("The start date must be on or before the end date.")
+
+
+def check_transformation(series: Series, transformation: Transformation) -> None:
+    if transformation not in available(series.unit):
+        raise TransformationNotAvailableError(
+            f"{series.name} is already in per cent, so it is shown as a level only."
+        )
+
+
+def view_text(
+    series: Series, info: SeriesInfo, transformation: Transformation
+) -> tuple[TransformationOption, ChartText, str | None]:
+    """The label, chart text and derivation note for a series shown as `transformation`."""
+    option = TransformationOption(id=transformation, label=label(transformation, series.frequency))
+    if transformation is Transformation.LEVEL:
+        return option, ChartText.for_series(info), None
+    adjustment = series.seasonal_adjustment.lower()
+    frequency = FREQUENCY_NAMES.get(series.frequency, series.frequency)
+    text = ChartText(
+        subtitle=f"{option.label}, %, {adjustment}, {frequency}",
+        unit="%",
+        value_title=option.label,
+        source_line=f"{info.source_line} % change calculated by EconBrief.",
+    )
+    return option, text, CALCULATED_NOTE
+
+
+def transformed_rows(
     session: Session,
     series: Series,
     transformation: Transformation,
     start: date | None,
     end: date | None,
 ) -> list[ObservationRow]:
+    """A series' rows in [start, end], as its level or a % change."""
+
     def in_range(day: date) -> bool:
         return (start is None or day >= start) and (end is None or day <= end)
 
@@ -96,29 +133,12 @@ def get_observations(
     transformation: Transformation = Transformation.LEVEL,
 ) -> SeriesObservations:
     """Values in [start, end], transformed as asked, with a chart of exactly those rows."""
-    if start and end and start > end:
-        raise InvalidRangeError("The start date must be on or before the end date.")
-    series, indicator, source = _load(session, series_id)
-    if transformation not in available(series.unit):
-        raise TransformationNotAvailableError(
-            f"{series.name} is already in per cent, so it is shown as a level only."
-        )
+    check_range(start, end)
+    series, indicator, source = load_series(session, series_id)
+    check_transformation(series, transformation)
     info = build_series_info(session, series, source)
-    option = TransformationOption(id=transformation, label=label(transformation, series.frequency))
-    rows = _rows(session, series, transformation, start, end)
-    if transformation is Transformation.LEVEL:
-        text = ChartText.for_series(info)
-        note = None
-    else:
-        adjustment = series.seasonal_adjustment.lower()
-        frequency = FREQUENCY_NAMES.get(series.frequency, series.frequency)
-        text = ChartText(
-            subtitle=f"{option.label}, %, {adjustment}, {frequency}",
-            unit="%",
-            value_title=option.label,
-            source_line=f"{info.source_line} % change calculated by EconBrief.",
-        )
-        note = CALCULATED_NOTE
+    option, text, note = view_text(series, info, transformation)
+    rows = transformed_rows(session, series, transformation, start, end)
     return SeriesObservations(
         series=info,
         indicator_id=indicator.id,

@@ -10,6 +10,39 @@ vi.mock("./SeriesChart", () => ({ SeriesChart: () => <div data-testid="chart" />
 afterEach(() => vi.unstubAllGlobals());
 
 describe("IndicatorView", () => {
+  it("links to the predefined comparisons that include the indicator", async () => {
+    mockFetch({
+      "/indicators/unemployment-rate": unemploymentDetail,
+      "/comparisons?indicator=unemployment-rate": [
+        {
+          id: "unemployment-vs-wages",
+          name: "Unemployment rate vs Wage Price Index growth",
+          labels: ["Unemployment rate", "WPI, annual % change"],
+        },
+      ],
+    });
+    renderWithClient(<IndicatorView indicatorId="unemployment-rate" />);
+
+    const section = await screen.findByRole("region", { name: "Compare with other indicators" });
+    expect(
+      within(section).getByRole("link", { name: "Unemployment rate vs Wage Price Index growth" }),
+    ).toHaveAttribute("href", "/comparisons/unemployment-vs-wages");
+    expect(within(section).getByText(/Unemployment rate, WPI, annual % change/)).toBeVisible();
+  });
+
+  it("has no comparisons section when none include the indicator", async () => {
+    mockFetch({
+      "/indicators/unemployment-rate": unemploymentDetail,
+      "/comparisons?indicator=unemployment-rate": [],
+    });
+    renderWithClient(<IndicatorView indicatorId="unemployment-rate" />);
+    await screen.findByRole("heading", { level: 1 });
+
+    expect(
+      screen.queryByRole("region", { name: "Compare with other indicators" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows metadata, latest value, update date and source links", async () => {
     mockFetch({ "/indicators/unemployment-rate": unemploymentDetail });
     renderWithClient(<IndicatorView indicatorId="unemployment-rate" />);

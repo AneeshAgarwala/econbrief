@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.catalogue import router as catalogue_router
+from app.api.comparisons import router as comparisons_router
 from app.api.health import router as health_router
 from app.api.series import router as series_router
 from app.config import get_settings
@@ -23,6 +24,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(catalogue_router)
     app.include_router(series_router)
+    app.include_router(comparisons_router)
     return app
 
 

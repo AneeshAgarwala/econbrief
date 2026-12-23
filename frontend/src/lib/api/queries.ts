@@ -2,6 +2,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import {
   apiGet,
+  type ComparisonDetail,
+  type ComparisonSummary,
+  getComparisonObservations,
   getObservations,
   type IndicatorDetail,
   type SearchResults,
@@ -47,6 +50,35 @@ export function useObservations(
     queryKey: ["observations", seriesId, start, end, transform],
     queryFn: () => getObservations(seriesId, start, end, transform),
     // Keep the current chart on screen while a new range loads.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The predefined comparisons that include an indicator (Spec.md COMP-1). */
+export function useIndicatorComparisons(indicatorId: string) {
+  return useQuery({
+    queryKey: ["comparisons", { indicator: indicatorId }],
+    queryFn: () => apiGet<ComparisonSummary[]>("/comparisons", { indicator: indicatorId }),
+  });
+}
+
+export function useComparison(comparisonId: string) {
+  return useQuery({
+    queryKey: ["comparisons", comparisonId],
+    queryFn: () => apiGet<ComparisonDetail>(`/comparisons/${encodeURIComponent(comparisonId)}`),
+  });
+}
+
+export function useComparisonObservations(
+  comparisonId: string,
+  view: string,
+  start: string | null,
+  end: string | null,
+) {
+  return useQuery({
+    queryKey: ["comparisons", comparisonId, "observations", view, start, end],
+    queryFn: () => getComparisonObservations(comparisonId, view, start, end),
+    enabled: view !== "",
     placeholderData: keepPreviousData,
   });
 }

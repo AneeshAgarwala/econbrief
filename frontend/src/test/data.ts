@@ -1,5 +1,8 @@
 // Synthetic API responses for tests. Values are made up and are not published figures.
 import type {
+  ComparisonDetail,
+  ComparisonObservations,
+  ComparisonView,
   IndicatorDetail,
   IndicatorSummary,
   SeriesInfo,
@@ -142,3 +145,74 @@ export const twoRows: SeriesObservations["observations"] = [
     release_tag: "published-2026-12-17",
   },
 ];
+
+const sharedView: ComparisonView = {
+  id: "published",
+  label: "As published",
+  axes: "shared",
+  members: [
+    {
+      label: "Synthetic index",
+      indicator_id: "synthetic-index",
+      indicator_name: "Synthetic index indicator",
+      series: indexSeries,
+      transformation: { id: "level", label: "Level" },
+      unit: "index",
+      subtitle: indexSeries.subtitle,
+      note: null,
+    },
+    {
+      label: "Unemployment rate",
+      indicator_id: "unemployment-rate",
+      indicator_name: "Unemployment rate",
+      series: saSeries,
+      transformation: { id: "level", label: "Level" },
+      unit: "%",
+      subtitle: saSeries.subtitle,
+      note: null,
+    },
+  ],
+  shared_start: "2021-01-01",
+  latest: "2026-02-01",
+  warning: null,
+  frequency_note: "Each series is shown at its own frequency. Nothing is resampled.",
+};
+
+const dualView: ComparisonView = {
+  ...sharedView,
+  id: "levels",
+  label: "Levels, two axes",
+  axes: "dual",
+  members: sharedView.members.map((m) => ({
+    ...m,
+    transformation: { id: "pct_change_year", label: "% change on a year earlier" },
+    note: "Calculated by EconBrief from the published values.",
+  })),
+  warning: "These series use different units, so each has its own axis.",
+  frequency_note: null,
+};
+
+export const comparisonDetail: ComparisonDetail = {
+  id: "synthetic-comparison",
+  name: "Synthetic index vs unemployment rate",
+  views: [sharedView, dualView],
+};
+
+export function comparisonData(
+  view: ComparisonView,
+  rows: SeriesObservations["observations"],
+): ComparisonObservations {
+  return {
+    id: comparisonDetail.id,
+    name: comparisonDetail.name,
+    view,
+    start: view.shared_start,
+    end: null,
+    members: view.members.map((m) => ({
+      label: m.label,
+      series_id: m.series.id,
+      observations: rows,
+    })),
+    chart: { description: `Synthetic comparison chart (${view.id})` },
+  };
+}

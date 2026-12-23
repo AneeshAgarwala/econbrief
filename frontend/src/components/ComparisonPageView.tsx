@@ -1,0 +1,42 @@
+"use client";
+
+import Link from "next/link";
+
+import { useComparison } from "@/lib/api/queries";
+
+import { ComparisonExplorer } from "./ComparisonExplorer";
+import { ErrorMessage, Loading } from "./QueryStatus";
+
+export function ComparisonPageView({ comparisonId }: { comparisonId: string }) {
+  const { data, error, isPending } = useComparison(comparisonId);
+  if (isPending) return <Loading label="comparison" />;
+  if (error) return <ErrorMessage error={error} />;
+
+  // Every indicator in any view, once each, in order.
+  const indicators = [
+    ...new Map(data.views.flatMap((v) => v.members).map((m) => [m.indicator_id, m.indicator_name])),
+  ];
+  return (
+    <>
+      <nav aria-label="Breadcrumb" className="text-sm text-zinc-500">
+        <Link href="/" className="hover:underline">
+          Themes
+        </Link>
+        {" / Comparisons"}
+      </nav>
+      <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        Indicators:{" "}
+        {indicators.map(([id, name], i) => (
+          <span key={id}>
+            {i > 0 && ", "}
+            <Link href={`/indicators/${id}`} className="underline underline-offset-2">
+              {name}
+            </Link>
+          </span>
+        ))}
+      </p>
+      <ComparisonExplorer comparison={data} />
+    </>
+  );
+}

@@ -1,6 +1,276 @@
 {
   "components": {
     "schemas": {
+      "Axes": {
+        "enum": [
+          "shared",
+          "dual"
+        ],
+        "title": "Axes",
+        "type": "string"
+      },
+      "ComparisonDetail": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "views": {
+            "description": "The default view first.",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonView"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "views"
+        ],
+        "title": "ComparisonDetail",
+        "type": "object"
+      },
+      "ComparisonMember": {
+        "description": "One series in a comparison view, with the transformation it is shown in.",
+        "properties": {
+          "indicator_id": {
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "indicator_name": {
+            "title": "Indicator Name",
+            "type": "string"
+          },
+          "label": {
+            "description": "Short label, used for the line's direct label.",
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the values were derived, when EconBrief did so.",
+            "title": "Note"
+          },
+          "series": {
+            "$ref": "#/components/schemas/SeriesInfo"
+          },
+          "subtitle": {
+            "description": "Measure, unit, adjustment and frequency of the values.",
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "transformation": {
+            "$ref": "#/components/schemas/TransformationOption"
+          },
+          "unit": {
+            "description": "Unit of the values shown: the series' unit, or % for a change.",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "indicator_id",
+          "indicator_name",
+          "series",
+          "transformation",
+          "unit",
+          "subtitle",
+          "note"
+        ],
+        "title": "ComparisonMember",
+        "type": "object"
+      },
+      "ComparisonObservations": {
+        "properties": {
+          "chart": {
+            "additionalProperties": true,
+            "description": "Vega-Lite spec of the chart (Brand.md \u00a76).",
+            "title": "Chart",
+            "type": "object"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "members": {
+            "description": "In the order of view.members.",
+            "items": {
+              "$ref": "#/components/schemas/MemberObservations"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "view": {
+            "$ref": "#/components/schemas/ComparisonView"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "view",
+          "start",
+          "end",
+          "members",
+          "chart"
+        ],
+        "title": "ComparisonObservations",
+        "type": "object"
+      },
+      "ComparisonSummary": {
+        "description": "A comparison in a list, e.g. on the page of an indicator it includes.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "labels": {
+            "description": "Short labels of the series in the default view.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "labels"
+        ],
+        "title": "ComparisonSummary",
+        "type": "object"
+      },
+      "ComparisonView": {
+        "properties": {
+          "axes": {
+            "$ref": "#/components/schemas/Axes",
+            "description": "One shared axis, or two axes (shown with a warning)."
+          },
+          "frequency_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Says that each series is shown at its own frequency, when they differ.",
+            "title": "Frequency Note"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest period of any series in the view.",
+            "title": "Latest"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonMember"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "shared_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First period from which every series has a value: the default range start.",
+            "title": "Shared Start"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shown with a dual-axis view (Spec.md COMP-3).",
+            "title": "Warning"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "axes",
+          "members",
+          "shared_start",
+          "latest",
+          "warning",
+          "frequency_note"
+        ],
+        "title": "ComparisonView",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -194,6 +464,33 @@
           "seasonal_adjustment"
         ],
         "title": "LatestValue",
+        "type": "object"
+      },
+      "MemberObservations": {
+        "description": "A member's values in the range, at its own frequency (Spec.md COMP-2).",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationRow"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "series_id",
+          "observations"
+        ],
+        "title": "MemberObservations",
         "type": "object"
       },
       "ObservationRow": {
@@ -672,6 +969,204 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/comparisons": {
+      "get": {
+        "description": "All predefined comparisons, or those with a series of the given indicator.",
+        "operationId": "list_comparisons_comparisons_get",
+        "parameters": [
+          {
+            "description": "Only comparisons that include this indicator.",
+            "in": "query",
+            "name": "indicator",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only comparisons that include this indicator.",
+              "title": "Indicator"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ComparisonSummary"
+                  },
+                  "title": "Response List Comparisons Comparisons Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List predefined comparisons",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
+    "/comparisons/{comparison_id}": {
+      "get": {
+        "description": "The comparison's views, each with its series, units and any warning.",
+        "operationId": "get_comparison_comparisons__comparison_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comparison_id",
+            "required": true,
+            "schema": {
+              "title": "Comparison Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a comparison and its views",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
+    "/comparisons/{comparison_id}/observations": {
+      "get": {
+        "description": "Each series' values in the range at its own frequency, plus a Vega-Lite chart.\n\nNothing is resampled, interpolated or filled.",
+        "operationId": "get_observations_comparisons__comparison_id__observations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comparison_id",
+            "required": true,
+            "schema": {
+              "title": "Comparison Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "View ID; the default view if omitted.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "View ID; the default view if omitted.",
+              "title": "View"
+            }
+          },
+          {
+            "description": "First period (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period (inclusive).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonObservations"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a comparison's data and chart",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "description": "Report that the API is running.",

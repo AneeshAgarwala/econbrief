@@ -1,9 +1,10 @@
 import { act, render, screen } from "@testing-library/react";
 
 import { Providers } from "@/components/Providers";
-import { unemployment, unemploymentDetail } from "@/test/data";
+import { comparisonDetail, unemployment, unemploymentDetail } from "@/test/data";
 import { mockFetch } from "@/test/render";
 
+import ComparisonPage from "./comparisons/[id]/page";
 import IndicatorPage from "./indicators/[id]/page";
 import SearchPage from "./search/page";
 import ThemePage from "./themes/[id]/page";
@@ -45,6 +46,20 @@ describe("route pages", () => {
     );
 
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Unemployment rate");
+  });
+
+  it("comparison page loads the comparison named in the URL", async () => {
+    mockFetch({ "/comparisons/synthetic-comparison": comparisonDetail });
+    await renderPage(
+      <ComparisonPage
+        params={Promise.resolve({ id: "synthetic-comparison" })}
+        searchParams={Promise.resolve({})}
+      />,
+    );
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "Synthetic index vs unemployment rate",
+    );
   });
 
   it("search page searches for the q parameter and keeps it in the box", async () => {
