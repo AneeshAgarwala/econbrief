@@ -24,7 +24,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-AU" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+      {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads.
+          This ignores attribute mismatches on <body> only, not in its children. */}
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <header className="border-b border-zinc-200 dark:border-zinc-800">
           <div className="mx-auto flex w-full max-w-3xl items-center px-6 py-3">
             <Link href="/" className="font-semibold tracking-tight">
