@@ -11,6 +11,7 @@ export type LatestValue = Schemas["LatestValue"];
 export type SearchResults = Schemas["SearchResults"];
 export type SeriesObservations = Schemas["SeriesObservations"];
 export type ObservationRow = Schemas["ObservationRow"];
+export type Transformation = Schemas["Transformation"];
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -50,24 +51,39 @@ export async function apiGet<T>(path: string, params?: Record<string, string>): 
   return (await response.json()) as T;
 }
 
-function rangeParams(start: string | null, end: string | null): Record<string, string> {
+function viewParams(
+  start: string | null,
+  end: string | null,
+  transform: Transformation,
+): Record<string, string> {
   const params: Record<string, string> = {};
   if (start) params.start = start;
   if (end) params.end = end;
+  if (transform !== "level") params.transform = transform;
   return params;
 }
 
-export function getObservations(seriesId: string, start: string | null, end: string | null) {
+export function getObservations(
+  seriesId: string,
+  start: string | null,
+  end: string | null,
+  transform: Transformation = "level",
+) {
   return apiGet<SeriesObservations>(
     `/series/${encodeURIComponent(seriesId)}/observations`,
-    rangeParams(start, end),
+    viewParams(start, end, transform),
   );
 }
 
-/** Link to the CSV download of a series over a range (Spec.md EXPL-3). */
-export function csvUrl(seriesId: string, start: string | null, end: string | null): string {
+/** Link to the CSV download of a series over a range (Spec.md EXPL-3, EXPL-5). */
+export function csvUrl(
+  seriesId: string,
+  start: string | null,
+  end: string | null,
+  transform: Transformation = "level",
+): string {
   const url = new URL(`/series/${encodeURIComponent(seriesId)}/observations.csv`, API_URL);
-  for (const [key, value] of Object.entries(rangeParams(start, end))) {
+  for (const [key, value] of Object.entries(viewParams(start, end, transform))) {
     url.searchParams.set(key, value);
   }
   return url.toString();

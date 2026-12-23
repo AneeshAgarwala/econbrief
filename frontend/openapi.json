@@ -197,10 +197,22 @@
         "type": "object"
       },
       "ObservationRow": {
-        "description": "One period's current value, with the release it comes from.",
+        "description": "One period's value, with the release it comes from.",
         "properties": {
+          "compared_release_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a % change, the release of the period it is compared with.",
+            "title": "Compared Release Tag"
+          },
           "display_value": {
-            "description": "The value at its published precision.",
+            "description": "The value at its published precision; a % change to 1 decimal place. Empty when value is null.",
             "title": "Display Value",
             "type": "string"
           },
@@ -218,9 +230,16 @@
             "type": "string"
           },
           "value": {
-            "description": "Exact stored decimal value, as text.",
-            "title": "Value",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact stored decimal value as text. For a % change, the calculated value to 6 decimal places, or null when the comparison period has no observation.",
+            "title": "Value"
           }
         },
         "required": [
@@ -356,6 +375,14 @@
             "title": "Subtitle",
             "type": "string"
           },
+          "transformations": {
+            "description": "Level first. % changes are offered only for series not already in per cent.",
+            "items": {
+              "$ref": "#/components/schemas/TransformationOption"
+            },
+            "title": "Transformations",
+            "type": "array"
+          },
           "unit": {
             "title": "Unit",
             "type": "string"
@@ -384,7 +411,8 @@
           "latest",
           "last_retrieved_at",
           "source_published",
-          "release_tag"
+          "release_tag",
+          "transformations"
         ],
         "title": "SeriesInfo",
         "type": "object"
@@ -419,6 +447,18 @@
             "title": "Indicator Name",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the values were derived, when EconBrief calculated them.",
+            "title": "Note"
+          },
           "observations": {
             "items": {
               "$ref": "#/components/schemas/ObservationRow"
@@ -441,6 +481,19 @@
             ],
             "description": "Requested start, or null for the full history.",
             "title": "Start"
+          },
+          "subtitle": {
+            "description": "Chart subtitle for the values shown (Brand.md \u00a76).",
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "transformation": {
+            "$ref": "#/components/schemas/TransformationOption"
+          },
+          "unit": {
+            "description": "Unit of the values shown: the series' unit, or % for a change.",
+            "title": "Unit",
+            "type": "string"
           }
         },
         "required": [
@@ -449,6 +502,10 @@
           "indicator_name",
           "start",
           "end",
+          "transformation",
+          "unit",
+          "subtitle",
+          "note",
           "observations",
           "chart"
         ],
@@ -534,6 +591,37 @@
           "indicator_count"
         ],
         "title": "ThemeSummary",
+        "type": "object"
+      },
+      "Transformation": {
+        "enum": [
+          "level",
+          "pct_change_previous",
+          "pct_change_year"
+        ],
+        "title": "Transformation",
+        "type": "string"
+      },
+      "TransformationOption": {
+        "description": "A way of showing a series: its level, or a % change (Spec.md EXPL-5).",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Transformation"
+          },
+          "label": {
+            "examples": [
+              "Level",
+              "% change on previous quarter"
+            ],
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "TransformationOption",
         "type": "object"
       },
       "ValidationError": {
@@ -698,7 +786,7 @@
     },
     "/series/{series_id}/observations": {
       "get": {
-        "description": "Each period's current value in the range, plus a Vega-Lite chart of those values.\n\nValues are never resampled, interpolated or filled.",
+        "description": "Each period's current value in the range, or its % change, plus a Vega-Lite chart.\n\nValues are never resampled, interpolated or filled.",
         "operationId": "get_observations_series__series_id__observations_get",
         "parameters": [
           {
@@ -747,6 +835,17 @@
               "description": "Last period to include (inclusive).",
               "title": "End"
             }
+          },
+          {
+            "description": "Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent.",
+            "in": "query",
+            "name": "transform",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Transformation",
+              "default": "level",
+              "description": "Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent."
+            }
           }
         ],
         "responses": {
@@ -779,7 +878,7 @@
     },
     "/series/{series_id}/observations.csv": {
       "get": {
-        "description": "The observations in the range after a metadata header: source, series ID, unit,\nseasonal adjustment and retrieval date.",
+        "description": "The values in the range after a metadata header: source, series ID, unit, seasonal\nadjustment, transformation and retrieval date.",
         "operationId": "download_csv_series__series_id__observations_csv_get",
         "parameters": [
           {
@@ -827,6 +926,17 @@
               ],
               "description": "Last period to include (inclusive).",
               "title": "End"
+            }
+          },
+          {
+            "description": "Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent.",
+            "in": "query",
+            "name": "transform",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Transformation",
+              "default": "level",
+              "description": "Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent."
             }
           }
         ],

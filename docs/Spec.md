@@ -101,6 +101,13 @@ Priority: **M** = must, **S** = should, **C** = could.
 | EXPL-5 | Basic transformations | S | Level, % change on the previous period, % change on a year earlier. The chosen transformation is labelled on the chart and in exports. |
 | EXPL-6 | Series break annotations | S | Known breaks and methodology changes are marked on the chart. |
 
+**EXPL-5 rules (decided 23 December 2026):**
+
+- % changes are offered only for indexes and levels. Series already in per cent (rates, ratios and published % changes) show their level only, with a note saying why: a % change of a rate misleads.
+- Each % change compares a period with the period exactly one period or one year earlier, matched by date. If that period has no observation, the period has no value and the chart shows a gap. Nothing is filled.
+- Calculated % changes are shown to 1 decimal place, as the ABS and RBA publish them. The CSV also carries the value to 6 decimal places and the release of the comparison period.
+- Every calculated value is labelled as calculated by EconBrief from the published values. Because those values are rounded, it can differ slightly from a % change published by the source.
+
 ### 5.3 Comparison (COMP)
 
 | ID | Requirement | Pri | Acceptance criteria |

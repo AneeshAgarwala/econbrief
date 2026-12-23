@@ -16,11 +16,13 @@ from app.schemas.catalogue import (
     SourceInfo,
     ThemeDetail,
     ThemeSummary,
+    TransformationOption,
 )
 from app.services.catalogue_data import ABS, all_series
 from app.services.ingest import abs as abs_source
 from app.services.ingest import rba as rba_source
 from app.services.observations import latest_release, latest_with_precision
+from app.services.transforms import available, label
 
 _MONTHS = (
     "January",
@@ -37,7 +39,7 @@ _MONTHS = (
     "December",
 )
 
-_FREQUENCIES = {"M": "monthly", "Q": "quarterly"}
+FREQUENCY_NAMES = {"M": "monthly", "Q": "quarterly"}
 
 # Position of each series in the catalogue definitions, for a stable display order.
 _SERIES_ORDER = {s.id: i for i, (_, s) in enumerate(all_series())}
@@ -165,7 +167,7 @@ def get_indicator(session: Session, indicator_id: str) -> IndicatorDetail:
 
 def series_subtitle(series: Series) -> str:
     """Measure, unit, adjustment and frequency, e.g. 'Rate, %, seasonally adjusted, monthly'."""
-    frequency = _FREQUENCIES.get(series.frequency, series.frequency)
+    frequency = FREQUENCY_NAMES.get(series.frequency, series.frequency)
     adjustment = series.seasonal_adjustment.lower()
     return f"{series.measure}, {series.unit}, {adjustment}, {frequency}"
 
@@ -205,6 +207,9 @@ def build_series_info(session: Session, s: Series, src: Source) -> SeriesInfo:
         last_retrieved_at=retrieved_at,
         source_published=release.source_published if release else None,
         release_tag=release.release_tag if release else None,
+        transformations=[
+            TransformationOption(id=t, label=label(t, s.frequency)) for t in available(s.unit)
+        ],
     )
 
 

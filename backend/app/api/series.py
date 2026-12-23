@@ -1,4 +1,4 @@
-"""Series endpoints: observations with a chart, and CSV download (Spec.md EXPL-1 to EXPL-3)."""
+"""Series endpoints: observations with a chart, and CSV download (Spec.md EXPL-1 to EXPL-5)."""
 
 from datetime import date
 from typing import Annotated
@@ -10,26 +10,38 @@ from app.schemas.catalogue import SeriesObservations
 from app.services import series as series_service
 from app.services.catalogue import NotFoundError
 from app.services.series import InvalidRangeError
+from app.services.transforms import Transformation, TransformationNotAvailableError
 
 router = APIRouter(prefix="/series", tags=["series"])
 
 Start = Annotated[date | None, Query(description="First period to include (inclusive).")]
 End = Annotated[date | None, Query(description="Last period to include (inclusive).")]
+Transform = Annotated[
+    Transformation,
+    Query(
+        description="Level (default), % change on the previous period, or % change on a year "
+        "earlier. % changes are only available for series not already in per cent."
+    ),
+]
 
 
 @router.get("/{series_id}/observations", summary="Get a series' observations and chart")
 def get_observations(
-    series_id: str, session: SessionDep, start: Start = None, end: End = None
+    series_id: str,
+    session: SessionDep,
+    start: Start = None,
+    end: End = None,
+    transform: Transform = Transformation.LEVEL,
 ) -> SeriesObservations:
-    """Each period's current value in the range, plus a Vega-Lite chart of those values.
+    """Each period's current value in the range, or its % change, plus a Vega-Lite chart.
 
     Values are never resampled, interpolated or filled.
     """
     try:
-        return series_service.get_observations(session, series_id, start, end)
+        return series_service.get_observations(session, series_id, start, end, transform)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
-    except InvalidRangeError as e:
+    except (InvalidRangeError, TransformationNotAvailableError) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
 
@@ -40,15 +52,19 @@ def get_observations(
     responses={200: {"content": {"text/csv": {}}}},
 )
 def download_csv(
-    series_id: str, session: SessionDep, start: Start = None, end: End = None
+    series_id: str,
+    session: SessionDep,
+    start: Start = None,
+    end: End = None,
+    transform: Transform = Transformation.LEVEL,
 ) -> Response:
-    """The observations in the range after a metadata header: source, series ID, unit,
-    seasonal adjustment and retrieval date."""
+    """The values in the range after a metadata header: source, series ID, unit, seasonal
+    adjustment, transformation and retrieval date."""
     try:
-        export = series_service.observations_csv(session, series_id, start, end)
+        export = series_service.observations_csv(session, series_id, start, end, transform)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
-    except InvalidRangeError as e:
+    except (InvalidRangeError, TransformationNotAvailableError) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     return Response(
         content=export.text,

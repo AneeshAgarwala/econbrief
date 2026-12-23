@@ -59,7 +59,7 @@ Completed 18 December 2026.
 - [x] Data table → EXPL-2
 - [x] CSV download with metadata header → EXPL-3
 - [x] Seasonal adjustment switch → EXPL-4
-- [ ] Transformations: level, % change on previous period, % change on a year earlier → EXPL-5
+- [x] Transformations: level, % change on previous period, % change on a year earlier → EXPL-5 (`services/transforms.py`; indexes and levels only)
 - [ ] Confirm the predefined comparisons (S2) and build them → COMP-1, COMP-2, COMP-3
 - [ ] Apply the chart conventions from Brand.md §6 (done for single-series charts: title, subtitle, source line, unit axis, one highlight colour, alt text and data table. Direct labels and dual-axis warnings come with comparisons.)
 

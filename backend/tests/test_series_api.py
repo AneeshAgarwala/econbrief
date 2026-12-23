@@ -1,4 +1,5 @@
-"""Series observations, chart and CSV (EXPL-1 to EXPL-3), against a test database.
+"""Series observations, chart, CSV and transformations (EXPL-1 to EXPL-5), against a test
+database.
 
 Observation values here are synthetic test inputs, not published figures.
 """
@@ -21,6 +22,7 @@ from tests.conftest import store_values
 FIRST = datetime(2026, 12, 1, tzinfo=UTC)
 SECOND = datetime(2026, 12, 18, tzinfo=UTC)
 SERIES = "unemployment-rate-sa"
+INDEX = "cpi-headline-index-q"
 
 
 @pytest.fixture
@@ -46,6 +48,20 @@ def client(seeded_factory: sessionmaker[Session]) -> Iterator[TestClient]:
             SECOND,
             decimals=1,
         )
+        # A quarterly index with no observation for the March quarter 2025.
+        store_values(
+            s,
+            INDEX,
+            [
+                (date(2024, 7, 1), "99.0"),
+                (date(2024, 10, 1), "100.0"),
+                (date(2025, 4, 1), "101.0"),
+                (date(2025, 7, 1), "102.0"),
+                (date(2025, 10, 1), "104.0"),
+            ],
+            FIRST,
+        )
+        store_values(s, INDEX, [(date(2026, 1, 1), "103.0")], SECOND)
 
     def override() -> Iterator[Session]:
         with seeded_factory() as session:
@@ -184,3 +200,106 @@ def test_csv_for_series_without_data(client: TestClient) -> None:
     assert meta["Periods"] == "No observations"
     assert meta["Latest retrieval (UTC)"] == "Not yet retrieved"
     assert response.headers["content-disposition"].endswith('econbrief_employment-sa.csv"')
+
+
+def test_series_lists_its_transformations(client: TestClient) -> None:
+    body = client.get("/indicators/cpi-headline").json()
+    by_id = {s["id"]: s["transformations"] for s in body["series"]}
+
+    assert by_id[INDEX] == [
+        {"id": "level", "label": "Level"},
+        {"id": "pct_change_previous", "label": "% change on previous quarter"},
+        {"id": "pct_change_year", "label": "% change on a year earlier"},
+    ]
+    assert by_id["cpi-headline-yy-q"] == [{"id": "level", "label": "Level"}]
+
+
+def test_level_is_the_default(client: TestClient) -> None:
+    body = client.get(f"/series/{INDEX}/observations").json()
+
+    assert body["transformation"] == {"id": "level", "label": "Level"}
+    assert body["unit"] == "index"
+    assert body["note"] is None
+    assert body["subtitle"] == body["series"]["subtitle"]
+
+
+def test_previous_period_change_leaves_gaps_unfilled(client: TestClient) -> None:
+    body = client.get(
+        f"/series/{INDEX}/observations", params={"transform": "pct_change_previous"}
+    ).json()
+
+    rows = body["observations"]
+    # September 2024 has nothing before it; June 2025 has no March quarter to compare with.
+    assert [(r["period_label"], r["value"], r["display_value"]) for r in rows] == [
+        ("December quarter 2024", "1.010101", "1.0"),
+        ("June quarter 2025", None, ""),
+        ("September quarter 2025", "0.990099", "1.0"),
+        ("December quarter 2025", "1.960784", "2.0"),
+        ("March quarter 2026", "-0.961538", "-1.0"),
+    ]
+    assert rows[-1]["release_tag"] == "retrieved-2026-12-18T0000Z"
+    assert rows[-1]["compared_release_tag"] == "retrieved-2026-12-01T0000Z"
+    assert body["unit"] == "%"
+    assert body["subtitle"] == "% change on previous quarter, %, original, quarterly"
+    assert "Calculated by EconBrief" in body["note"]
+
+    chart = body["chart"]
+    assert chart["title"]["subtitle"] == body["subtitle"]
+    assert chart["data"]["values"][1]["value"] is None
+    line = next(layer for layer in _layers(chart) if layer["mark"]["type"] == "line")
+    assert line["encoding"]["y"]["title"] == "%"
+    assert line["mark"]["invalid"] == "break-paths-show-domains"
+    assert _layers(chart)[-1]["mark"]["text"].endswith("% change calculated by EconBrief.")
+    assert _layers(chart)[0]["mark"]["type"] == "rule"  # changes cross zero
+    assert chart["description"].endswith("1 period has no value and is left as a gap.")
+
+
+def test_year_earlier_change_uses_history_before_the_range(client: TestClient) -> None:
+    body = client.get(
+        f"/series/{INDEX}/observations",
+        params={"transform": "pct_change_year", "start": "2025-10-01"},
+    ).json()
+
+    assert [(r["period_label"], r["display_value"]) for r in body["observations"]] == [
+        ("December quarter 2025", "4.0"),
+        ("March quarter 2026", ""),  # no March quarter 2025 to compare with
+    ]
+
+
+def test_change_is_refused_for_series_in_per_cent(client: TestClient) -> None:
+    response = client.get(f"/series/{SERIES}/observations", params={"transform": "pct_change_year"})
+
+    assert response.status_code == 422
+    assert "already in per cent" in response.json()["detail"]
+    assert client.get(f"/series/{INDEX}/observations", params={"transform": "x"}).status_code == 422
+
+
+def test_csv_labels_the_transformation(client: TestClient) -> None:
+    response = client.get(
+        f"/series/{INDEX}/observations.csv", params={"transform": "pct_change_previous"}
+    )
+
+    assert response.headers["content-disposition"].endswith(
+        f'econbrief_{INDEX}_pct_change_previous.csv"'
+    )
+    rows = _csv(response.text)
+    meta = {r[0]: r[1] for r in rows if len(r) == 2}
+    assert meta["Transformation"] == "% change on previous quarter"
+    assert meta["Unit"] == "%"
+    assert meta["Measure"] == "Index (Sep 2025 = 100)"
+    assert "Calculated by EconBrief" in meta["Values"]
+    header = ["Period", "Period start", "Value", "Unrounded value", "Release", "Comparison release"]
+    start = rows.index(header)
+    assert rows[start + 2] == ["June quarter 2025", "2025-04-01", "", "", FIRST_TAG, ""]
+    assert rows[-1] == [
+        "March quarter 2026",
+        "2026-01-01",
+        "-1.0",
+        "-0.961538",
+        SECOND_TAG,
+        FIRST_TAG,
+    ]
+
+
+FIRST_TAG = "retrieved-2026-12-01T0000Z"
+SECOND_TAG = "retrieved-2026-12-18T0000Z"

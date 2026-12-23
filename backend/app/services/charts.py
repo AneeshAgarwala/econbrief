@@ -4,6 +4,7 @@ The same spec is rendered in the browser (react-vega) and, from Phase 4, in expo
 (vl-convert), so a chart looks the same everywhere.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 from app.schemas.catalogue import ObservationRow, SeriesInfo
@@ -20,28 +21,51 @@ PLOT_HEIGHT = 320
 SOURCE_LINE_OFFSET = 36
 
 
-def alt_text(series: SeriesInfo, rows: list[ObservationRow]) -> str:
+@dataclass(frozen=True)
+class ChartText:
+    """The labels of a chart: they change with the transformation shown (Spec.md EXPL-5)."""
+
+    subtitle: str
+    unit: str
+    value_title: str  # tooltip label of the value, without the unit
+    source_line: str
+
+    @classmethod
+    def for_series(cls, series: SeriesInfo) -> ChartText:
+        return cls(series.subtitle, series.unit, series.measure, series.source_line)
+
+
+def alt_text(title: str, text: ChartText, rows: list[ObservationRow]) -> str:
     """A plain description of what the chart shows, with no interpretation."""
-    if not rows:
-        return f"Chart of {series.name} ({series.subtitle}). There are no observations to show."
-    first, last = rows[0], rows[-1]
+    shown = [row for row in rows if row.value is not None]
+    if not shown:
+        return f"Chart of {title} ({text.subtitle}). There are no observations to show."
+    first, last = shown[0], shown[-1]
+    gaps = len(rows) - len(shown)
+    gap_note = (
+        f" {gaps} {'period has' if gaps == 1 else 'periods have'} no value and "
+        f"{'is' if gaps == 1 else 'are'} left as a gap."
+        if gaps
+        else ""
+    )
     return (
-        f"Line chart of {series.name} ({series.subtitle}), from {first.period_label} "
-        f"to {last.period_label}. The latest value is {last.display_value} {series.unit} "
-        f"in {last.period_label}."
+        f"Line chart of {title} ({text.subtitle}), from {first.period_label} "
+        f"to {last.period_label}. The latest value is {last.display_value} {text.unit} "
+        f"in {last.period_label}.{gap_note}"
     )
 
 
-def line_chart(series: SeriesInfo, rows: list[ObservationRow]) -> dict[str, Any]:
+def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[str, Any]:
     """A single-series line chart with hover tooltips and a source line.
 
     Plotted values are floats because Vega needs numbers. Tooltips and tables show the
     exact published text (`display_value`), so no displayed figure is rounded by the chart.
+    A period with no value (null) breaks the line rather than being bridged.
     """
     data = [
         {
             "date": row.period_start.isoformat(),
-            "value": float(row.value),
+            "value": None if row.value is None else float(row.value),
             "display": row.display_value,
             "period": row.period_label,
         }
@@ -56,13 +80,19 @@ def line_chart(series: SeriesInfo, rows: list[ObservationRow]) -> dict[str, Any]
     y = {
         "field": "value",
         "type": "quantitative",
-        "title": series.unit,
+        "title": text.unit,
         # A non-zero baseline is allowed for line charts when the axis shows it (Brand.md §6).
         "scale": {"zero": False},
     }
     layers: list[dict[str, Any]] = [
         {
-            "mark": {"type": "line", "color": HIGHLIGHT, "strokeWidth": 2},
+            "mark": {
+                "type": "line",
+                "color": HIGHLIGHT,
+                "strokeWidth": 2,
+                # Break the line at a null value instead of joining across it.
+                "invalid": "break-paths-show-domains",
+            },
             "encoding": {"x": x, "y": y},
         },
         {
@@ -88,12 +118,12 @@ def line_chart(series: SeriesInfo, rows: list[ObservationRow]) -> dict[str, Any]
                 },
                 "tooltip": [
                     {"field": "period", "title": "Period"},
-                    {"field": "display", "title": f"{series.measure} ({series.unit})"},
+                    {"field": "display", "title": f"{text.value_title} ({text.unit})"},
                 ],
             },
         },
     ]
-    values = [float(row.value) for row in rows]
+    values = [float(row.value) for row in rows if row.value is not None]
     if values and min(values) < 0 < max(values):
         layers.insert(
             0,
@@ -108,7 +138,7 @@ def line_chart(series: SeriesInfo, rows: list[ObservationRow]) -> dict[str, Any]
             "data": {"values": [{}]},
             "mark": {
                 "type": "text",
-                "text": series.source_line,
+                "text": text.source_line,
                 "align": "left",
                 "baseline": "top",
                 "color": TEXT_MUTED,
@@ -122,8 +152,8 @@ def line_chart(series: SeriesInfo, rows: list[ObservationRow]) -> dict[str, Any]
     )
     return {
         "$schema": VEGA_LITE_SCHEMA,
-        "description": alt_text(series, rows),
-        "title": {"text": series.name, "subtitle": series.subtitle, "anchor": "start"},
+        "description": alt_text(title, text, rows),
+        "title": {"text": title, "subtitle": text.subtitle, "anchor": "start"},
         "width": "container",
         "height": PLOT_HEIGHT,
         "autosize": {"type": "fit-x", "contains": "padding"},

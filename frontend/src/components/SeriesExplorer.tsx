@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { csvUrl, type SeriesInfo } from "@/lib/api/client";
+import { csvUrl, type SeriesInfo, type Transformation } from "@/lib/api/client";
 import { useObservations } from "@/lib/api/queries";
 import { frequencyLabel } from "@/lib/format";
 import { dateToMonth, monthToDate, presetStart, PRESETS, type Preset } from "@/lib/ranges";
@@ -27,6 +27,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
   const [range, setRange] = useState<RangeChoice>("max");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
+  const [chosenTransform, setChosenTransform] = useState<Transformation>("level");
 
   const selected = series.find((s) => s.id === selectedId) ?? series[0];
   const views = [...new Map(series.map((s) => [viewKey(s), s])).values()];
@@ -39,7 +40,18 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
       : presetStart(latest, selected?.frequency ?? "M", range);
   const end = range === "custom" ? monthToDate(customEnd) : null;
 
-  const { data, error, isPending, isFetching } = useObservations(selected?.id ?? "", start, end);
+  // Keep the chosen transformation across series that offer it; otherwise show the level.
+  const transformations = selected?.transformations ?? [];
+  const transform = transformations.some((t) => t.id === chosenTransform)
+    ? chosenTransform
+    : "level";
+
+  const { data, error, isPending, isFetching } = useObservations(
+    selected?.id ?? "",
+    start,
+    end,
+    transform,
+  );
 
   if (!selected) return null;
 
@@ -104,6 +116,30 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
           </div>
         </fieldset>
 
+        {transformations.length > 1 && (
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-zinc-500">Show as</legend>
+            <div className="flex gap-1">
+              {transformations.map((t) => (
+                <label
+                  key={t.id}
+                  className="cursor-pointer rounded border border-zinc-300 px-2 py-1.5 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white dark:border-zinc-700 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
+                >
+                  <input
+                    type="radio"
+                    name="transformation"
+                    value={t.id}
+                    checked={t.id === transform}
+                    onChange={() => setChosenTransform(t.id)}
+                    className="sr-only"
+                  />
+                  {t.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-zinc-500">Range</legend>
           <div className="flex gap-1">
@@ -146,9 +182,15 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
       </div>
 
       <p className="text-sm text-zinc-600 dark:text-zinc-400" aria-live="polite">
-        Showing: {selected.subtitle}
+        Showing: {data?.subtitle ?? selected.subtitle}
         {isFetching && !isPending && " (updating…)"}
       </p>
+      {transformations.length === 1 && selected.unit.startsWith("%") && (
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          This series is already in per cent, so it is shown as published. % changes are offered for
+          indexes and levels only.
+        </p>
+      )}
 
       {isPending ? (
         <Loading label="chart" />
@@ -161,13 +203,14 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
       ) : (
         <>
           <SeriesChart spec={data.chart} />
+          {data.note && <p className="text-sm text-zinc-600 dark:text-zinc-400">{data.note}</p>}
           <div className="flex items-center justify-between gap-4">
             <h3 className="text-sm font-medium">
               Data ({data.observations.length}{" "}
               {data.observations.length === 1 ? "period" : "periods"})
             </h3>
             <a
-              href={csvUrl(selected.id, start, end)}
+              href={csvUrl(selected.id, start, end, transform)}
               className="rounded border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:border-zinc-500 dark:border-zinc-700"
             >
               Download CSV
@@ -175,8 +218,8 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
           </div>
           <ObservationTable
             rows={data.observations}
-            unit={selected.unit}
-            caption={`${selected.name}: ${selected.subtitle}`}
+            unit={data.unit}
+            caption={`${selected.name}: ${data.subtitle}`}
           />
         </>
       )}

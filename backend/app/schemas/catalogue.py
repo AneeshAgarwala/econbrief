@@ -5,6 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.services.transforms import Transformation
+
 
 class SourceInfo(BaseModel):
     """The institution that publishes a series."""
@@ -59,6 +61,13 @@ class ThemeDetail(BaseModel):
     indicators: list[IndicatorSummary]
 
 
+class TransformationOption(BaseModel):
+    """A way of showing a series: its level, or a % change (Spec.md EXPL-5)."""
+
+    id: Transformation
+    label: str = Field(examples=["Level", "% change on previous quarter"])
+
+
 class SeriesInfo(BaseModel):
     """One published series of an indicator, with its provenance."""
 
@@ -86,6 +95,9 @@ class SeriesInfo(BaseModel):
         description="Publication date stated by the source for that release, where given."
     )
     release_tag: str | None
+    transformations: list[TransformationOption] = Field(
+        description="Level first. % changes are offered only for series not already in per cent."
+    )
 
 
 class IndicatorDetail(BaseModel):
@@ -103,13 +115,23 @@ class SearchResults(BaseModel):
 
 
 class ObservationRow(BaseModel):
-    """One period's current value, with the release it comes from."""
+    """One period's value, with the release it comes from."""
 
     period_start: date
     period_label: str
-    value: str = Field(description="Exact stored decimal value, as text.")
-    display_value: str = Field(description="The value at its published precision.")
+    value: str | None = Field(
+        description="Exact stored decimal value as text. For a % change, the calculated value "
+        "to 6 decimal places, or null when the comparison period has no observation."
+    )
+    display_value: str = Field(
+        description="The value at its published precision; a % change to 1 decimal place. "
+        "Empty when value is null."
+    )
     release_tag: str
+    compared_release_tag: str | None = Field(
+        default=None,
+        description="For a % change, the release of the period it is compared with.",
+    )
 
 
 class SeriesObservations(BaseModel):
@@ -120,6 +142,12 @@ class SeriesObservations(BaseModel):
     indicator_name: str
     start: date | None = Field(description="Requested start, or null for the full history.")
     end: date | None = Field(description="Requested end, or null for the latest period.")
+    transformation: TransformationOption
+    unit: str = Field(description="Unit of the values shown: the series' unit, or % for a change.")
+    subtitle: str = Field(description="Chart subtitle for the values shown (Brand.md §6).")
+    note: str | None = Field(
+        description="How the values were derived, when EconBrief calculated them."
+    )
     observations: list[ObservationRow]
     chart: dict[str, Any] = Field(
         description="Vega-Lite spec of the chart, following Brand.md §6. The same spec is used "

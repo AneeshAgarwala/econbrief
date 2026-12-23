@@ -75,7 +75,7 @@ export interface paths {
         };
         /**
          * Get a series' observations and chart
-         * @description Each period's current value in the range, plus a Vega-Lite chart of those values.
+         * @description Each period's current value in the range, or its % change, plus a Vega-Lite chart.
          *
          *     Values are never resampled, interpolated or filled.
          */
@@ -97,8 +97,8 @@ export interface paths {
         };
         /**
          * Download a series as CSV
-         * @description The observations in the range after a metadata header: source, series ID, unit,
-         *     seasonal adjustment and retrieval date.
+         * @description The values in the range after a metadata header: source, series ID, unit, seasonal
+         *     adjustment, transformation and retrieval date.
          */
         get: operations["download_csv_series__series_id__observations_csv_get"];
         put?: never;
@@ -252,12 +252,17 @@ export interface components {
         };
         /**
          * ObservationRow
-         * @description One period's current value, with the release it comes from.
+         * @description One period's value, with the release it comes from.
          */
         ObservationRow: {
             /**
+             * Compared Release Tag
+             * @description For a % change, the release of the period it is compared with.
+             */
+            compared_release_tag?: string | null;
+            /**
              * Display Value
-             * @description The value at its published precision.
+             * @description The value at its published precision; a % change to 1 decimal place. Empty when value is null.
              */
             display_value: string;
             /** Period Label */
@@ -271,9 +276,9 @@ export interface components {
             release_tag: string;
             /**
              * Value
-             * @description Exact stored decimal value, as text.
+             * @description Exact stored decimal value as text. For a % change, the calculated value to 6 decimal places, or null when the comparison period has no observation.
              */
-            value: string;
+            value: string | null;
         };
         /** SearchResults */
         SearchResults: {
@@ -338,6 +343,11 @@ export interface components {
              * @description Measure, unit, adjustment and frequency, for chart subtitles (Brand.md §6).
              */
             subtitle: string;
+            /**
+             * Transformations
+             * @description Level first. % changes are offered only for series not already in per cent.
+             */
+            transformations: components["schemas"]["TransformationOption"][];
             /** Unit */
             unit: string;
             /**
@@ -367,6 +377,11 @@ export interface components {
             indicator_id: string;
             /** Indicator Name */
             indicator_name: string;
+            /**
+             * Note
+             * @description How the values were derived, when EconBrief calculated them.
+             */
+            note: string | null;
             /** Observations */
             observations: components["schemas"]["ObservationRow"][];
             series: components["schemas"]["SeriesInfo"];
@@ -375,6 +390,17 @@ export interface components {
              * @description Requested start, or null for the full history.
              */
             start: string | null;
+            /**
+             * Subtitle
+             * @description Chart subtitle for the values shown (Brand.md §6).
+             */
+            subtitle: string;
+            transformation: components["schemas"]["TransformationOption"];
+            /**
+             * Unit
+             * @description Unit of the values shown: the series' unit, or % for a change.
+             */
+            unit: string;
         };
         /**
          * SourceInfo
@@ -410,6 +436,24 @@ export interface components {
             indicator_count: number;
             /** Name */
             name: string;
+        };
+        /**
+         * Transformation
+         * @enum {string}
+         */
+        Transformation: "level" | "pct_change_previous" | "pct_change_year";
+        /**
+         * TransformationOption
+         * @description A way of showing a series: its level, or a % change (Spec.md EXPL-5).
+         */
+        TransformationOption: {
+            id: components["schemas"]["Transformation"];
+            /**
+             * Label
+             * @example Level
+             * @example % change on previous quarter
+             */
+            label: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -523,6 +567,8 @@ export interface operations {
                 start?: string | null;
                 /** @description Last period to include (inclusive). */
                 end?: string | null;
+                /** @description Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent. */
+                transform?: components["schemas"]["Transformation"];
             };
             header?: never;
             path: {
@@ -559,6 +605,8 @@ export interface operations {
                 start?: string | null;
                 /** @description Last period to include (inclusive). */
                 end?: string | null;
+                /** @description Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent. */
+                transform?: components["schemas"]["Transformation"];
             };
             header?: never;
             path: {

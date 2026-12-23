@@ -59,6 +59,7 @@ export const saSeries: SeriesInfo = {
   last_retrieved_at: "2026-12-18T00:00:00Z",
   source_published: "2026-12-17",
   release_tag: "published-2026-12-17",
+  transformations: [{ id: "level", label: "Level" }],
 };
 
 export const trendSeries: SeriesInfo = {
@@ -85,18 +86,43 @@ export const unemploymentDetail: IndicatorDetail = {
   series: [saSeries, trendSeries],
 };
 
+/** A synthetic index series that offers % changes. */
+export const indexSeries: SeriesInfo = {
+  ...saSeries,
+  id: "synthetic-index-q",
+  name: "Synthetic index",
+  measure: "Index",
+  unit: "index",
+  frequency: "Q",
+  seasonal_adjustment: "Original",
+  subtitle: "Index, index, original, quarterly",
+  transformations: [
+    { id: "level", label: "Level" },
+    { id: "pct_change_previous", label: "% change on previous quarter" },
+    { id: "pct_change_year", label: "% change on a year earlier" },
+  ],
+};
+
 export function observationsFor(
   series: SeriesInfo,
   rows: SeriesObservations["observations"],
+  transformation: SeriesObservations["transformation"] = { id: "level", label: "Level" },
 ): SeriesObservations {
+  const level = transformation.id === "level";
   return {
     series,
     indicator_id: "unemployment-rate",
     indicator_name: "Unemployment rate",
     start: null,
     end: null,
+    transformation,
+    unit: level ? series.unit : "%",
+    subtitle: level ? series.subtitle : `${transformation.label}, %, synthetic`,
+    note: level ? null : "Calculated by EconBrief from the published values.",
     observations: rows,
-    chart: { description: `Synthetic chart of ${series.id}` },
+    chart: {
+      description: `Synthetic chart of ${series.id}${level ? "" : ` (${transformation.id})`}`,
+    },
   };
 }
 

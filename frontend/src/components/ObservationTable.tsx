@@ -1,7 +1,7 @@
 import type { ObservationRow } from "@/lib/api/client";
 import { formatValue } from "@/lib/format";
 
-/** The observations behind the chart, newest first (Spec.md EXPL-2). */
+/** The values behind the chart, newest first (Spec.md EXPL-2). A gap is shown as such. */
 export function ObservationTable({
   rows,
   unit,
@@ -33,7 +33,11 @@ export function ObservationTable({
             <tr key={row.period_start} className="border-b border-zinc-100 dark:border-zinc-900">
               <td className="px-3 py-1.5">{row.period_label}</td>
               <td className="px-3 py-1.5 text-right tabular-nums">
-                {formatValue(row.display_value, unit)}
+                {row.value === null ? (
+                  <span className="text-zinc-500">No value</span>
+                ) : (
+                  formatValue(row.display_value, unit)
+                )}
               </td>
               <td className="px-3 py-1.5 text-xs text-zinc-500">{row.release_tag}</td>
             </tr>

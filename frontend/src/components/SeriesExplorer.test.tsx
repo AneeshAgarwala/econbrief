@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 
 import type { SeriesInfo } from "@/lib/api/client";
-import { observationsFor, saSeries, trendSeries, twoRows } from "@/test/data";
+import { indexSeries, observationsFor, saSeries, trendSeries, twoRows } from "@/test/data";
 import { mockFetch, renderWithClient } from "@/test/render";
 
 import { SeriesExplorer } from "./SeriesExplorer";
@@ -158,6 +158,83 @@ describe("SeriesExplorer", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The start date must be on or before the end date.",
     );
+  });
+
+  it("switches to a % change and labels it on the chart, table and CSV", async () => {
+    const path = "/series/synthetic-index-q/observations";
+    const change = { id: "pct_change_year", label: "% change on a year earlier" } as const;
+    const fetchMock = mockFetch({
+      [path]: observationsFor(indexSeries, twoRows),
+      [`${path}?transform=pct_change_year`]: observationsFor(
+        indexSeries,
+        [
+          { ...twoRows[0]!, value: null, display_value: "" },
+          { ...twoRows[1]!, value: "2.512345", display_value: "2.5" },
+        ],
+        change,
+      ),
+    });
+    renderWithClient(<SeriesExplorer series={[indexSeries]} />);
+    await screen.findByText("Data (2 periods)");
+    expect(screen.getByRole("radio", { name: "Level" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: "% change on a year earlier" }));
+
+    expect(
+      await screen.findByRole("img", {
+        name: "Synthetic chart of synthetic-index-q (pct_change_year)",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Showing: % change on a year earlier, %, synthetic"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Calculated by EconBrief/)).toBeInTheDocument();
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(within(rows[1]!).getByText("2.5%")).toBeInTheDocument();
+    expect(within(rows[2]!).getByText("No value")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
+      "href",
+      `http://127.0.0.1:8000${path}.csv?transform=pct_change_year`,
+    );
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      new URL(`http://127.0.0.1:8000${path}?transform=pct_change_year`),
+    );
+  });
+
+  it("shows the level only for a series already in per cent, and says why", async () => {
+    mockFetch({ [BASE]: observationsFor(saSeries, twoRows) });
+    renderWithClient(<SeriesExplorer series={[saSeries]} />);
+    await screen.findByText("Data (2 periods)");
+
+    expect(screen.queryByRole("group", { name: "Show as" })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/already in per cent, so it is shown as published/),
+    ).toBeInTheDocument();
+  });
+
+  it("falls back to the level when the next series has no % change", async () => {
+    const indexPath = "/series/synthetic-index-q/observations";
+    mockFetch({
+      [indexPath]: observationsFor(indexSeries, twoRows),
+      [`${indexPath}?transform=pct_change_previous`]: observationsFor(indexSeries, twoRows, {
+        id: "pct_change_previous",
+        label: "% change on previous quarter",
+      }),
+      [BASE]: observationsFor(saSeries, twoRows),
+    });
+    renderWithClient(<SeriesExplorer series={[indexSeries, saSeries]} />);
+    await screen.findByText("Data (2 periods)");
+    fireEvent.click(screen.getByRole("radio", { name: "% change on previous quarter" }));
+    await screen.findByText(/Calculated by EconBrief/);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Series" }), {
+      target: { value: "Unemployment rate|Rate|M" },
+    });
+
+    expect(
+      await screen.findByRole("img", { name: "Synthetic chart of unemployment-rate-sa" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Calculated by EconBrief/)).not.toBeInTheDocument();
   });
 
   it("renders nothing without series", () => {

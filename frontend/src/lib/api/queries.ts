@@ -7,6 +7,7 @@ import {
   type SearchResults,
   type ThemeDetail,
   type ThemeSummary,
+  type Transformation,
 } from "./client";
 
 export function useThemes() {
@@ -36,10 +37,15 @@ export function useSearch(query: string) {
   });
 }
 
-export function useObservations(seriesId: string, start: string | null, end: string | null) {
+export function useObservations(
+  seriesId: string,
+  start: string | null,
+  end: string | null,
+  transform: Transformation = "level",
+) {
   return useQuery({
-    queryKey: ["observations", seriesId, start, end],
-    queryFn: () => getObservations(seriesId, start, end),
+    queryKey: ["observations", seriesId, start, end, transform],
+    queryFn: () => getObservations(seriesId, start, end, transform),
     // Keep the current chart on screen while a new range loads.
     placeholderData: keepPreviousData,
   });
