@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.services.series_types import SeriesType
 from app.services.transforms import Transformation
 
 
@@ -107,6 +108,24 @@ class IndicatorDetail(BaseModel):
     theme_id: str
     theme_name: str
     series: list[SeriesInfo] = Field(description="Default series first.")
+
+
+class SeriesOption(BaseModel):
+    """A series in the comparison picker, with the fields used to filter it (COMP-5)."""
+
+    id: str
+    name: str
+    label: str = Field(description="Short name, as used for the line's direct label.")
+    indicator_id: str
+    indicator_name: str
+    theme_id: str
+    theme_name: str
+    type: SeriesType
+    type_label: str = Field(examples=["Annual % change"])
+    unit: str
+    frequency: str = Field(description='"M" (monthly) or "Q" (quarterly).')
+    seasonal_adjustment: str
+    subtitle: str
 
 
 class SearchResults(BaseModel):

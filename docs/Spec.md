@@ -19,7 +19,7 @@ This document specifies **what the EconBrief pilot does**. The *why* is in PLAN.
 | D1 Workflow wedge | ✅ Interpretation in context is the core differentiator. From data to write-up is the visible payoff. |
 | D2 Catalogue size | ✅ 20–30 indicators |
 | D3 Themes | ✅ The four existing themes only. External sector, housing and population come after the pilot. |
-| D4 Comparison | ✅ Predefined combinations first. Any compatible combination comes later. |
+| D4 Comparison | ✅ Predefined combinations first. Chosen series of the same type were added on 24 December 2026 (COMP-5). |
 | D5 Guidance depth | ✅ Structured metadata plus one paragraph per indicator |
 | D6 Brief format | ✅ Fixed template plus exports (Markdown, PDF, PNG/SVG, CSV) |
 | D7 Validation | ✅ The creator validates during the pilot |
@@ -116,7 +116,8 @@ Priority: **M** = must, **S** = should, **C** = could.
 | COMP-2 | Native frequencies | M | Series with different frequencies are each plotted at their own frequency and labelled. Nothing is silently resampled. |
 | COMP-3 | Unit handling | M | When units differ, the default view converts both to a comparable % change if possible. A dual axis appears only with a visible warning. |
 | COMP-4 | Context note | M | Each predefined comparison has a curated note explaining why the pair is commonly compared, and a warning against causal reading. |
-| COMP-5 | Any compatible combination | C | Post-pilot candidate. The compatibility rules (frequency, unit, seasonal adjustment) are enforced in code. |
+| COMP-5 | Compare chosen series | S | On the Compare page, the user filters series by type, frequency, seasonal adjustment and theme, and adds two to four by button or by dragging. The rules in 5.3.2 are enforced in code, and a series that does not fit shows why. The selection is kept in the URL. |
+| COMP-6 | Excel export | S | A comparison of chosen series downloads as an Excel workbook: an About sheet with the provenance of every series, one sheet per series, and a combined sheet only when all frequencies match. Gaps stay blank. |
 
 #### 5.3.1 Initial predefined comparisons ✅
 
@@ -138,6 +139,15 @@ Headline CPI vs trimmed mean inflation was dropped: the trimmed mean is publishe
 - Series share one axis when their units are the same or are all per cent (% and % p.a.). Otherwise they are converted to % change; two axes are a fallback for exactly two series in different units, always with a visible warning on the page and in the chart.
 - Lines are labelled directly. The first series uses the highlight colour; the others use greys, each with its own dash pattern.
 - The default range is the shared period: from the first period in which every series has a value.
+
+#### 5.3.2 Comparing chosen series ✅
+
+Approved 24 December 2026. The rules in 5.3.1 apply, and in addition (`services/custom_comparisons.py`):
+
+- Every series has the same type, taken from its measure and unit (`services/series_types.py`): annual % change, quarterly % change, rates and ratios, interest rates, indexes, or levels. Units alone are not enough: annual and quarterly % changes are both in %.
+- Two to four series, each with its own line style.
+- Indexes and levels can also be shown as annual % change. Series in different units are shown only that way. There are no dual axes.
+- Every comparison carries a fixed warning against causal reading. Curated notes (COMP-4) are for predefined comparisons only.
 
 ### 5.4 Guidance (GUID)
 
@@ -231,6 +241,8 @@ Indicative only. The final contract is the FastAPI OpenAPI schema.
 | GET | `/series/{id}/observations?from=&to=&transform=` | Observations for a series |
 | GET | `/series/{id}/observations.csv` | CSV download with metadata header |
 | GET | `/comparisons` · `/comparisons/{id}` | Predefined comparisons and their data |
+| GET | `/series` | List every series with its type, for filtering |
+| GET | `/compare` · `/compare/observations` · `/compare/export.xlsx` (`?series=` two to four times) | Compare chosen series and export to Excel |
 | POST | `/briefs` | Create a brief from an indicator and view state |
 | POST | `/briefs/{id}/draft-facts` | AI factual drafting (validated) |
 | GET | `/briefs/{id}/export?format=md\|pdf` | Export a brief |

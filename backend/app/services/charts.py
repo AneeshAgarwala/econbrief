@@ -186,8 +186,8 @@ def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[
 
 # Comparison lines: the first series in the highlight colour, the others in greys. Each
 # line also has its own dash pattern, so colour is never the only difference (Brand.md §6).
-LINE_COLOURS = (HIGHLIGHT, "#52525b", "#71717a")
-LINE_DASHES: tuple[list[int], ...] = ([], [6, 3], [2, 2])
+LINE_COLOURS = (HIGHLIGHT, "#52525b", "#71717a", "#27272a")
+LINE_DASHES: tuple[list[int], ...] = ([], [6, 3], [2, 2], [8, 3, 2, 3])
 LABEL_FONT_SIZE = 11
 LABEL_GAP_PX = 14  # minimum vertical gap between direct labels
 LABEL_CHAR_PX = 6.5  # approximate width of a label character, for right padding
@@ -231,7 +231,7 @@ def comparison_alt_text(title: str, view: ComparisonView, members: list[MemberOb
 def comparison_chart(
     title: str, view: ComparisonView, members: list[MemberObservations]
 ) -> dict[str, Any]:
-    """Two or three series, each at its own frequency (Spec.md COMP-2).
+    """Two to four series, each at its own frequency (Spec.md COMP-2).
 
     Shared axis: lines are labelled directly at their last value. Two axes (COMP-3): each
     axis title names its series in the series' colour, and the subtitle carries a warning.
@@ -315,11 +315,14 @@ def comparison_chart(
     padding_right = 8
     if not dual and ends:
         offsets = _label_offsets([e["value"] for _, e in ends], min(values), max(values))
+        # Labels start at the latest date of any series, so that a label of a series that
+        # ends earlier (e.g. quarterly beside monthly) does not cover another line.
+        latest = max(e["date"] for _, e in ends)
         for (i, end), offset in zip(ends, offsets, strict=True):
             colour, _ = _style(i)
             layers.append(
                 {
-                    "data": {"values": [end]},
+                    "data": {"values": [{**end, "date": latest}]},
                     "mark": {
                         "type": "text",
                         "text": end["series"],

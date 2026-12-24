@@ -1,4 +1,4 @@
-"""API contract for predefined comparisons (Spec.md COMP-1 to COMP-3)."""
+"""API contract for predefined and chosen comparisons (Spec.md COMP-1 to COMP-3, COMP-5)."""
 
 from datetime import date
 from typing import Any
@@ -49,6 +49,12 @@ class ComparisonDetail(BaseModel):
     id: str
     name: str
     views: list[ComparisonView] = Field(description="The default view first.")
+
+
+class CustomComparison(ComparisonDetail):
+    """A comparison of series the user chose (Spec.md COMP-5)."""
+
+    context_note: str = Field(description="Fixed warning against causal reading.")
 
 
 class MemberObservations(BaseModel):

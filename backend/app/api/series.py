@@ -6,9 +6,9 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.api.deps import SessionDep
-from app.schemas.catalogue import SeriesObservations
+from app.schemas.catalogue import SeriesObservations, SeriesOption
 from app.services import series as series_service
-from app.services.catalogue import NotFoundError
+from app.services.catalogue import NotFoundError, list_series
 from app.services.series import InvalidRangeError
 from app.services.transforms import Transformation, TransformationNotAvailableError
 
@@ -23,6 +23,12 @@ Transform = Annotated[
         "earlier. % changes are only available for series not already in per cent."
     ),
 ]
+
+
+@router.get("", summary="List every series")
+def get_series(session: SessionDep) -> list[SeriesOption]:
+    """Every series with its type, frequency and seasonal adjustment, for filtering."""
+    return list_series(session)
 
 
 @router.get("/{series_id}/observations", summary="Get a series' observations and chart")

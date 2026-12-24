@@ -4,6 +4,67 @@
  */
 
 export interface paths {
+    "/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare chosen series
+         * @description The views available for these series, or 422 with the reason they cannot be compared.
+         */
+        get: operations["get_comparison_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the comparison as an Excel workbook
+         * @description An About sheet with the provenance and one sheet per series. A Combined sheet is added
+         *     only when every series has the same frequency.
+         */
+        get: operations["download_excel_compare_export_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the chosen series' data and chart
+         * @description Each series' values in the range at its own frequency, plus a Vega-Lite chart.
+         */
+        get: operations["get_observations_compare_observations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/comparisons": {
         parameters: {
             query?: never;
@@ -120,6 +181,26 @@ export interface paths {
          * @description An indicator's metadata and every series it has, with provenance and latest value.
          */
         get: operations["get_indicator_indicators__indicator_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every series
+         * @description Every series with its type, frequency and seasonal adjustment, for filtering.
+         */
+        get: operations["get_series_series_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -333,6 +414,26 @@ export interface components {
              * @description Shown with a dual-axis view (Spec.md COMP-3).
              */
             warning: string | null;
+        };
+        /**
+         * CustomComparison
+         * @description A comparison of series the user chose (Spec.md COMP-5).
+         */
+        CustomComparison: {
+            /**
+             * Context Note
+             * @description Fixed warning against causal reading.
+             */
+            context_note: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Views
+             * @description The default view first.
+             */
+            views: components["schemas"]["ComparisonView"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -596,6 +697,51 @@ export interface components {
             unit: string;
         };
         /**
+         * SeriesOption
+         * @description A series in the comparison picker, with the fields used to filter it (COMP-5).
+         */
+        SeriesOption: {
+            /**
+             * Frequency
+             * @description "M" (monthly) or "Q" (quarterly).
+             */
+            frequency: string;
+            /** Id */
+            id: string;
+            /** Indicator Id */
+            indicator_id: string;
+            /** Indicator Name */
+            indicator_name: string;
+            /**
+             * Label
+             * @description Short name, as used for the line's direct label.
+             */
+            label: string;
+            /** Name */
+            name: string;
+            /** Seasonal Adjustment */
+            seasonal_adjustment: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Theme Id */
+            theme_id: string;
+            /** Theme Name */
+            theme_name: string;
+            type: components["schemas"]["SeriesType"];
+            /**
+             * Type Label
+             * @example Annual % change
+             */
+            type_label: string;
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * SeriesType
+         * @enum {string}
+         */
+        SeriesType: "annual_change" | "quarterly_change" | "rate" | "interest_rate" | "index" | "level";
+        /**
          * SourceInfo
          * @description The institution that publishes a series.
          */
@@ -670,6 +816,114 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_comparison_compare_get: {
+        parameters: {
+            query: {
+                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                series: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_excel_compare_export_xlsx_get: {
+        parameters: {
+            query: {
+                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                series: string[];
+                /** @description View ID; the default view if omitted. */
+                view?: string | null;
+                /** @description First period (inclusive). */
+                start?: string | null;
+                /** @description Last period (inclusive). */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_observations_compare_observations_get: {
+        parameters: {
+            query: {
+                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                series: string[];
+                /** @description View ID; the default view if omitted. */
+                view?: string | null;
+                /** @description First period (inclusive). */
+                start?: string | null;
+                /** @description Last period (inclusive). */
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonObservations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_comparisons_comparisons_get: {
         parameters: {
             query?: {
@@ -850,6 +1104,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_series_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOption"][];
                 };
             };
         };

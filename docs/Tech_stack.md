@@ -43,6 +43,7 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | ORM | SQLAlchemy 2.x (typed, `Mapped[...]`) | ✅ | |
 | Migrations | Alembic | ✅ | `backend/alembic/` |
 | HTTP client (ingestion) | httpx | ✅ | Timeouts, plus retries on network errors and 429/5xx |
+| Excel export | openpyxl | ✅ | Comparison workbooks (Spec.md COMP-6). Confirmed 24 December 2026. |
 | Parsing | Python standard library `csv` | ✅ | ABS: SDMX-CSV from the Data API. RBA: CSV statistical tables. pandas and openpyxl were not needed. |
 | Templating (briefs) | Jinja2 | 🟡 | One template set for both Markdown and HTML/PDF |
 | Settings | pydantic-settings, reading `.env` | 🟡 | `.env.example` already exists |

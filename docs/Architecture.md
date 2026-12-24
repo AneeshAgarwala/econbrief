@@ -47,6 +47,8 @@ flowchart LR
 | `observations.py` | Reading series data, choosing the release, filtering by date |
 | `transforms.py` | Level, % change on previous period, % change on a year earlier |
 | `comparisons.py` | Predefined comparisons and compatibility rules |
+| `series_types.py`, `custom_comparisons.py` | Series types, and comparisons of series the user chooses |
+| `workbook.py` | Excel export of a comparison of chosen series |
 | `charts.py` | Builds Vega-Lite specs ✅ shared by the frontend and exports |
 | `briefs.py` | Assembling and editing briefs |
 | `export.py` | Rendering Markdown, PDF, PNG/SVG and CSV |
@@ -126,6 +128,7 @@ sequenceDiagram
 1. The frontend requests `/indicators/{id}` (metadata and guidance) and `/series/{id}/observations`.
 2. The backend applies the requested transformation in `transforms.py` and returns the data plus a Vega-Lite spec ✅ (confirmed 21 December 2026). The frontend only renders the spec with `react-vega`. Today: `GET /series/{id}/observations?start&end&transform` and `GET /series/{id}/observations.csv` with the same parameters. `transform` is `level` (default), `pct_change_previous` or `pct_change_year`; each series lists the ones it offers (Spec.md EXPL-5 rules).
 3. For a comparison, `comparisons.py` checks compatibility, decides how units are handled (convert to % change, or dual axis with a warning) and returns both series at their native frequencies. Today: `GET /comparisons?indicator`, `GET /comparisons/{id}` (views, units, shared period, warnings) and `GET /comparisons/{id}/observations?view&start&end` (each series' rows and the chart). Comparisons are defined in code (`comparisons_data.py`) and are not stored in the database: they are curated and read-only, and nothing queries them by SQL. Each comparison has one or more views, each listing its series, their transformations and whether they share an axis. Context notes (COMP-4) will join these definitions in Phase 3.
+4. For series the user chooses (COMP-5), `GET /series` lists every series with its type, and `GET /compare`, `GET /compare/observations` and `GET /compare/export.xlsx` take `series` two to four times. `custom_comparisons.py` checks the selection, builds the views and reuses the same code as predefined comparisons. An incompatible selection returns 422 with the reason. Nothing is stored: the selection lives in the page URL.
 
 ### 4.3 AI factual drafting
 

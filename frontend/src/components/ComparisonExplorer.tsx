@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { type ComparisonDetail, csvUrl } from "@/lib/api/client";
+import { type ComparisonDetail, comparisonPath, csvUrl } from "@/lib/api/client";
 import { useComparisonObservations } from "@/lib/api/queries";
 import { dateToMonth, monthToDate, presetStart, PRESETS, type Preset } from "@/lib/ranges";
 
@@ -23,8 +23,16 @@ const choiceClass =
   "aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white " +
   "dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900";
 
-/** A predefined comparison: view switch, range, chart and each series' data (COMP-1 to 3). */
-export function ComparisonExplorer({ comparison }: { comparison: ComparisonDetail }) {
+type Props = {
+  comparison: ComparisonDetail;
+  /** API path of the data; the predefined comparison's own path if omitted. */
+  observationsPath?: string;
+  /** Link to an Excel export of the view and range shown, where there is one. */
+  excelHref?: (view: string, start: string | null, end: string | null) => string;
+};
+
+/** A comparison: view switch, range, chart and each series' data (COMP-1 to 3, COMP-5). */
+export function ComparisonExplorer({ comparison, observationsPath, excelHref }: Props) {
   const [viewId, setViewId] = useState(comparison.views[0]?.id ?? "");
   const [range, setRange] = useState<RangeChoice>("shared");
   const [customStart, setCustomStart] = useState("");
@@ -42,7 +50,7 @@ export function ComparisonExplorer({ comparison }: { comparison: ComparisonDetai
   const end = range === "custom" ? monthToDate(customEnd) : null;
 
   const { data, error, isPending, isFetching } = useComparisonObservations(
-    comparison.id,
+    observationsPath ?? comparisonPath(comparison.id),
     view?.id ?? "",
     start,
     end,
@@ -160,6 +168,14 @@ export function ComparisonExplorer({ comparison }: { comparison: ComparisonDetai
       ) : (
         <>
           <SeriesChart spec={data.chart} />
+          {excelHref && (
+            <a
+              href={excelHref(view.id, start, end)}
+              className="self-start rounded border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:border-zinc-500 dark:border-zinc-700"
+            >
+              Download Excel
+            </a>
+          )}
           {data.members.map((rows, i) => {
             const member = data.view.members[i];
             if (!member) return null;

@@ -2,12 +2,15 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import {
   apiGet,
+  comparePath,
   type ComparisonDetail,
   type ComparisonSummary,
+  type CustomComparison,
   getComparisonObservations,
   getObservations,
   type IndicatorDetail,
   type SearchResults,
+  type SeriesOption,
   type ThemeDetail,
   type ThemeSummary,
   type Transformation,
@@ -69,15 +72,30 @@ export function useComparison(comparisonId: string) {
   });
 }
 
+/** Every series, for the comparison picker (Spec.md COMP-5). */
+export function useSeriesList() {
+  return useQuery({ queryKey: ["series"], queryFn: () => apiGet<SeriesOption[]>("/series") });
+}
+
+export function useCustomComparison(seriesIds: string[]) {
+  return useQuery({
+    queryKey: ["compare", seriesIds],
+    queryFn: () => apiGet<CustomComparison>(comparePath(seriesIds)),
+    enabled: seriesIds.length >= 2,
+    // Keep the current chart, and its chosen range, while a changed selection loads.
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useComparisonObservations(
-  comparisonId: string,
+  path: string,
   view: string,
   start: string | null,
   end: string | null,
 ) {
   return useQuery({
-    queryKey: ["comparisons", comparisonId, "observations", view, start, end],
-    queryFn: () => getComparisonObservations(comparisonId, view, start, end),
+    queryKey: ["comparison-observations", path, view, start, end],
+    queryFn: () => getComparisonObservations(path, view, start, end),
     enabled: view !== "",
     placeholderData: keepPreviousData,
   });

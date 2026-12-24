@@ -101,7 +101,7 @@ def list_comparisons() -> list[ComparisonSummary]:
     ]
 
 
-def _view(session: Session, view: ViewDef) -> ComparisonView:
+def build_view(session: Session, view: ViewDef) -> ComparisonView:
     members = []
     firsts: list[date] = []
     lasts: list[date] = []
@@ -151,7 +151,7 @@ def _view(session: Session, view: ViewDef) -> ComparisonView:
 
 def get_comparison(session: Session, comparison_id: str) -> ComparisonDetail:
     c = _find(comparison_id)
-    return ComparisonDetail(id=c.id, name=c.name, views=[_view(session, v) for v in c.views])
+    return ComparisonDetail(id=c.id, name=c.name, views=[build_view(session, v) for v in c.views])
 
 
 def get_observations(
@@ -167,7 +167,18 @@ def get_observations(
     view_def = next((v for v in c.views if v.id == view_id), None) if view_id else c.views[0]
     if view_def is None:
         raise NotFoundError(f"{c.name} has no view {view_id!r}")
-    view = _view(session, view_def)
+    return build_observations(session, c.id, c.name, view_def, start, end)
+
+
+def build_observations(
+    session: Session,
+    comparison_id: str,
+    name: str,
+    view_def: ViewDef,
+    start: date | None,
+    end: date | None,
+) -> ComparisonObservations:
+    view = build_view(session, view_def)
     members = [
         MemberObservations(
             label=m.label,
@@ -179,11 +190,11 @@ def get_observations(
         for m in view_def.members
     ]
     return ComparisonObservations(
-        id=c.id,
-        name=c.name,
+        id=comparison_id,
+        name=name,
         view=view,
         start=start,
         end=end,
         members=members,
-        chart=comparison_chart(c.name, view, members),
+        chart=comparison_chart(name, view, members),
     )

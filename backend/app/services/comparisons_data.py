@@ -41,6 +41,21 @@ class ComparisonDef:
     views: tuple[ViewDef, ...]  # the first view is the default
 
 
+# Shorter names for direct line labels and Excel sheet names, where the series name is long.
+SHORT_LABELS = {
+    "cpi-food-index-q": "CPI, food",
+    "hours-worked-sa": "Hours worked",
+    "hours-worked-trend": "Hours worked",
+    "household-consumption-sa": "Household consumption",
+    "housing-rate-outstanding-m": "Outstanding variable rate",
+    "housing-rate-standard-m": "Standard variable rate",
+}
+
+
+def short_label(series_id: str, name: str) -> str:
+    return SHORT_LABELS.get(series_id, name)
+
+
 YEAR = Transformation.YEAR_EARLIER
 
 COMPARISONS = (

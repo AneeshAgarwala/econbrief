@@ -271,6 +271,40 @@
         "title": "ComparisonView",
         "type": "object"
       },
+      "CustomComparison": {
+        "description": "A comparison of series the user chose (Spec.md COMP-5).",
+        "properties": {
+          "context_note": {
+            "description": "Fixed warning against causal reading.",
+            "title": "Context Note",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "views": {
+            "description": "The default view first.",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonView"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "views",
+          "context_note"
+        ],
+        "title": "CustomComparison",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -809,6 +843,96 @@
         "title": "SeriesObservations",
         "type": "object"
       },
+      "SeriesOption": {
+        "description": "A series in the comparison picker, with the fields used to filter it (COMP-5).",
+        "properties": {
+          "frequency": {
+            "description": "\"M\" (monthly) or \"Q\" (quarterly).",
+            "title": "Frequency",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "indicator_id": {
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "indicator_name": {
+            "title": "Indicator Name",
+            "type": "string"
+          },
+          "label": {
+            "description": "Short name, as used for the line's direct label.",
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seasonal_adjustment": {
+            "title": "Seasonal Adjustment",
+            "type": "string"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "theme_id": {
+            "title": "Theme Id",
+            "type": "string"
+          },
+          "theme_name": {
+            "title": "Theme Name",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SeriesType"
+          },
+          "type_label": {
+            "examples": [
+              "Annual % change"
+            ],
+            "title": "Type Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "indicator_id",
+          "indicator_name",
+          "theme_id",
+          "theme_name",
+          "type",
+          "type_label",
+          "unit",
+          "frequency",
+          "seasonal_adjustment",
+          "subtitle"
+        ],
+        "title": "SeriesOption",
+        "type": "object"
+      },
+      "SeriesType": {
+        "enum": [
+          "annual_change",
+          "quarterly_change",
+          "rate",
+          "interest_rate",
+          "index",
+          "level"
+        ],
+        "title": "SeriesType",
+        "type": "string"
+      },
       "SourceInfo": {
         "description": "The institution that publishes a series.",
         "properties": {
@@ -969,6 +1093,258 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/compare": {
+      "get": {
+        "description": "The views available for these series, or 422 with the reason they cannot be compared.",
+        "operationId": "get_comparison_compare_get",
+        "parameters": [
+          {
+            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "in": "query",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Series",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare chosen series",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
+    "/compare/export.xlsx": {
+      "get": {
+        "description": "An About sheet with the provenance and one sheet per series. A Combined sheet is added\nonly when every series has the same frequency.",
+        "operationId": "download_excel_compare_export_xlsx_get",
+        "parameters": [
+          {
+            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "in": "query",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Series",
+              "type": "array"
+            }
+          },
+          {
+            "description": "View ID; the default view if omitted.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "View ID; the default view if omitted.",
+              "title": "View"
+            }
+          },
+          {
+            "description": "First period (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period (inclusive).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the comparison as an Excel workbook",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
+    "/compare/observations": {
+      "get": {
+        "description": "Each series' values in the range at its own frequency, plus a Vega-Lite chart.",
+        "operationId": "get_observations_compare_observations_get",
+        "parameters": [
+          {
+            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "in": "query",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Series",
+              "type": "array"
+            }
+          },
+          {
+            "description": "View ID; the default view if omitted.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "View ID; the default view if omitted.",
+              "title": "View"
+            }
+          },
+          {
+            "description": "First period (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period (inclusive).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonObservations"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get the chosen series' data and chart",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
     "/comparisons": {
       "get": {
         "description": "All predefined comparisons, or those with a series of the given indicator.",
@@ -1276,6 +1652,32 @@
         "summary": "Get an indicator",
         "tags": [
           "catalogue"
+        ]
+      }
+    },
+    "/series": {
+      "get": {
+        "description": "Every series with its type, frequency and seasonal adjustment, for filtering.",
+        "operationId": "get_series_series_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeriesOption"
+                  },
+                  "title": "Response Get Series Series Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List every series",
+        "tags": [
+          "series"
         ]
       }
     },

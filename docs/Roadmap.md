@@ -61,9 +61,10 @@ Completed 18 December 2026.
 - [x] Seasonal adjustment switch → EXPL-4
 - [x] Transformations: level, % change on previous period, % change on a year earlier → EXPL-5 (`services/transforms.py`; indexes and levels only)
 - [x] Confirm the predefined comparisons (S2) and build them → COMP-1, COMP-2, COMP-3 (four comparisons, Spec.md §5.3.1; `services/comparisons.py`, page `/comparisons/[id]`)
+- [x] Compare chosen series of the same type, with Excel export → COMP-5, COMP-6 (added to the pilot on 24 December 2026; `services/custom_comparisons.py`, `services/workbook.py`, page `/compare`)
 - [x] Apply the chart conventions from Brand.md §6: title, subtitle, source line, unit axis, one highlight colour, alt text, data table, direct labels and dual-axis warnings. Series break annotations come with EXPL-6 (Phase 3).
 
-**Exit:** steps 1–5 of the user journey in PLAN.md §10 work end to end in the deployed app.
+**Exit:** steps 1–5 of the user journey in PLAN.md §10 work end to end in the deployed app. *(Checked in Chrome against the local app, 24 December 2026: all five steps work. The methodology part of step 2 is limited to metadata and source links until GUID-4 in Phase 3.)*
 
 ---
 
@@ -118,7 +119,7 @@ Completed 18 December 2026.
 These depend on the Phase 5 outcome:
 
 - Deferred themes: external sector, housing, population
-- Any compatible comparison → COMP-5
+- Comparing chosen series of different types (extends COMP-5)
 - Topic-based research briefs
 - Validation by outside economists
 - Visual identity (Brand.md §7)

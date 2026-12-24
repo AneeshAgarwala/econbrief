@@ -433,6 +433,8 @@ Outcomes of 17 Dec 2026 are recorded in the table above. Details are in [Spec.md
 
 **Decision:** Start with **predefined combinations**. Move to any compatible combination later if that proves feasible.
 
+**Updated 24 December 2026:** the pilot also lets users choose two to four series of the **same type** and seasonal adjustment, and export them to Excel (Spec.md COMP-5, COMP-6). Pairs of different types, such as CPI inflation vs the cash rate, stay predefined.
+
 **Initial combinations (approved 23 December 2026; series and rules in Spec.md §5.3.1):**
 
 - CPI inflation vs cash rate target
@@ -442,10 +444,11 @@ Outcomes of 17 Dec 2026 are recorded in the table above. Details are in [Spec.md
 
 Headline CPI vs trimmed mean inflation was dropped: it would mix seasonal adjustments, which comparisons do not allow.
 
-**Compatibility rules for the later "any compatible combination" stage:**
+**Compatibility rules for chosen series (details in Spec.md §5.3.2):**
 
 - Different frequencies are allowed. Each series is shown at its native frequency and clearly labelled. There is no silent resampling.
-- Different units: suggest converting both series to % change first, and offer a dual axis only with a visible warning.
+- Same type only: annual % change, quarterly % change, rates and ratios, interest rates, indexes or levels.
+- Different units: shown as annual % change only. Dual axes are kept for predefined comparisons, with a visible warning.
 - Mixed seasonal adjustment (seasonally adjusted, trend, original) is not allowed.
 
 ### D5. Depth of analytical guidance ✅

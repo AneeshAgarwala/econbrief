@@ -16,6 +16,8 @@ export type ComparisonSummary = Schemas["ComparisonSummary"];
 export type ComparisonDetail = Schemas["ComparisonDetail"];
 export type ComparisonView = Schemas["ComparisonView"];
 export type ComparisonObservations = Schemas["ComparisonObservations"];
+export type CustomComparison = Schemas["CustomComparison"];
+export type SeriesOption = Schemas["SeriesOption"];
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -79,16 +81,42 @@ export function getObservations(
   );
 }
 
+/** API path of a predefined comparison's data. */
+export function comparisonPath(comparisonId: string): string {
+  return `/comparisons/${encodeURIComponent(comparisonId)}/observations`;
+}
+
+/** API path for chosen series (Spec.md COMP-5): the views, their data or the Excel export. */
+export function comparePath(
+  seriesIds: string[],
+  resource: "" | "/observations" | "/export.xlsx" = "",
+): string {
+  const query = new URLSearchParams(seriesIds.map((id) => ["series", id]));
+  return `/compare${resource}?${query}`;
+}
+
+/** Link to the Excel export of chosen series, as shown (Spec.md COMP-6). */
+export function excelUrl(
+  seriesIds: string[],
+  view: string,
+  start: string | null,
+  end: string | null,
+): string {
+  const url = new URL(comparePath(seriesIds, "/export.xlsx"), API_URL);
+  for (const [key, value] of Object.entries({ view, ...viewParams(start, end, "level") })) {
+    url.searchParams.set(key, value);
+  }
+  return url.toString();
+}
+
+/** `path` is an observations path from comparisonPath or comparePath. */
 export function getComparisonObservations(
-  comparisonId: string,
+  path: string,
   view: string,
   start: string | null,
   end: string | null,
 ) {
-  return apiGet<ComparisonObservations>(
-    `/comparisons/${encodeURIComponent(comparisonId)}/observations`,
-    { view, ...viewParams(start, end, "level") },
-  );
+  return apiGet<ComparisonObservations>(path, { view, ...viewParams(start, end, "level") });
 }
 
 /** Link to the CSV download of a series over a range (Spec.md EXPL-3, EXPL-5). */

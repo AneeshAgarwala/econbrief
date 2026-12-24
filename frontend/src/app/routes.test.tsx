@@ -4,6 +4,7 @@ import { Providers } from "@/components/Providers";
 import { comparisonDetail, unemployment, unemploymentDetail } from "@/test/data";
 import { mockFetch } from "@/test/render";
 
+import ComparePage from "./compare/page";
 import ComparisonPage from "./comparisons/[id]/page";
 import IndicatorPage from "./indicators/[id]/page";
 import SearchPage from "./search/page";
@@ -11,6 +12,11 @@ import ThemePage from "./themes/[id]/page";
 
 vi.mock("next/form", () => ({
   default: (props: React.ComponentProps<"form">) => <form {...props} />,
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/compare",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -60,6 +66,14 @@ describe("route pages", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Synthetic index vs unemployment rate",
     );
+  });
+
+  it("compare page lists the series to choose from", async () => {
+    mockFetch({ "/series": [] });
+    await renderPage(<ComparePage />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Compare series");
+    expect(await screen.findByText("0 of 0 series")).toBeInTheDocument();
   });
 
   it("search page searches for the q parameter and keeps it in the box", async () => {

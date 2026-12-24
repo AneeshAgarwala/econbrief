@@ -13,15 +13,18 @@ from app.schemas.catalogue import (
     LatestValue,
     SearchResults,
     SeriesInfo,
+    SeriesOption,
     SourceInfo,
     ThemeDetail,
     ThemeSummary,
     TransformationOption,
 )
 from app.services.catalogue_data import ABS, all_series
+from app.services.comparisons_data import short_label
 from app.services.ingest import abs as abs_source
 from app.services.ingest import rba as rba_source
 from app.services.observations import latest_release, latest_with_precision
+from app.services.series_types import TYPE_LABELS, series_type
 from app.services.transforms import available, label
 
 _MONTHS = (
@@ -163,6 +166,32 @@ def get_indicator(session: Session, indicator_id: str) -> IndicatorDetail:
         theme_name=indicator.theme.name,
         series=series_info,
     )
+
+
+def list_series(session: Session) -> list[SeriesOption]:
+    """Every series in catalogue order, with its type (Spec.md COMP-5)."""
+    out = []
+    for indicator in session.scalars(_indicators_query()):
+        for s in _ordered(indicator.series):
+            kind = series_type(s.unit, s.measure)
+            out.append(
+                SeriesOption(
+                    id=s.id,
+                    name=s.name,
+                    label=short_label(s.id, s.name),
+                    indicator_id=indicator.id,
+                    indicator_name=indicator.name,
+                    theme_id=indicator.theme_id,
+                    theme_name=indicator.theme.name,
+                    type=kind,
+                    type_label=TYPE_LABELS[kind],
+                    unit=s.unit,
+                    frequency=s.frequency,
+                    seasonal_adjustment=s.seasonal_adjustment,
+                    subtitle=series_subtitle(s),
+                )
+            )
+    return out
 
 
 def series_subtitle(series: Series) -> str:

@@ -32,6 +32,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="font-semibold tracking-tight">
               EconBrief
             </Link>
+            <nav aria-label="Main" className="ml-auto text-sm">
+              <Link href="/compare" className="hover:underline">
+                Compare
+              </Link>
+            </nav>
           </div>
         </header>
         <Providers>{children}</Providers>
