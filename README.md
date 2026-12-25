@@ -67,7 +67,7 @@ uv run python -m app.backup --to D:/backups # or any folder
 uv run ruff format --check . && uv run ruff check . && uv run mypy app tests && uv run pytest
 
 # Frontend (from frontend/)
-pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build
+pnpm exec next typegen && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build
 ```
 
 Both test suites fail below 80% coverage. CI runs the same checks on every pull request.

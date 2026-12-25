@@ -44,6 +44,7 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: pnpm exec next typegen  # route types (PageProps), needed by lint and typecheck
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage  # enforces 80% coverage via vitest.config.mts
