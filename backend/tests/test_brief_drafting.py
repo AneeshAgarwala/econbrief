@@ -22,12 +22,15 @@ from tests.test_briefs import client, create, texts
 
 __all__ = ["client"]  # the fixture
 
+Series = dict[str, SeriesObservations]
+
 RIGHT = "The rate was 5.3% in February 2026."
 WRONG = "The rate was 9.9% in February 2026."
 
 
 def drafter(*sentences: str) -> Drafter:
-    def draft(data: SeriesObservations) -> CheckedDraft:
+    def draft(series: Series) -> CheckedDraft:
+        [data] = series.values()
         claims = []
         for text in sentences:
             shown = text.split()[3]
@@ -66,7 +69,7 @@ def test_only_checked_sentences_are_shown_and_the_draft_is_recorded(
     info = section["ai_draft"]
     assert isinstance(info, dict)
     assert (info["model"], info["claims_left_out"]) == ("maker/model-1", 1)
-    markdown = to_markdown(BriefDetail.model_validate(response.json()), "c.png", "d.csv")
+    markdown = to_markdown(BriefDetail.model_validate(response.json()), ["c.png"], ["d.csv"])
     assert "Drafted automatically from the data, and not yet reviewed" in markdown
     assert "9.9%" not in response.text
     with seeded_factory() as s:
@@ -97,7 +100,7 @@ def test_accepting_or_editing_removes_the_label_and_protects_the_text(
 def test_text_written_while_the_model_works_is_kept(client: TestClient) -> None:
     url = f"/briefs/{create(client)['id']}"
 
-    def slow(data: SeriesObservations) -> CheckedDraft:
+    def slow(data: Series) -> CheckedDraft:
         client.patch(url, json={"sections": {"shows": "Mine."}})
         return drafter(RIGHT)(data)
 
@@ -117,7 +120,7 @@ def test_drafts_that_cannot_be_used(
     with seeded_factory() as s:
         assert [d.text for d in s.scalars(select(LlmDraft))] == [""]  # still recorded
 
-    def fails(data: SeriesObservations) -> CheckedDraft:
+    def fails(data: Series) -> CheckedDraft:
         raise DraftingError("The request to maker/model failed")
 
     set_drafter(client, fails)

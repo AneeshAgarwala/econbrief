@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 
 import { type BriefDetail, type BriefSection, briefExportUrl } from "@/lib/api/client";
 import { useBrief, useDraftFacts, useUpdateBrief } from "@/lib/api/queries";
-import { formatDate, formatValue } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { usePageTitle } from "@/lib/use-page-title";
 
+import { BriefSeriesList } from "./BriefSeriesList";
+import { CombinedTable } from "./CombinedTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
 import { SeriesChart } from "./SeriesChart";
 
@@ -40,6 +42,23 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   );
   const dirty = title.trim() !== brief.title || Object.keys(changed).length > 0;
 
+  const hasEdits = brief.sections.some(
+    (s) => s.generated_text !== null && (texts[s.id] ?? s.text) !== s.generated_text,
+  );
+
+  /** The filled-in text is new, so keep only what the user has written. */
+  function seriesChanged(next: BriefDetail) {
+    if (title === brief.title) setTitle(next.title);
+    setTexts((now) =>
+      Object.fromEntries(
+        Object.entries(now).filter(([id, text]) => {
+          const before = brief.sections.find((s) => s.id === id);
+          return text !== before?.text && text !== before?.generated_text;
+        }),
+      ),
+    );
+  }
+
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -71,7 +90,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
         </label>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Created with EconBrief on {formatDate(brief.created_at)}. Figures are as retrieved then,
-          and may since have been revised.
+          or when a series was added, and may since have been revised.
         </p>
         {brief.guidance_awaiting_review && (
           <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -84,12 +103,18 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
             role="note"
             className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 print:hidden"
           >
-            Newer or revised figures are available. This brief keeps the ones it was created with.
-            To use the new ones,{" "}
-            <Link href={`/indicators/${brief.indicator_id}`} className="underline">
-              open the indicator
-            </Link>{" "}
-            and create another brief.
+            Newer or revised figures are available. This brief keeps the ones it was saved with.{" "}
+            {brief.series.length > 1 ? (
+              "To use the new ones, remove a series and add it again."
+            ) : (
+              <>
+                To use the new ones,{" "}
+                <Link href={`/indicators/${brief.indicator_id}`} className="underline">
+                  open the indicator
+                </Link>{" "}
+                and create another brief.
+              </>
+            )}
           </p>
         )}
       </header>
@@ -119,6 +144,8 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
       </div>
       {update.error && <ErrorMessage error={update.error} />}
 
+      <BriefSeriesList brief={brief} hasEdits={hasEdits} onChanged={seriesChanged} />
+
       {brief.sections.map((section, i) => (
         <Section
           key={section.id}
@@ -131,6 +158,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
           {section.id === "shows" && (
             <DraftFacts
               briefId={brief.id}
+              seriesCount={brief.series.length}
               section={section}
               text={texts.shows ?? section.text}
               onDrafted={() =>
@@ -146,17 +174,22 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   );
 }
 
+/** Above this many series, drafting comes with a note about its cost. It is not a limit. */
+const MANY_SERIES = 6;
+
 /**
  * Drafts "What the data shows" with a model (Spec.md AI-1, AI-4). Offered only while the
  * section is empty or holds an untouched draft, so it never replaces the user's words.
  */
 function DraftFacts({
   briefId,
+  seriesCount,
   section,
   text,
   onDrafted,
 }: {
   briefId: string;
+  seriesCount: number;
   section: BriefSection;
   text: string;
   onDrafted: () => void;
@@ -205,6 +238,12 @@ function DraftFacts({
               : "Sends this brief's figures to an AI model, never your own text."}
           </span>
         </div>
+      )}
+      {free && seriesCount > MANY_SERIES && (
+        <p className="print:hidden">
+          This brief has {seriesCount} series. Each one adds to the cost, time and length of a
+          draft.
+        </p>
       )}
       {(draft.error ?? accept.error) && <ErrorMessage error={(draft.error ?? accept.error)!} />}
     </div>
@@ -304,40 +343,16 @@ function Section({
 }
 
 function Trend({ brief }: { brief: BriefDetail }) {
-  const { data, table } = brief;
   return (
     <>
-      <div className="break-inside-avoid">
-        <SeriesChart spec={data.chart} />
-      </div>
-      <table className="w-full border-collapse break-inside-avoid text-left text-sm">
-        <caption className="mb-2 text-left text-zinc-600 dark:text-zinc-400">
-          {data.series.name}, {data.subtitle}:{" "}
-          {table.length < data.observations.length
-            ? `latest ${table.length} of ${data.observations.length} periods`
-            : "all periods shown"}
-        </caption>
-        <thead>
-          <tr className="border-b border-zinc-300 dark:border-zinc-700">
-            <th scope="col" className="py-1.5 pr-4 font-medium">
-              Period
-            </th>
-            <th scope="col" className="py-1.5 text-right font-medium">
-              Value
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {table.map((r) => (
-            <tr key={r.period_start} className="border-b border-zinc-200 dark:border-zinc-800">
-              <td className="py-1.5 pr-4">{r.period_label}</td>
-              <td className="py-1.5 text-right tabular-nums">
-                {r.value === null ? "No value" : formatValue(r.display_value, data.unit)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {brief.charts.map((chart, i) => (
+        <div key={i} className="break-inside-avoid">
+          <SeriesChart spec={chart} />
+        </div>
+      ))}
+      {brief.tables.map((table) => (
+        <CombinedTable key={table.frequency} table={table} scroll={false} />
+      ))}
     </>
   );
 }

@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.services.briefs import Drafter
 from app.services.llm.client import make_client
-from app.services.llm.drafting import draft_section
+from app.services.llm.drafting import draft_series
 
 
 @lru_cache
@@ -39,7 +39,7 @@ def get_drafter() -> Drafter:
             detail="Drafting is not set up. Add OPENROUTER_API_KEY to .env, then restart the API.",
         )
     client = make_client(key)
-    return lambda data: draft_section(client, settings.llm_model, data)
+    return lambda data: draft_series(client, settings.llm_model, data)
 
 
 DrafterDep = Annotated[Drafter, Depends(get_drafter)]

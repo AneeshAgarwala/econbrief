@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 
-import type { BriefCreate } from "@/lib/api/client";
+import type { BriefCreate, BriefFromComparison } from "@/lib/api/client";
 import { useCreateBrief } from "@/lib/api/queries";
 
 import { ErrorMessage } from "./QueryStatus";
 
 /** Make a brief from the view shown and open it (Spec.md BRIEF-1). */
-export function CreateBrief({ view }: { view: BriefCreate }) {
+export function CreateBrief({ view }: { view: BriefCreate | BriefFromComparison }) {
   const router = useRouter();
   const { mutate, isPending, error } = useCreateBrief();
   return (

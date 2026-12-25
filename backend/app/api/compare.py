@@ -8,10 +8,11 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.api.deps import SessionDep
+from app.api.images import chart_response
 from app.schemas.comparisons import ComparisonDetail, ComparisonObservations
 from app.services import custom_comparisons
 from app.services.catalogue import NotFoundError
-from app.services.chart_export import MEDIA_TYPES, ChartFormat, render_chart
+from app.services.chart_export import ChartFormat
 from app.services.custom_comparisons import IncompatibleSelectionError
 from app.services.series import InvalidRangeError
 from app.services.workbook import comparison_workbook
@@ -22,10 +23,11 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 SeriesIds = Annotated[
     list[str],
-    Query(description="Two to four series IDs of the same type and seasonal adjustment."),
+    Query(description="Two or more series IDs of the same type and seasonal adjustment."),
 ]
 View = Annotated[str | None, Query(description="View ID; the default view if omitted.")]
 Start = Annotated[date | None, Query(description="First period (inclusive).")]
+Part = Annotated[int, Query(ge=1, description="Which chart, when there are several.")]
 End = Annotated[date | None, Query(description="Last period (inclusive).")]
 
 
@@ -90,11 +92,8 @@ def download_chart(
     view: View = None,
     start: Start = None,
     end: End = None,
+    part: Part = 1,
 ) -> Response:
     """The chart with its title, subtitle and source lines (Spec.md BRIEF-5)."""
     data = get_observations(session, series, view, start, end)
-    return Response(
-        content=render_chart(data.chart, fmt),
-        media_type=MEDIA_TYPES[fmt],
-        headers={"Content-Disposition": f'attachment; filename="econbrief_comparison.{fmt}"'},
-    )
+    return chart_response(data.charts, part, fmt, "comparison")

@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 
 import type { SeriesOption } from "@/lib/api/client";
-import { MAX_SERIES } from "@/lib/selection";
 
 import { SERIES_MIME } from "./SeriesPicker";
 
@@ -45,7 +44,7 @@ export function SelectedSeries({ ids, options, onDropSeries, onRemove, onClear }
     >
       <div className="flex items-center justify-between gap-4">
         <h2 ref={heading} id="selected-heading" tabIndex={-1} className="text-lg font-semibold">
-          Selected ({ids.length} of {MAX_SERIES})
+          Selected ({ids.length})
         </h2>
         {ids.length > 0 && (
           <button

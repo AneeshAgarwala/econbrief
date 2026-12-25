@@ -3,13 +3,26 @@
 from fastapi import APIRouter, HTTPException, Response
 
 from app.api.deps import DrafterDep, SessionDep
-from app.schemas.briefs import BriefCreate, BriefDetail, BriefSummary, BriefUpdate
+from app.schemas.briefs import (
+    BriefCreate,
+    BriefDetail,
+    BriefFromComparison,
+    BriefSummary,
+    BriefUpdate,
+    SeriesChoice,
+)
 from app.services import briefs
-from app.services.briefs import EmptyBriefError, NothingPassedError, SectionInUseError
+from app.services.briefs import (
+    BriefSeriesError,
+    EmptyBriefError,
+    NothingPassedError,
+    SectionInUseError,
+)
 from app.services.catalogue import NotFoundError
+from app.services.custom_comparisons import IncompatibleSelectionError
 from app.services.llm.client import DraftingError
 from app.services.series import InvalidRangeError
-from app.services.transforms import TransformationNotAvailableError
+from app.services.transforms import Transformation, TransformationNotAvailableError
 
 router = APIRouter(prefix="/briefs", tags=["briefs"])
 
@@ -31,6 +44,48 @@ def create_brief(request: BriefCreate, session: SessionDep) -> BriefDetail:
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except (EmptyBriefError, InvalidRangeError, TransformationNotAvailableError) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.post("/from-comparison", summary="Create a brief from a comparison", status_code=201)
+def create_from_comparison(request: BriefFromComparison, session: SessionDep) -> BriefDetail:
+    """A brief of every series in the comparison, with the same chart and range."""
+    try:
+        return briefs.create_from_comparison(session, request)
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (EmptyBriefError, InvalidRangeError, IncompatibleSelectionError) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.post("/{brief_id}/series", summary="Add a series to a brief")
+def add_series(brief_id: str, choice: SeriesChoice, session: SessionDep) -> BriefDetail:
+    """The series joins the chart of the same kind of values, or gets its own.
+
+    Its figures are saved as they are now. Text the user has edited is kept.
+    """
+    try:
+        return briefs.add_series(session, brief_id, choice)
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (BriefSeriesError, EmptyBriefError, TransformationNotAvailableError) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.delete("/{brief_id}/series/{series_id}", summary="Remove a series from a brief")
+def remove_series(
+    brief_id: str,
+    series_id: str,
+    session: SessionDep,
+    transform: Transformation = Transformation.LEVEL,
+) -> BriefDetail:
+    """An AI draft that has not been edited or accepted is cleared, as it may describe it."""
+    try:
+        choice = SeriesChoice(series_id=series_id, transform=transform)
+        return briefs.remove_series(session, brief_id, choice)
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except BriefSeriesError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
 

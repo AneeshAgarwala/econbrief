@@ -17,6 +17,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from app.schemas.catalogue import ObservationRow
 from app.schemas.comparisons import ComparisonMember, ComparisonObservations
 from app.services.catalogue import FREQUENCY_NAMES
+from app.services.tables import period_labels
 from app.services.transforms import Transformation
 
 BOLD = Font(bold=True)
@@ -137,8 +138,9 @@ def _combined_sheet(sheet: Worksheet, data: ComparisonObservations) -> None:
     ]
     titles = [f"{m.label} ({text})" for m, text in zip(members, shown, strict=True)]
     _header(sheet, 1, ["Period", "Period start", *titles])
-    labels = {r.period_start: r.period_label for m in data.members for r in m.observations}
-    row_of = {start: i for i, start in enumerate(sorted(labels), start=2)}
+    labels = period_labels([m.observations for m in data.members])
+    starts = sorted({r.period_start for m in data.members for r in m.observations})
+    row_of = {start: i for i, start in enumerate(starts, start=2)}
     for start, row in row_of.items():
         _put_period(sheet, row, labels[start], start)
     for column, m in enumerate(data.members, start=3):

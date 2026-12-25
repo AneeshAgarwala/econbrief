@@ -21,7 +21,7 @@ const [shared, dual] = comparisonDetail.views as [
 ];
 
 describe("ComparisonExplorer", () => {
-  it("opens on the shared period with the chart and each series' table", async () => {
+  it("opens on the shared period with the chart and one table", async () => {
     const fetchMock = mockFetch({
       [`${BASE}?view=published&start=2021-01-01`]: comparisonData(shared, twoRows),
     });
@@ -36,7 +36,10 @@ describe("ComparisonExplorer", () => {
     );
     expect(screen.getByText(/shown at its own frequency/)).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("table")).toHaveLength(2);
+    const table = screen.getByRole("table", {
+      name: /Synthetic index, Unemployment rate, monthly/,
+    });
+    expect(within(table).getAllByRole("row")[1]).toHaveTextContent("February 20264.3No value");
     expect(screen.getByRole("link", { name: "Download CSV: Synthetic index" })).toHaveAttribute(
       "href",
       "http://127.0.0.1:8000/series/synthetic-index-q/observations.csv?start=2021-01-01",
@@ -81,16 +84,16 @@ describe("ComparisonExplorer", () => {
     await screen.findAllByRole("table");
 
     fireEvent.click(screen.getByRole("button", { name: "5 years" }));
-    expect(await screen.findAllByText(/1 period\)/)).toHaveLength(2);
+    expect(await screen.findByText(/: 1 period$/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "All" }));
-    await screen.findAllByText(/2 periods\)/);
+    await screen.findByText(/: 2 periods$/);
     fireEvent.click(screen.getByRole("button", { name: "Custom" }));
     expect(screen.getByLabelText("To")).toHaveValue("2026-02");
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-01" } });
 
-    expect(await screen.findAllByText(/1 period\)/)).toHaveLength(2);
+    expect(await screen.findByText(/: 1 period$/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       new URL(`http://127.0.0.1:8000${BASE}?view=published&start=2026-01-01&end=2026-01-01`),
     );
@@ -110,6 +113,36 @@ describe("ComparisonExplorer", () => {
     });
     renderWithClient(<ComparisonExplorer comparison={comparisonDetail} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("The start date must be");
+  });
+
+  it("creates a brief of a predefined comparison", async () => {
+    const fetchMock = mockFetch({
+      [`${BASE}?view=published&start=2021-01-01`]: comparisonData(shared, twoRows),
+    });
+    renderWithClient(<ComparisonExplorer comparison={comparisonDetail} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Create brief" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    const [url, init] = fetchMock.mock.lastCall!;
+    expect((url as URL).pathname).toBe("/briefs/from-comparison");
+    expect(JSON.parse(init!.body as string)).toMatchObject({
+      comparison_id: "synthetic-comparison",
+      series: [],
+    });
+  });
+
+  it("shows several charts, each with its own downloads", async () => {
+    const data = comparisonData(shared, twoRows);
+    mockFetch({
+      [`${BASE}?view=published&start=2021-01-01`]: {
+        ...data,
+        charts: [{ description: "One" }, { description: "Two" }],
+      },
+    });
+    renderWithClient(<ComparisonExplorer comparison={comparisonDetail} />);
+    expect(await screen.findByRole("img", { name: "Two" })).toBeInTheDocument();
+    const link = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(link("Download chart 1 as PNG")).not.toContain("part=");
+    expect(link("Download chart 2 as PNG")).toContain("part=2");
   });
 
   it("renders nothing without views", () => {

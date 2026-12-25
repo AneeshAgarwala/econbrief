@@ -355,14 +355,42 @@ def comparison_alt_text(title: str, view: ComparisonView, members: list[MemberOb
     if not latest:
         return f"Chart of {title}. There are no observations to show."
     axes = " on two separate axes" if view.axes is Axes.DUAL else ""
-    listed = f"{', '.join(parts[:-1])} and {parts[-1]}"
+    listed = f"{', '.join(parts[:-1])} and {parts[-1]}" if len(parts) > 1 else parts[0]
     return f"Line chart comparing {listed}{axes}. Latest values: {'; '.join(latest)}."
 
 
-def comparison_chart(
+def comparison_charts(
     title: str, view: ComparisonView, members: list[MemberObservations]
+) -> list[dict[str, Any]]:
+    """The comparison as one chart, or several when there are more series than line styles.
+
+    Split charts have the same axes, so that their lines can still be compared.
+    """
+    size = len(LINE_DASHES)
+    if len(members) <= size:
+        return [comparison_chart(title, view, members)]
+    values = [float(r.value) for m in members for r in m.observations if r.value is not None]
+    dates = [r.period_start.isoformat() for m in members for r in m.observations]
+    domains = ([min(dates), max(dates)], [min(values), max(values)]) if values else None
+    parts = [slice(i, i + size) for i in range(0, len(members), size)]
+    return [
+        comparison_chart(
+            f"{title} (chart {n} of {len(parts)})",
+            view.model_copy(update={"members": view.members[part]}),
+            members[part],
+            domains,
+        )
+        for n, part in enumerate(parts, start=1)
+    ]
+
+
+def comparison_chart(
+    title: str,
+    view: ComparisonView,
+    members: list[MemberObservations],
+    domains: tuple[list[str], list[float]] | None = None,
 ) -> dict[str, Any]:
-    """Two to four series, each at its own frequency (Spec.md COMP-2).
+    """Up to four series, each at its own frequency (Spec.md COMP-2).
 
     Shared axis: lines are labelled directly at their last value. Two axes (COMP-3): each
     axis title names its series in the series' colour, and the subtitle carries a warning.
@@ -396,6 +424,15 @@ def comparison_chart(
     layers: list[dict[str, Any]] = []
     if not dual and values and min(values) < 0 < max(values):
         layers.append(ZERO_RULE)
+    if domains:
+        # An invisible mark at the first and last dates of the whole comparison.
+        layers.append(
+            {
+                "data": {"values": [{"date": day} for day in domains[0]]},
+                "mark": {"type": "rule", "opacity": 0},
+                "encoding": {"x": X_ENCODING},
+            }
+        )
     tooltip = [
         {"field": "series", "title": "Series"},
         {"field": "period", "title": "Period"},
@@ -410,7 +447,7 @@ def comparison_chart(
         y: dict[str, Any] = {
             "field": "value",
             "type": "quantitative",
-            "scale": {"zero": False},
+            "scale": {"zero": False} | ({"domain": domains[1], "nice": True} if domains else {}),
             # Identical titles on a shared axis merge into one.
             "title": f"{m.label} ({m.unit})" if dual else shared_title,
         }

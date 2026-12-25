@@ -6,10 +6,11 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.api.deps import SessionDep
+from app.api.images import chart_response
 from app.schemas.comparisons import ComparisonDetail, ComparisonObservations, ComparisonSummary
 from app.services import comparisons
 from app.services.catalogue import NotFoundError
-from app.services.chart_export import MEDIA_TYPES, ChartFormat, render_chart
+from app.services.chart_export import ChartFormat
 from app.services.series import InvalidRangeError
 
 router = APIRouter(prefix="/comparisons", tags=["comparisons"])
@@ -70,11 +71,8 @@ def download_chart(
     view: Annotated[str | None, Query(description="View ID; the default view if omitted.")] = None,
     start: Annotated[date | None, Query(description="First period (inclusive).")] = None,
     end: Annotated[date | None, Query(description="Last period (inclusive).")] = None,
+    part: Annotated[int, Query(ge=1, description="Which chart, when there are several.")] = 1,
 ) -> Response:
     """The chart with its title, subtitle and source lines (Spec.md BRIEF-5)."""
     data = get_observations(comparison_id, session, view, start, end)
-    return Response(
-        content=render_chart(data.chart, fmt),
-        media_type=MEDIA_TYPES[fmt],
-        headers={"Content-Disposition": f'attachment; filename="econbrief_{comparison_id}.{fmt}"'},
-    )
+    return chart_response(data.charts, part, fmt, comparison_id)

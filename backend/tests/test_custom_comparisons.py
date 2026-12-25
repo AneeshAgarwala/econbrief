@@ -19,7 +19,6 @@ from app.main import create_app
 from app.services.catalogue_data import all_series
 from app.services.charts import LINE_COLOURS, LINE_DASHES
 from app.services.comparisons_data import short_label
-from app.services.custom_comparisons import MAX_SERIES
 from app.services.series_types import SeriesType, series_type
 from tests.conftest import store_values
 
@@ -97,7 +96,7 @@ def test_labels_tell_comparable_series_apart_and_fit_a_sheet_name() -> None:
 
 
 def test_every_line_has_its_own_style() -> None:
-    assert len(set(LINE_COLOURS)) == len({tuple(d) for d in LINE_DASHES}) == MAX_SERIES
+    assert len(set(LINE_COLOURS)) == len({tuple(d) for d in LINE_DASHES}) == 4
 
 
 # API
@@ -115,8 +114,7 @@ def test_series_list(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("series", "status", "message"),
     [
-        ([GDP], 422, "Choose 2 to 4 series"),
-        ([GDP, NOMINAL, EMPLOYMENT, "job-vacancies-sa", "gdp-per-capita-sa"], 422, "2 to 4"),
+        ([GDP], 422, "Choose at least 2 series"),
         ([GDP, GDP], 422, "only once"),
         ([GDP, "nope"], 404, "No series with ID 'nope'"),
         (["cpi-trimmed-mean-yy-q", "cpi-trimmed-mean-qq-q"], 422, "different types"),
@@ -172,7 +170,7 @@ def test_name_and_note(client: TestClient) -> None:
 
 def test_labels_start_at_the_latest_date_of_any_series(client: TestClient) -> None:
     body = client.get("/compare/observations", params={"series": [TRIMMED_Q, MEDIAN_M]}).json()
-    labels = [la for la in body["chart"]["layer"] if "dx" in la["mark"]]
+    labels = [la for la in body["charts"][0]["layer"] if "dx" in la["mark"]]
     # The quarterly series ends in October, the monthly one in December.
     assert [la["data"]["values"][0]["date"] for la in labels] == ["2025-12-01"] * 2
 
@@ -191,6 +189,59 @@ def test_unknown_view_and_bad_range(client: TestClient) -> None:
     assert unknown.status_code == 404
     bad = {**params, "start": "2026-01-01", "end": "2025-01-01"}
     assert client.get("/compare/observations", params=bad).status_code == 422
+
+
+def test_one_table_for_each_frequency(client: TestClient) -> None:
+    def tables(*series: str) -> Any:
+        params = {"series": series, "start": "2024-01-01"}
+        return client.get("/compare/observations", params=params).json()["tables"]
+
+    [table] = tables(GDP, CONSUMPTION)
+    assert [c["label"] for c in table["columns"]] == ["Real GDP", "Household consumption"]
+    assert table["total_periods"] == len(table["rows"]) == 8
+    assert table["rows"][0]["period_label"] == "December quarter 2025"  # newest first
+    assert table["rows"][0]["values"] == ["1,007", "2,007"]
+    assert table["rows"][-1]["values"] == ["1,000", None]  # not published for that quarter
+
+    quarterly, monthly = tables(TRIMMED_Q, MEDIAN_M)
+    assert (quarterly["frequency"], monthly["frequency"]) == ("Q", "M")
+    assert len(quarterly["rows"]) == 8 and len(monthly["rows"]) == 12
+
+
+def test_a_survey_month_shares_the_row_of_its_quarter(
+    client: TestClient, seeded_factory: sessionmaker[Session]
+) -> None:
+    with seeded_factory.begin() as s:
+        quarters = [date(2024, 7, 1), date(2025, 7, 1)]
+        store_values(s, "job-vacancies-sa", [(q, "300") for q in quarters], AT)
+    params = {"series": ["job-vacancies-sa", GDP], "start": "2025-07-01"}
+    [table] = client.get("/compare/observations", params=params).json()["tables"]
+    assert [r["period_label"] for r in table["rows"]][-1] == "September quarter 2025"
+    assert table["columns"][0]["subtitle"].endswith("middle month of each quarter")
+    combined = list(_book(client, **params)["Combined"].values)
+    assert combined[1][0] == "September quarter 2025"
+
+
+def test_more_than_four_series_are_split_into_charts_with_the_same_axes(
+    client: TestClient,
+) -> None:
+    levels = [GDP, NOMINAL, CONSUMPTION, EMPLOYMENT, "business-investment-sa"]
+    params = {"series": levels, "view": "annual-change"}
+    body = client.get("/compare/observations", params=params).json()
+    first, second = body["charts"]
+    assert first["title"]["text"].endswith("(chart 1 of 2)")
+    assert len(first["title"]["subtitle"]) == 4 and len(second["title"]["subtitle"]) == 1
+    domains = [
+        la["encoding"]["y"]["scale"]["domain"]
+        for chart in (first, second)
+        for la in chart["layer"]
+        if "scale" in la.get("encoding", {}).get("y", {})
+    ]
+    assert len(domains) == 10 and all(d == domains[0] for d in domains)
+    png = client.get("/compare/chart.png", params={**params, "part": 2})
+    assert png.content.startswith(b"\x89PNG")
+    assert "comparison_2.png" in png.headers["content-disposition"]
+    assert client.get("/compare/chart.png", params={**params, "part": 3}).status_code == 404
 
 
 # Excel

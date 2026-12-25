@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { comparePath, excelUrl } from "@/lib/api/client";
+import { excelUrl } from "@/lib/api/client";
 import { useCustomComparison, useSeriesList } from "@/lib/api/queries";
 import { blockedReason, MIN_SERIES } from "@/lib/selection";
 
@@ -68,7 +68,7 @@ function CustomComparison({ ids }: { ids: string[] }) {
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{data.context_note}</p>
       <ComparisonExplorer
         comparison={data}
-        observationsPath={comparePath(shown, "/observations")}
+        seriesIds={shown}
         excelHref={(view, start, end) => excelUrl(shown, view, start, end)}
       />
     </>

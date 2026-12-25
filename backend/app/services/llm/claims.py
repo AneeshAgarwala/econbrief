@@ -34,3 +34,32 @@ class Claim(_Strict):
 
 class Draft(_Strict):
     claims: list[Claim]
+
+
+# For a brief with several series, each figure also names its series.
+
+
+class SeriesFigure(_Strict):
+    series: str = Field(description="The series' name, exactly as given.")
+    kind: Literal["value", "change", "highest", "lowest", "difference"] = Field(
+        description="As for one series. difference: this series compared with another one for "
+        "the same period."
+    )
+    shown: str = Field(
+        description="The figure exactly as written in the text, with its unit. Empty only for a "
+        "change or difference whose size is not stated."
+    )
+    period: str = Field(description="The period's label. For a change, the later period.")
+    compared_with: str = Field(
+        description="For a change, the earlier period's label. For a difference, the other "
+        "series' name. Else empty."
+    )
+
+
+class SeriesClaim(_Strict):
+    text: str = Field(description="One sentence.")
+    figures: list[SeriesFigure]
+
+
+class SeriesDraft(_Strict):
+    claims: list[SeriesClaim]

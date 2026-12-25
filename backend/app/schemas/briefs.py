@@ -2,11 +2,12 @@
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.schemas.catalogue import ObservationRow, SeriesObservations
+from app.schemas.catalogue import SeriesObservations
+from app.schemas.comparisons import CombinedTable
 from app.services.transforms import Transformation
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -26,16 +27,27 @@ class SectionId(StrEnum):
     SOURCES = "sources"
 
 
-class BriefSnapshot(BaseModel):
-    """What a brief was built from. Stored as JSON and never changed.
+class BriefPart(BaseModel):
+    """One series of a brief, with its figures and the text generated from them."""
+
+    data: SeriesObservations
+    generated: dict[SectionId, str]
+    guidance_awaiting_review: bool
+    label: str | None = None  # a short name given by a comparison
+    chart: int = 0  # parts with the same number share a chart
+
+
+class BriefSnapshot(BriefPart):
+    """What a brief was built from: this series, and any others added. Stored as JSON.
+
+    Series can be added and removed, but the figures of a series never change.
 
     Saved briefs are read back with this model, so a field added to it, or to
     SeriesObservations, needs a default.
     """
 
-    data: SeriesObservations
-    generated: dict[SectionId, str]
-    guidance_awaiting_review: bool
+    added: list[BriefPart] = []
+    two_axes: bool = False  # chart 0 has two axes, as in the comparison it came from
 
 
 class BriefCreate(BaseModel):
@@ -44,6 +56,21 @@ class BriefCreate(BaseModel):
     series_id: str
     start: date | None = None
     end: date | None = None
+    transform: Transformation = Transformation.LEVEL
+
+
+class BriefFromComparison(BaseModel):
+    """A comparison to make a brief from, as shown: predefined, or of chosen series."""
+
+    comparison_id: str | None = None
+    series: list[str] = Field(default=[], description="Used when there is no comparison_id.")
+    view: str | None = None
+    start: date | None = None
+    end: date | None = None
+
+
+class SeriesChoice(BaseModel):
+    series_id: str
     transform: Transformation = Transformation.LEVEL
 
 
@@ -83,6 +110,17 @@ class BriefSection(BaseModel):
     )
 
 
+class BriefSeries(BaseModel):
+    """A series in a brief, as listed above its text."""
+
+    series_id: str
+    transform: Transformation
+    label: str
+    subtitle: str
+    indicator_id: str
+    retrieved_at: datetime | None
+
+
 class BriefSummary(BaseModel):
     id: str
     title: str
@@ -94,9 +132,10 @@ class BriefSummary(BaseModel):
 
 class BriefDetail(BriefSummary):
     sections: list[BriefSection]
-    data: SeriesObservations = Field(description="The figures and chart when it was created.")
-    table: list[ObservationRow] = Field(
-        description="The latest periods, newest first, for the table in the trend section."
+    series: list[BriefSeries]
+    charts: list[dict[str, Any]] = Field(description="Vega-Lite specs, for the trend section.")
+    tables: list[CombinedTable] = Field(
+        description="The latest periods, in one table for each frequency."
     )
     guidance_awaiting_review: bool
     data_changed: bool = Field(

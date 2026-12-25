@@ -261,6 +261,22 @@ export function comparisonData(
       series_id: m.series.id,
       observations: rows,
     })),
-    chart: { description: `Synthetic comparison chart (${view.id})` },
+    charts: [{ description: `Synthetic comparison chart (${view.id})` }],
+    tables: [
+      {
+        frequency: "M",
+        columns: view.members.map((m) => ({
+          label: m.label,
+          unit: m.unit,
+          subtitle: m.subtitle,
+        })),
+        rows: [...rows].reverse().map((r) => ({
+          period_start: r.period_start,
+          period_label: r.period_label,
+          values: view.members.map((_, i) => (i === 0 ? r.display_value : null)),
+        })),
+        total_periods: rows.length,
+      },
+    ],
   };
 }

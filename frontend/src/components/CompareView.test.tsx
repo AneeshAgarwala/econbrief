@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, screen, within } from "@testing-library/react";
+import { createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import type { SeriesOption } from "@/lib/api/client";
 import { comparisonData, comparisonDetail, twoRows } from "@/test/data";
@@ -106,6 +106,22 @@ describe("CompareView", () => {
     );
   });
 
+  it("creates a brief of the series, view and range shown", async () => {
+    const fetchMock = open("?series=synthetic-index-q&series=unemployment-rate-sa", {
+      "POST /briefs/from-comparison": { status: 201, body: { id: "b1" } },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Create brief" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/briefs/b1"));
+    const init = fetchMock.mock.calls.find((c) => c[1]?.method === "POST")![1]!;
+    expect(JSON.parse(init.body as string)).toEqual({
+      comparison_id: null,
+      series: ["synthetic-index-q", "unemployment-rate-sa"],
+      view: "published",
+      start: "2021-01-01",
+      end: null,
+    });
+  });
+
   it("disables series that do not fit the first pick and says why", async () => {
     open("?series=synthetic-index-q");
     await screen.findByText(/Add at least one more series/);
@@ -120,12 +136,11 @@ describe("CompareView", () => {
     expect(window.location.search).toBe("?series=synthetic-index-q");
   });
 
-  it("stops at four series", async () => {
+  it("has no limit on the number of series", async () => {
     open("?series=synthetic-index-q&series=unemployment-rate-sa&series=e&series=f");
-    await screen.findByText("Selected (4 of 4)");
-    expect(addButton("Series G")).toHaveAccessibleDescription(
-      "4 series is the most you can compare",
-    );
+    await screen.findByText("Selected (4)");
+    fireEvent.click(addButton("Series G"));
+    expect(await screen.findByText("Selected (5)")).toBeInTheDocument();
   });
 
   it("adds a dragged series, but not one that does not fit or other content", async () => {

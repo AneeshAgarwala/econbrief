@@ -30,10 +30,19 @@ type Props = {
   options: SeriesOption[];
   selected: SeriesOption[];
   onAdd: (id: string) => void;
+  /** Why a series cannot be added, or null if it can. By default, the rules of a comparison. */
+  reasonFor?: (option: SeriesOption) => string | null;
+  heading?: string;
 };
 
 /** The filters and the list of series to add, by button or by dragging (Spec.md COMP-5). */
-export function SeriesPicker({ options, selected, onAdd }: Props) {
+export function SeriesPicker({
+  options,
+  selected,
+  onAdd,
+  reasonFor = (s) => blockedReason(s, selected),
+  heading = "Series",
+}: Props) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const shown = options.filter((s) =>
     FILTERS.every(({ key }) => filters[key] === "" || s[key] === filters[key]),
@@ -42,7 +51,7 @@ export function SeriesPicker({ options, selected, onAdd }: Props) {
   return (
     <section aria-labelledby="picker-heading" className="flex flex-col gap-3">
       <h2 id="picker-heading" className="text-lg font-semibold">
-        Series
+        {heading}
       </h2>
       <div className="grid grid-cols-2 gap-2 text-sm">
         {FILTERS.map(({ key, label, text }) => (
@@ -68,7 +77,7 @@ export function SeriesPicker({ options, selected, onAdd }: Props) {
       </p>
       <ul className="flex max-h-[36rem] flex-col gap-2 overflow-y-auto text-sm">
         {shown.map((s) => {
-          const reason = blockedReason(s, selected);
+          const reason = reasonFor(s);
           return (
             <li
               key={s.id}

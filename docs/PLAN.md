@@ -433,7 +433,9 @@ Outcomes of 17 Dec 2026 are recorded in the table above. Details are in [Spec.md
 
 **Decision:** Start with **predefined combinations**. Move to any compatible combination later if that proves feasible.
 
-**Updated 24 December 2026:** the pilot also lets users choose two to four series of the **same type** and seasonal adjustment, and export them to Excel (Spec.md COMP-5, COMP-6). Pairs of different types, such as CPI inflation vs the cash rate, stay predefined.
+**Updated 24 December 2026:** the pilot also lets users choose two or more series of the **same type** and seasonal adjustment, and export them to Excel (Spec.md COMP-5, COMP-6). Pairs of different types, such as CPI inflation vs the cash rate, stay predefined.
+
+**Updated 25 December 2026:** the limit of four series was removed, as the user should decide how many to compare. A brief can hold several series of any type and frequency, each at its own frequency and with separate charts where the types differ (Spec.md COMP-7, BRIEF-7).
 
 **Initial combinations (approved 23 December 2026; series and rules in Spec.md §5.3.1):**
 

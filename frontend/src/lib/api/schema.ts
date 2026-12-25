@@ -30,6 +30,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/briefs/from-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a brief from a comparison
+         * @description A brief of every series in the comparison, with the same chart and range.
+         */
+        post: operations["create_from_comparison_briefs_from_comparison_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/briefs/{brief_id}": {
         parameters: {
             query?: never;
@@ -90,6 +110,48 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/briefs/{brief_id}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a series to a brief
+         * @description The series joins the chart of the same kind of values, or gets its own.
+         *
+         *     Its figures are saved as they are now. Text the user has edited is kept.
+         */
+        post: operations["add_series_briefs__brief_id__series_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/briefs/{brief_id}/series/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a series from a brief
+         * @description An AI draft that has not been edited or accepted is cleared, as it may describe it.
+         */
+        delete: operations["remove_series_briefs__brief_id__series__series_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -508,12 +570,17 @@ export interface components {
         /** BriefDetail */
         BriefDetail: {
             /**
+             * Charts
+             * @description Vega-Lite specs, for the trend section.
+             */
+            charts: {
+                [key: string]: unknown;
+            }[];
+            /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /** @description The figures and chart when it was created. */
-            data: components["schemas"]["SeriesObservations"];
             /**
              * Data Changed
              * @description True when the same view would now show different figures.
@@ -529,11 +596,13 @@ export interface components {
             indicator_name: string;
             /** Sections */
             sections: components["schemas"]["BriefSection"][];
+            /** Series */
+            series: components["schemas"]["BriefSeries"][];
             /**
-             * Table
-             * @description The latest periods, newest first, for the table in the trend section.
+             * Tables
+             * @description The latest periods, in one table for each frequency.
              */
-            table: components["schemas"]["ObservationRow"][];
+            tables: components["schemas"]["CombinedTable"][];
             /** Title */
             title: string;
             /**
@@ -541,6 +610,26 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * BriefFromComparison
+         * @description A comparison to make a brief from, as shown: predefined, or of chosen series.
+         */
+        BriefFromComparison: {
+            /** Comparison Id */
+            comparison_id?: string | null;
+            /** End */
+            end?: string | null;
+            /**
+             * Series
+             * @description Used when there is no comparison_id.
+             * @default []
+             */
+            series: string[];
+            /** Start */
+            start?: string | null;
+            /** View */
+            view?: string | null;
         };
         /** BriefSection */
         BriefSection: {
@@ -561,6 +650,23 @@ export interface components {
             text: string;
             /** Title */
             title: string;
+        };
+        /**
+         * BriefSeries
+         * @description A series in a brief, as listed above its text.
+         */
+        BriefSeries: {
+            /** Indicator Id */
+            indicator_id: string;
+            /** Label */
+            label: string;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Series Id */
+            series_id: string;
+            /** Subtitle */
+            subtitle: string;
+            transform: components["schemas"]["Transformation"];
         };
         /** BriefSummary */
         BriefSummary: {
@@ -609,6 +715,26 @@ export interface components {
          * @enum {string}
          */
         ChartFormat: "png" | "svg";
+        /**
+         * CombinedTable
+         * @description Series of one frequency side by side, matched by period. Nothing is resampled.
+         */
+        CombinedTable: {
+            /** Columns */
+            columns: components["schemas"]["TableColumn"][];
+            /** Frequency */
+            frequency: string;
+            /**
+             * Rows
+             * @description Newest first.
+             */
+            rows: components["schemas"]["TableRow"][];
+            /**
+             * Total Periods
+             * @description Periods in the range, when only the latest are given.
+             */
+            total_periods: number;
+        };
         /** ComparisonDetail */
         ComparisonDetail: {
             /**
@@ -671,12 +797,12 @@ export interface components {
         /** ComparisonObservations */
         ComparisonObservations: {
             /**
-             * Chart
-             * @description Vega-Lite spec of the chart (Brand.md §6).
+             * Charts
+             * @description Vega-Lite specs (Brand.md §6): one, or one for every four series.
              */
-            chart: {
+            charts: {
                 [key: string]: unknown;
-            };
+            }[];
             /** End */
             end: string | null;
             /** Id */
@@ -690,6 +816,11 @@ export interface components {
             name: string;
             /** Start */
             start: string | null;
+            /**
+             * Tables
+             * @description One for each frequency.
+             */
+            tables: components["schemas"]["CombinedTable"][];
             view: components["schemas"]["ComparisonView"];
         };
         /**
@@ -982,6 +1113,13 @@ export interface components {
              */
             start: string;
         };
+        /** SeriesChoice */
+        SeriesChoice: {
+            /** Series Id */
+            series_id: string;
+            /** @default level */
+            transform: components["schemas"]["Transformation"];
+        };
         /**
          * SeriesInfo
          * @description One published series of an indicator, with its provenance.
@@ -1174,6 +1312,30 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** TableColumn */
+        TableColumn: {
+            /** Label */
+            label: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Unit */
+            unit: string;
+        };
+        /** TableRow */
+        TableRow: {
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Values
+             * @description One for each column, as displayed and without its unit. Null if no value.
+             */
+            values: (string | null)[];
+        };
         /** ThemeDetail */
         ThemeDetail: {
             /** Id */
@@ -1262,6 +1424,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BriefCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_from_comparison_briefs_from_comparison_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefFromComparison"];
             };
         };
         responses: {
@@ -1442,10 +1637,79 @@ export interface operations {
             };
         };
     };
+    add_series_briefs__brief_id__series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeriesChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_series_briefs__brief_id__series__series_id__delete: {
+        parameters: {
+            query?: {
+                transform?: components["schemas"]["Transformation"];
+            };
+            header?: never;
+            path: {
+                brief_id: string;
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_comparison_compare_get: {
         parameters: {
             query: {
-                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                /** @description Two or more series IDs of the same type and seasonal adjustment. */
                 series: string[];
             };
             header?: never;
@@ -1477,7 +1741,7 @@ export interface operations {
     download_chart_compare_chart__fmt__get: {
         parameters: {
             query: {
-                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                /** @description Two or more series IDs of the same type and seasonal adjustment. */
                 series: string[];
                 /** @description View ID; the default view if omitted. */
                 view?: string | null;
@@ -1485,6 +1749,8 @@ export interface operations {
                 start?: string | null;
                 /** @description Last period (inclusive). */
                 end?: string | null;
+                /** @description Which chart, when there are several. */
+                part?: number;
             };
             header?: never;
             path: {
@@ -1518,7 +1784,7 @@ export interface operations {
     download_excel_compare_export_xlsx_get: {
         parameters: {
             query: {
-                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                /** @description Two or more series IDs of the same type and seasonal adjustment. */
                 series: string[];
                 /** @description View ID; the default view if omitted. */
                 view?: string | null;
@@ -1556,7 +1822,7 @@ export interface operations {
     get_observations_compare_observations_get: {
         parameters: {
             query: {
-                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                /** @description Two or more series IDs of the same type and seasonal adjustment. */
                 series: string[];
                 /** @description View ID; the default view if omitted. */
                 view?: string | null;
@@ -1663,6 +1929,8 @@ export interface operations {
                 start?: string | null;
                 /** @description Last period (inclusive). */
                 end?: string | null;
+                /** @description Which chart, when there are several. */
+                part?: number;
             };
             header?: never;
             path: {

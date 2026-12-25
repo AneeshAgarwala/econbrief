@@ -92,6 +92,7 @@ Completed 18 December 2026.
 - [x] Markdown and PDF export → BRIEF-4 (PDF through the browser's print dialog)
 - [x] Chart PNG/SVG export → BRIEF-5
 - [x] Save and reopen → BRIEF-6
+- [x] Several series in a brief, and one combined table → BRIEF-7, COMP-7 (added 25 December 2026; no limit on series)
 - [x] AI factual drafting:
   - [x] Settle the LLM client library and default model (T1, T2) and the budget (S5): OpenAI SDK, GPT-6.2 Sol, US$10
   - [x] Structured-output drafting through OpenRouter → AI-1
