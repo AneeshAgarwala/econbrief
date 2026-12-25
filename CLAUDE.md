@@ -6,7 +6,7 @@ Guidance for AI coding assistants working in this repository.
 
 EconBrief is a research tool for Australian economic data, built for economists and researchers. It covers three steps: find ABS and RBA indicators, explore them with their methodology and limitations alongside, and export cited **indicator briefs**. The project is a pilot: built to product quality, and validated by its creator.
 
-**Status:** Phase 1 (data foundation) complete. Phase 2 (exploration) in progress: theme, search and indicator pages (DISC-1 to DISC-3) and the chart, data table, CSV download, seasonal adjustment switch and transformations (EXPL-1 to EXPL-5), the predefined comparisons (COMP-1 to COMP-3) and the Compare page with Excel export (COMP-5, COMP-6) are done. The Phase 2 exit check passed locally on 24 December 2026. Phase 3 (guidance) is built (GUID-1, GUID-2, GUID-4, COMP-4, EXPL-6), but its text is a draft until the creator reviews it (GUID-3). Never set a `reviewed_on` date on the creator's behalf. Phase 4 (briefs) is built (BRIEF-1 to BRIEF-6) except AI drafting, which comes last; its library, model and budget are still open.
+**Status:** Phase 1 (data foundation) complete. Phase 2 (exploration) in progress: theme, search and indicator pages (DISC-1 to DISC-3) and the chart, data table, CSV download, seasonal adjustment switch and transformations (EXPL-1 to EXPL-5), the predefined comparisons (COMP-1 to COMP-3) and the Compare page with Excel export (COMP-5, COMP-6) are done. The Phase 2 exit check passed locally on 24 December 2026. Phase 3 (guidance) is built (GUID-1, GUID-2, GUID-4, COMP-4, EXPL-6), but its text is a draft until the creator reviews it (GUID-3). Never set a `reviewed_on` date on the creator's behalf. Phase 4 (briefs, BRIEF-1 to BRIEF-6, and AI drafting, AI-1 to AI-5) is built.
 
 ## Read first
 
@@ -28,7 +28,7 @@ EconBrief is a research tool for Australian economic data, built for economists 
 - Backend: Python 3.14, FastAPI, Pydantic, SQLAlchemy, SQLite (local only), managed with uv
 - No Docker
 - Frontend: Next.js 16 + TypeScript (strict), Tailwind v4, pnpm. Read `frontend/AGENTS.md` first: this Next.js version differs from older ones.
-- LLM: OpenRouter (client library and model still open)
+- LLM: OpenRouter through the OpenAI SDK, Gemini 4 Neon by default (`LLM_MODEL` overrides it)
 - Tooling: Ruff, mypy strict, ESLint, Prettier, pytest, Vitest, pre-commit. CI requires 80% coverage.
 
 ## Commands
@@ -46,6 +46,7 @@ uv run python -m app.ingest              # fetch every pilot series (run manuall
 uv run python -m app.ingest --last-run   # show the last ingestion run
 uv run python -m app.ingest --catalogue-only  # sync catalogue names and keywords, fetch nothing
 uv run python -m app.backup              # copy the database to data/backups/ (do this before ingesting)
+uv run python -m app.compare_models --max-usd 1  # compare drafting models (costs money)
 uv run python -m app.spotcheck           # compare the latest 8 periods of each series with the sources
 ```
 

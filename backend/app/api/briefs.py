@@ -2,11 +2,12 @@
 
 from fastapi import APIRouter, HTTPException, Response
 
-from app.api.deps import SessionDep
+from app.api.deps import DrafterDep, SessionDep
 from app.schemas.briefs import BriefCreate, BriefDetail, BriefSummary, BriefUpdate
 from app.services import briefs
-from app.services.briefs import EmptyBriefError
+from app.services.briefs import EmptyBriefError, NothingPassedError, SectionInUseError
 from app.services.catalogue import NotFoundError
+from app.services.llm.client import DraftingError
 from app.services.series import InvalidRangeError
 from app.services.transforms import TransformationNotAvailableError
 
@@ -48,6 +49,23 @@ def update_brief(brief_id: str, changes: BriefUpdate, session: SessionDep) -> Br
         return briefs.update_brief(session, brief_id, changes)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+@router.post("/{brief_id}/draft", summary="Draft what the data shows")
+def draft_facts(brief_id: str, session: SessionDep, drafter: DrafterDep) -> BriefDetail:
+    """Fill in "What the data shows" with a model's sentences that passed the claim checker.
+
+    The model is sent the brief's figures, never the user's text. Text the user wrote or
+    accepted is not replaced.
+    """
+    try:
+        return briefs.draft_facts(session, brief_id, drafter)
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except SectionInUseError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except (DraftingError, NothingPassedError) as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
 
 
 @router.delete("/{brief_id}", summary="Delete a brief", status_code=204)

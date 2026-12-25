@@ -101,16 +101,28 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 |---|---|---|
 | Provider gateway | OpenRouter (an OpenAI-compatible API) | ✅ |
 | Model class | Frontier models | ✅ |
-| Client library | LangChain (`ChatOpenAI` pointed at OpenRouter) **or** the plain OpenAI SDK | ⬜ Open |
-| Default model | Set by `LLM_MODEL` in the environment. Final choice to be made. | ⬜ Open |
-| Output format | Structured output (JSON schema) of separate claims, each referring to an observation ID | 🟡 |
-| Validation | Deterministic checker: each figure in a claim must match a stored value or a computed change (within rounding). Any unmatched claim is rejected. | 🟡 |
-| Traceability | Store the model ID, prompt version, input data hash and validation result with each draft | 🟡 |
+| Client library | The OpenAI SDK pointed at OpenRouter. Drafting is one structured call followed by our own checker, so LangChain's extra parts would go unused. | ✅ (25 December 2026) |
+| Default model | Gemini 4 Neon (`google/gemini-4-neon`), chosen by the comparison below. `LLM_MODEL` overrides it. | ✅ (25 December 2026) |
+| Budget | US$10 to start, as a spending limit on the OpenRouter key | ✅ (25 December 2026) |
+| Data sent | The brief's figures and their labels only, to any provider OpenRouter picks, as the figures are public. Never the user's text. | ✅ (25 December 2026) |
+| Output format | Structured output (JSON schema) of separate claims, each listing the figures and periods it relies on | ✅ |
+| Validation | Deterministic checker: each figure in a claim must match a stored value or a computed change (within rounding). Periods, directions and wording are checked too. Any claim that cannot be confirmed is left out. | ✅ |
+| Traceability | Store the model ID, prompt version, input data hash and validation result with each draft (`llm_draft` table) | ✅ |
 
-**Two things to settle before Phase 3:**
+**Model comparison, 25 December 2026** (`app/compare_models.py`). Six models each drafted 12 briefs three times (216 drafts, US$3.25), with the same prompt and low reasoning effort. To pass, 95% of a model's claims had to be confirmed by the checker. The creator then rated the clarity of six drafts from each model that passed, without knowing which model wrote them.
 
-1. The client library. LangChain adds framework features and is a good portfolio signal. The OpenAI SDK has fewer dependencies and is enough for a single structured-output call.
-2. The default model. One option is to compare 2–3 frontier models on real drafting tasks, using the validator's pass rate as the measure.
+| Model | Claims confirmed | First score | Clarity (of 5) | US cents a draft | Median seconds |
+|---|---:|---:|---:|---:|---:|
+| **Gemini 4 Neon** | 99.5% | 96.3% | 4.50 | 5.8 | 26 |
+| Claude Sonnet 5.6 | 95.5% | 90.5% | 4.33 | 1.8 | 6 |
+| GPT-6.2 Sol | 97.8% | 91.2% | 4.17 | 0.8 | 8 |
+| GPT-6.1 Terra | 96.8% | 96.8% | 4.00 | 0.4 | 8 |
+| DeepSeek V4.1 Flash | 92.7% | 78.5% | not rated | 0.1 | 12 |
+| Claude Haiku 5.5 | 61.5% | 49.7% | not rated | 0.1 | 4 |
+
+- The "first score" is from before faults in the checker were fixed. It had been rejecting correct sentences, so the same drafts were scored again. Sonnet and Sol pass only on the second score.
+- Six ratings a model is a small sample, and the top scores are close. Gemini 4 Neon was chosen because it led on both measures and writing quality was the priority. GPT-6.2 Sol is the option if cost or speed matters more.
+- Usefulness was rated 3 of 5 for every draft rated, as drafts state facts and leave out implications by design (PLAN.md, D8).
 
 ---
 
@@ -150,8 +162,8 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 
 | # | Item | Decide by |
 |---|---|---|
-| T1 | LLM client library: LangChain or OpenAI SDK | Before AI drafting |
-| T2 | Default LLM model through OpenRouter | Before AI drafting |
+| T1 | ~~LLM client library~~: decided, OpenAI SDK | — |
+| T2 | ~~Default LLM model~~: decided, Gemini 4 Neon | — |
 | T3 | ~~Database provider~~: decided, SQLite | — |
 | T4 | Production hosting (frontend, backend, database) | After the pilot |
 | T5 | ~~Brief storage model~~: decided, local database | — |

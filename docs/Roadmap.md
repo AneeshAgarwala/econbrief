@@ -92,13 +92,13 @@ Completed 18 December 2026.
 - [x] Markdown and PDF export → BRIEF-4 (PDF through the browser's print dialog)
 - [x] Chart PNG/SVG export → BRIEF-5
 - [x] Save and reopen → BRIEF-6
-- [ ] AI factual drafting, left until last:
-  - [ ] Settle the LLM client library and default model (T1, T2) and the monthly budget (S5)
-  - [ ] Structured-output drafting through OpenRouter → AI-1
-  - [ ] Deterministic claim validator, with tests → AI-2
-  - [ ] Banned-phrase and causal-language guard → AI-3
-  - [ ] Labelling in the interface → AI-4
-  - [ ] Draft traceability records → AI-5
+- [x] AI factual drafting:
+  - [x] Settle the LLM client library and default model (T1, T2) and the budget (S5): OpenAI SDK, Gemini 4 Neon, US$10
+  - [x] Structured-output drafting through OpenRouter → AI-1
+  - [x] Deterministic claim validator, with tests → AI-2
+  - [x] Banned-phrase and causal-language guard → AI-3
+  - [x] Labelling in the interface → AI-4
+  - [x] Draft traceability records → AI-5
 
 **Exit:** the full user journey in PLAN.md §10 completes, including the exported brief. No AI-drafted claim that fails validation ever reaches the interface.
 
@@ -124,6 +124,7 @@ These depend on the Phase 5 outcome:
 - Deferred themes: external sector, housing, population
 - Comparing chosen series of different types (extends COMP-5)
 - Topic-based research briefs
+- Drafting possible implications, which the creator asked to explore after rating the drafts on 25 December 2026. This would change decision D8 (PLAN.md), under which AI never writes interpretation, so it needs a new decision first.
 - Validation by outside economists
 - Visual identity (Brand.md §7)
 

@@ -2,8 +2,10 @@
 
 import io
 import json
+import logging
 import re
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -11,8 +13,9 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Brief, Indicator
+from app.models import Brief, Indicator, LlmDraft
 from app.schemas.briefs import (
+    AiDraftInfo,
     BriefCreate,
     BriefDetail,
     BriefSection,
@@ -28,9 +31,14 @@ from app.services.catalogue_data import label_frequency
 from app.services.chart_export import ChartFormat, render_chart
 from app.services.charts import with_unit
 from app.services.guidance import build_guidance
+from app.services.llm.drafting import CheckedDraft
 from app.services.series import csv_export, get_observations, load_series, transformed_rows
 
 TABLE_PERIODS = 12
+
+logger = logging.getLogger(__name__)
+
+Drafter = Callable[[SeriesObservations], CheckedDraft]
 
 SECTION_TITLES = {
     SectionId.OVERVIEW: "Indicator overview and definition",
@@ -46,6 +54,14 @@ SECTION_TITLES = {
 
 class EmptyBriefError(ValueError):
     """Raised when the view to make a brief from has no observations."""
+
+
+class SectionInUseError(ValueError):
+    """Raised rather than replace text the user has written or accepted."""
+
+
+class NothingPassedError(RuntimeError):
+    """Raised when no sentence of a draft could be checked against the data."""
 
 
 @dataclass(frozen=True)
@@ -112,6 +128,8 @@ def update_brief(session: Session, brief_id: str, changes: BriefUpdate) -> Brief
         else:
             texts[section] = text
     brief.texts = json.dumps(texts, ensure_ascii=False)
+    if changes.accept_draft and (draft := _current_draft(session, brief)):
+        draft.accepted_at = datetime.now(UTC)
     if changes.title is not None:
         brief.title = changes.title
     brief.updated_at = datetime.now(UTC)
@@ -122,6 +140,89 @@ def update_brief(session: Session, brief_id: str, changes: BriefUpdate) -> Brief
 def delete_brief(session: Session, brief_id: str) -> None:
     session.delete(_load(session, brief_id))
     session.commit()
+
+
+def draft_facts(session: Session, brief_id: str, drafter: Drafter) -> BriefDetail:
+    """Draft "What the data shows" from the brief's own figures (Spec.md AI-1 to AI-5).
+
+    Only sentences that passed the checker are put in the brief. Every draft is recorded.
+    """
+    brief = _load(session, brief_id)
+    _check_free(session, brief)
+    data = _snapshot(brief).data
+    session.commit()  # the model takes a while, so do not hold the database meanwhile
+    result = drafter(data)
+
+    left_out = [c for c in result.claims if not c.ok]
+    if left_out:
+        logger.warning(
+            "Draft for brief %s: left out %d of %d claims: %s",
+            brief_id,
+            len(left_out),
+            len(result.claims),
+            [c.problems for c in left_out],
+        )
+    session.expire_all()
+    brief = _load(session, brief_id)
+    _check_free(session, brief)  # the user may have written something in the meantime
+    now = datetime.now(UTC)
+    session.add(
+        LlmDraft(
+            id=uuid4().hex,
+            brief_id=brief_id,
+            created_at=now,
+            model_id=result.reply.model,
+            prompt_version=result.prompt_version,
+            input_hash=result.input_hash,
+            claims=json.dumps(
+                [c.claim.model_dump() | {"problems": c.problems} for c in result.claims],
+                ensure_ascii=False,
+            ),
+            text=result.text,
+            cost_usd=result.reply.cost_usd,
+        )
+    )
+    if result.text:
+        brief.texts = json.dumps(_texts(brief) | {SectionId.SHOWS: result.text}, ensure_ascii=False)
+        brief.updated_at = now
+    session.commit()
+    if not result.text:
+        raise NothingPassedError(
+            "No sentence in the draft could be checked against the data, so none is shown. "
+            "Try again, or write this section yourself."
+        )
+    return _detail(session, brief)
+
+
+def _check_free(session: Session, brief: Brief) -> None:
+    text = _texts(brief).get(SectionId.SHOWS, "")
+    if text.strip() and _current_draft(session, brief) is None:
+        raise SectionInUseError(
+            "This section already has your text. Clear it and save before drafting."
+        )
+
+
+def _current_draft(session: Session, brief: Brief) -> LlmDraft | None:
+    """The draft that is in the brief as it was written: neither edited nor accepted."""
+    draft = session.scalars(
+        select(LlmDraft)
+        .where(LlmDraft.brief_id == brief.id, LlmDraft.text != "")
+        .order_by(LlmDraft.created_at.desc())
+        .limit(1)
+    ).first()
+    if draft is None or draft.accepted_at or draft.text != _texts(brief).get(SectionId.SHOWS):
+        return None
+    return draft
+
+
+def _ai_draft(draft: LlmDraft | None) -> AiDraftInfo | None:
+    if draft is None:
+        return None
+    return AiDraftInfo(
+        model=draft.model_id,
+        created_at=as_utc(draft.created_at),
+        claims_left_out=sum(bool(c["problems"]) for c in json.loads(draft.claims)),
+    )
 
 
 def _load(session: Session, brief_id: str) -> Brief:
@@ -154,6 +255,7 @@ def _summary(brief: Brief, indicator_name: str) -> BriefSummary:
 def _detail(session: Session, brief: Brief) -> BriefDetail:
     snapshot = _snapshot(brief)
     texts = _texts(brief)
+    ai_draft = _ai_draft(_current_draft(session, brief))
     sections = []
     for section, title in SECTION_TITLES.items():
         generated = snapshot.generated.get(section)
@@ -164,6 +266,7 @@ def _detail(session: Session, brief: Brief) -> BriefDetail:
                 text=texts.get(section, generated or ""),
                 generated_text=generated,
                 edited=generated is not None and section in texts,
+                ai_draft=ai_draft if section is SectionId.SHOWS else None,
             )
         )
     return BriefDetail(
@@ -204,6 +307,10 @@ def to_markdown(brief: BriefDetail, chart_file: str, csv_file: str) -> str:
         parts.append(f"## {number}. {section.title}")
         if section.edited:
             parts.append("*Edited by the author. EconBrief did not write or check this version.*")
+        if section.ai_draft:
+            parts.append(
+                "*Drafted automatically from the data, and not yet reviewed by the author.*"
+            )
         parts.append(section.text.strip() or "*Not written yet.*")
         if section.id is SectionId.TREND:
             alt = str(data.chart["description"]).replace("[", "(").replace("]", ")")

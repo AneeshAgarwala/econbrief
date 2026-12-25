@@ -55,6 +55,19 @@ class BriefUpdate(BaseModel):
         default_factory=dict,
         description="New text by section. Sending a section's generated text restores it.",
     )
+    accept_draft: bool = Field(
+        default=False, description="Accept the AI draft as it stands, which removes its label."
+    )
+
+
+class AiDraftInfo(BaseModel):
+    """Where automatically drafted text came from (Spec.md AI-4, AI-5)."""
+
+    model: str
+    created_at: datetime
+    claims_left_out: int = Field(
+        description="Sentences removed because they could not be checked against the figures."
+    )
 
 
 class BriefSection(BaseModel):
@@ -65,6 +78,9 @@ class BriefSection(BaseModel):
         description="The text EconBrief filled in, or null for a section the user writes."
     )
     edited: bool = Field(description="True when generated text has been changed (BRIEF-3).")
+    ai_draft: AiDraftInfo | None = Field(
+        description="Set while the text is an AI draft that the user has not edited or accepted."
+    )
 
 
 class BriefSummary(BaseModel):

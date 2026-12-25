@@ -20,7 +20,14 @@ function section(
   title: string,
   generated: string | null,
 ): BriefDetail["sections"][number] {
-  return { id, title, text: generated ?? "", generated_text: generated, edited: false };
+  return {
+    id,
+    title,
+    text: generated ?? "",
+    generated_text: generated,
+    edited: false,
+    ai_draft: null,
+  };
 }
 
 const brief: BriefDetail = {
@@ -136,6 +143,64 @@ describe("BriefView", () => {
     expect(box).toHaveValue("Keep me.");
     fireEvent.click(button("Print or save as PDF"));
     expect(print).toHaveBeenCalledOnce();
+  });
+
+  describe("drafting from the data", () => {
+    const withShows = (text: string, left: number | null): BriefDetail => ({
+      ...brief,
+      sections: [
+        {
+          ...section("shows", "What the data shows", null),
+          text,
+          ai_draft:
+            left === null
+              ? null
+              : { model: "maker/model", created_at: "2026-12-25T00:00:00Z", claims_left_out: left },
+        },
+      ],
+    });
+    const box = () => screen.getByRole("textbox", { name: /What the data shows/ });
+
+    it("labels a draft until it is accepted", async () => {
+      const fetchMock = mockFetch({
+        "/briefs/b1": withShows("", null),
+        "POST /briefs/b1/draft": withShows("Synthetic draft.", 1),
+        "PATCH /briefs/b1": withShows("Synthetic draft.", null),
+      });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Draft from data" }));
+      expect(await screen.findByText(/^Drafted automatically/)).toHaveTextContent(
+        "1 sentence was left out because EconBrief could not check it.",
+      );
+      expect(box()).toHaveValue("Synthetic draft.");
+      expect(button("Draft again")).toBeInTheDocument();
+
+      fireEvent.click(button("Accept draft"));
+      await waitFor(() => expect(screen.queryByText(/^Drafted auto/)).not.toBeInTheDocument());
+      expect(JSON.parse(fetchMock.mock.lastCall![1]!.body as string)).toEqual({
+        accept_draft: true,
+      });
+      expect(screen.queryByRole("button", { name: /Draft/ })).not.toBeInTheDocument();
+    });
+
+    it("drops the label, and stops offering drafts, once the text is edited", async () => {
+      mockFetch({ "/briefs/b1": withShows("Synthetic draft.", 2) });
+      renderWithClient(<BriefView briefId="b1" />);
+      expect(await screen.findByText(/^Drafted auto/)).toHaveTextContent("2 sentences were left");
+      fireEvent.change(box(), { target: { value: "My words." } });
+      expect(screen.queryByText(/^Drafted auto/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Draft|Accept/ })).not.toBeInTheDocument();
+    });
+
+    it("says why a draft failed", async () => {
+      mockFetch({
+        "/briefs/b1": withShows("", null),
+        "POST /briefs/b1/draft": { status: 503, body: { detail: "Drafting is not set up." } },
+      });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Draft from data" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Drafting is not set up.");
+    });
   });
 
   it("shows an error for an unknown brief", async () => {

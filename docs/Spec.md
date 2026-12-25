@@ -196,8 +196,8 @@ Approved 24 December 2026. The rules in 5.3.1 apply, and in addition (`services/
 ```
 User clicks "Draft from data"
   → backend assembles the observations and metadata (no other context)
-  → LLM via OpenRouter returns structured claims [{text, observation_ids, values}]
-  → validator checks each value against the database
+  → LLM via OpenRouter returns structured claims [{text, figures: [{kind, shown, period, compared_with}]}]
+  → validator checks each claim against the figures saved in the brief
   → all claims pass:  show the draft, labelled "AI-drafted"
   → any claim fails:  drop or reject it, log it, show only what passed (or an error)
   → user edits or accepts
@@ -226,7 +226,7 @@ User clicks "Draft from data"
 | NFR-4 | Accessibility | WCAG 2.2 AA as the aim. Every chart has a table and a text alternative. |
 | NFR-5 | Browsers | The latest two versions of Chrome, Edge, Firefox and Safari. Desktop first, readable on mobile. |
 | NFR-6 | Security | No secrets in the client. The OpenRouter key is used only on the server. |
-| NFR-7 | Cost | Runs locally at no cost, apart from LLM usage. ⬜ Monthly LLM budget to be set. |
+| NFR-7 | Cost | Runs locally at no cost, apart from LLM usage. LLM budget: US$10 to start, as a limit on the OpenRouter key. |
 
 ---
 
@@ -248,6 +248,7 @@ Indicative only. The final contract is the FastAPI OpenAPI schema.
 | POST | `/briefs/{id}/draft-facts` | AI factual drafting (validated) |
 | GET | `/briefs` | List saved briefs |
 | GET · PATCH · DELETE | `/briefs/{id}` | Open, edit or delete a brief |
+| POST | `/briefs/{id}/draft` | Draft "What the data shows" (AI-1) |
 | GET | `/briefs/{id}/export.zip` | Markdown with its chart and data |
 | GET | `/series/{id}/chart.{png\|svg}` · `/comparisons/{id}/chart.{png\|svg}` · `/compare/chart.{png\|svg}` | Export a chart |
 
@@ -274,5 +275,5 @@ The pilot is complete when the creator has done all of the following:
 | S2 | ~~Confirm the predefined comparisons~~: decided, see 5.3.1 | — |
 | S3 | ~~Brief storage, save and reopen~~: decided 25 December 2026, in the local database | — |
 | S4 | ~~Freshness target~~: decided, ≤ 1 business day | — |
-| S5 | Monthly LLM budget (NFR-7) | Before AI drafting, the last part of Phase 4 |
-| S6 | LLM client library and default model (Tech_stack.md T1, T2) | Before AI drafting, the last part of Phase 4 |
+| S5 | ~~LLM budget (NFR-7)~~: decided 25 December 2026, US$10 to start | — |
+| S6 | ~~LLM client library and default model~~: decided 25 December 2026, OpenAI SDK and Gemini 4 Neon (Tech_stack.md §5) | — |

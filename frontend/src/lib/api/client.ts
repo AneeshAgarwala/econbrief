@@ -22,7 +22,8 @@ export type BriefSummary = Schemas["BriefSummary"];
 export type BriefDetail = Schemas["BriefDetail"];
 export type BriefSection = Schemas["BriefSection"];
 export type BriefCreate = Schemas["BriefCreate"];
-export type BriefUpdate = Schemas["BriefUpdate"];
+/** Anything left out of an update stays as it is. */
+export type BriefUpdate = Partial<Schemas["BriefUpdate"]>;
 export type SeriesOption = Schemas["SeriesOption"];
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";

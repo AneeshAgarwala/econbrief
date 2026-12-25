@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { type BriefDetail, type BriefSection, briefExportUrl } from "@/lib/api/client";
-import { useBrief, useUpdateBrief } from "@/lib/api/queries";
+import { useBrief, useDraftFacts, useUpdateBrief } from "@/lib/api/queries";
 import { formatDate, formatValue } from "@/lib/format";
 import { usePageTitle } from "@/lib/use-page-title";
 
@@ -128,9 +128,86 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
           onChange={(text) => setTexts({ ...texts, [section.id]: text })}
         >
           {section.id === "trend" && <Trend brief={brief} />}
+          {section.id === "shows" && (
+            <DraftFacts
+              briefId={brief.id}
+              section={section}
+              text={texts.shows ?? section.text}
+              onDrafted={() =>
+                setTexts((now) =>
+                  Object.fromEntries(Object.entries(now).filter(([id]) => id !== "shows")),
+                )
+              }
+            />
+          )}
         </Section>
       ))}
     </article>
+  );
+}
+
+/**
+ * Drafts "What the data shows" with a model (Spec.md AI-1, AI-4). Offered only while the
+ * section is empty or holds an untouched draft, so it never replaces the user's words.
+ */
+function DraftFacts({
+  briefId,
+  section,
+  text,
+  onDrafted,
+}: {
+  briefId: string;
+  section: BriefSection;
+  text: string;
+  onDrafted: () => void;
+}) {
+  const draft = useDraftFacts(briefId);
+  const accept = useUpdateBrief(briefId);
+  const info = text === section.text ? section.ai_draft : null;
+  const free = info !== null || (text.trim() === "" && section.text.trim() === "");
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      {info && (
+        <p className="text-amber-800 dark:text-amber-200">
+          Drafted automatically from the data. Review before use.
+          <span className="print:hidden">
+            {" "}
+            Written by {info.model}, and each sentence checked against this brief&apos;s figures.
+            {info.claims_left_out > 0 &&
+              ` ${info.claims_left_out} ${info.claims_left_out === 1 ? "sentence was" : "sentences were"} left out because EconBrief could not check ${info.claims_left_out === 1 ? "it" : "them"}.`}{" "}
+            Edit or accept the draft to remove this label.
+          </span>
+        </p>
+      )}
+      {free && (
+        <div className="flex flex-wrap items-center gap-3 print:hidden">
+          {info && (
+            <button
+              type="button"
+              disabled={accept.isPending || draft.isPending}
+              onClick={() => accept.mutate({ accept_draft: true })}
+              className={buttonClass}
+            >
+              Accept draft
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={draft.isPending || accept.isPending}
+            onClick={() => draft.mutate(undefined, { onSuccess: onDrafted })}
+            className={buttonClass}
+          >
+            {info ? "Draft again" : "Draft from data"}
+          </button>
+          <span role={draft.isPending ? "status" : undefined}>
+            {draft.isPending
+              ? "Drafting. This can take up to a minute…"
+              : "Sends this brief's figures to an AI model, never your own text."}
+          </span>
+        </div>
+      )}
+      {(draft.error ?? accept.error) && <ErrorMessage error={(draft.error ?? accept.error)!} />}
+    </div>
   );
 }
 

@@ -4,7 +4,7 @@
 
 EconBrief is a research tool for Australian economic data from the ABS and RBA. You can find indicators, explore them with their methodology and limitations alongside, and export cited indicator briefs.
 
-> Status: pilot in development. Phases 1 (data) and 2 (exploration and comparison) are complete, with 46 ABS and RBA series. Phase 3 (guidance) is built and awaits review. Phase 4 (briefs) works, apart from AI drafting. See [docs/Roadmap.md](docs/Roadmap.md).
+> Status: pilot in development. Phases 1 (data) and 2 (exploration and comparison) are complete, with 46 ABS and RBA series. Phase 3 (guidance) is built and awaits review. Phase 4 (briefs) works, including AI drafting of facts, which needs an OpenRouter key in `.env`. See [docs/Roadmap.md](docs/Roadmap.md).
 
 ## Documentation
 

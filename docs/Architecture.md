@@ -55,8 +55,7 @@ flowchart LR
 | `brief_text.py` | The text filled in for a brief, from stored values and guidance |
 | `briefs.py` | Creating, saving and editing briefs, and the Markdown export |
 | `chart_export.py` | Rendering a chart spec as PNG or SVG |
-| *Not built yet (end of Phase 4):* | |
-| `llm/drafting.py`, `llm/validator.py`, `llm/prompts/` | Factual drafting and deterministic claim checking |
+| `llm/client.py`, `llm/drafting.py`, `llm/validator.py`, `llm/prompts/` | Factual drafting and deterministic claim checking |
 
 ---
 
@@ -86,7 +85,7 @@ erDiagram
     INGESTION_RUN { string id PK; string source_id; datetime started_at; string status; int rows_added; int rows_revised; text errors }
     COMPARISON { string id PK "defined in code, not a table"; string name; text context_note }
     BRIEF { string id PK; string indicator_id FK; string title; json snapshot; json texts; datetime created_at; datetime updated_at }
-    LLM_DRAFT { string id PK; string brief_id FK; string model_id; string prompt_version; string input_hash; json claims; string validation_status }
+    LLM_DRAFT { string id PK; string brief_id FK; string model_id; string prompt_version; string input_hash; json claims; string text; float cost_usd; datetime accepted_at }
 ```
 
 **Key rules:**
@@ -149,17 +148,17 @@ sequenceDiagram
     participant L as OpenRouter LLM
     participant V as Claim validator
     participant D as Database
-    U->>A: POST /briefs/{id}/draft-facts
-    A->>D: load observations + metadata for brief
+    U->>A: POST /briefs/{id}/draft
+    A->>D: load the figures saved in the brief
     A->>L: prompt (versioned) + data only → structured claims
-    L-->>A: [{text, observation_ids, values}]
-    A->>V: check each value against DB (within published precision)
+    L-->>A: [{text, figures}]
+    A->>V: check each claim against those figures
     V-->>A: pass / fail per claim
     A->>D: store LLM_DRAFT (model, prompt version, input hash, results)
     A-->>U: validated claims only, labelled "AI-drafted"
 ```
 
-The client library (LangChain or the OpenAI SDK) and the default model are ⬜ open (Tech_stack.md T1, T2). The flow above is the same either way.
+`llm/client.py` makes the call with the OpenAI SDK, and holds all LLM network access. The brief's section keeps its "drafted automatically" label while its text equals the latest `LLM_DRAFT` and `accepted_at` is empty, so any edit removes it. Drafting never replaces text the user wrote or accepted (409). `compare_models.py` compares models on the same task.
 
 ### 4.4 Brief export
 
@@ -212,6 +211,6 @@ flowchart LR
 | # | Item | Links |
 |---|---|---|
 | A1 | Brief storage model (server, client or export-only) | Tech_stack.md T5, Spec.md BRIEF-6 |
-| A2 | LLM client library and default model | Tech_stack.md T1, T2 |
+| A2 | ~~LLM client library and default model~~: decided, OpenAI SDK and Gemini 4 Neon | Tech_stack.md T1, T2 |
 | A3 | Production hosting | Tech_stack.md T4 |
 | A5 | ~~Daily vs monthly RBA series~~: decided, monthly tables (F1.1, F2.1) are used | Data_catalogue.md §2 |

@@ -3,10 +3,13 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Chosen on 25 December 2026 by comparing six models (docs/Tech_stack.md §5).
+DEFAULT_LLM_MODEL = "google/gemini-4-neon"
 
 
 class Settings(BaseSettings):
@@ -25,7 +28,13 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API (the Next.js dev server).
     cors_origins: list[str] = ["http://localhost:3000"]
     openrouter_api_key: SecretStr | None = None
-    llm_model: str | None = None
+    llm_model: str = DEFAULT_LLM_MODEL
+
+    @field_validator("llm_model")
+    @classmethod
+    def _blank_means_default(cls, value: str) -> str:
+        """`LLM_MODEL=` in .env, as in .env.example, leaves the default in place."""
+        return value.strip() or DEFAULT_LLM_MODEL
 
 
 @lru_cache

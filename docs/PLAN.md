@@ -361,7 +361,7 @@ The decisions fall into three tiers. Tier 0 shapes everything else and should be
 | D5 | Depth of analytical guidance | 1 | ✅ Decided | Phase 3 |
 | D6 | Indicator brief format | 1 | ✅ Decided: fixed template + exports | Phase 4 |
 | D7 | Pilot validation | 1 | ✅ Decided (with caveat) | Phase 5 |
-| D8 | Role of AI | 1 | ✅ Decided: factual drafting only (client and model open) | Before Phase 3 |
+| D8 | Role of AI | 1 | ✅ Decided: factual drafting only | Before Phase 3 |
 | D9 | Frontend framework | 2 | ✅ Decided: React / Next.js | Phase 2 |
 | D10 | Hosting and storage | 2 | 🟡 Partly decided: SQLite, local only for the pilot and briefs saved in it (production hosting open) | Phase 2 |
 

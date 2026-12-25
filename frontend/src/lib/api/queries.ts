@@ -157,6 +157,14 @@ export function useUpdateBrief(briefId: string) {
   });
 }
 
+export function useDraftFacts(briefId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiSend<BriefDetail>("POST", `${briefPath(briefId)}/draft`),
+    onSuccess: (brief) => client.setQueryData(["briefs", briefId], brief),
+  });
+}
+
 export function useDeleteBrief() {
   const client = useQueryClient();
   return useMutation({

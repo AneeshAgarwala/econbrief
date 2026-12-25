@@ -72,7 +72,7 @@ These rules are specific to EconBrief and are checked in review.
 ### 3.4 LLM code rules
 
 - Prompts live in versioned files (`services/llm/prompts/`), not inline strings. Every draft records the prompt version.
-- Model ID and settings come from configuration. Temperature is kept low (e.g. 0) so drafts are as reproducible as possible.
+- Model ID and settings come from configuration. Reasoning effort is fixed. Temperature is not set, as several current models do not accept it.
 - LLM output is **never** shown to the user before the deterministic validator has passed it.
 - The LLM receives only the data and metadata it needs, and never secrets.
 

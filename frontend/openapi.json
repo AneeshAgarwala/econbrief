@@ -1,6 +1,32 @@
 {
   "components": {
     "schemas": {
+      "AiDraftInfo": {
+        "description": "Where automatically drafted text came from (Spec.md AI-4, AI-5).",
+        "properties": {
+          "claims_left_out": {
+            "description": "Sentences removed because they could not be checked against the figures.",
+            "title": "Claims Left Out",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "created_at",
+          "claims_left_out"
+        ],
+        "title": "AiDraftInfo",
+        "type": "object"
+      },
       "Axes": {
         "enum": [
           "shared",
@@ -126,6 +152,17 @@
       },
       "BriefSection": {
         "properties": {
+          "ai_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiDraftInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set while the text is an AI draft that the user has not edited or accepted."
+          },
           "edited": {
             "description": "True when generated text has been changed (BRIEF-3).",
             "title": "Edited",
@@ -160,7 +197,8 @@
           "title",
           "text",
           "generated_text",
-          "edited"
+          "edited",
+          "ai_draft"
         ],
         "title": "BriefSection",
         "type": "object"
@@ -208,6 +246,12 @@
       "BriefUpdate": {
         "description": "Changes to a brief. Anything left out stays as it is.",
         "properties": {
+          "accept_draft": {
+            "default": false,
+            "description": "Accept the AI draft as it stands, which removes its label.",
+            "title": "Accept Draft",
+            "type": "boolean"
+          },
           "sections": {
             "additionalProperties": {
               "maxLength": 20000,
@@ -1711,6 +1755,49 @@
           }
         },
         "summary": "Edit a brief",
+        "tags": [
+          "briefs"
+        ]
+      }
+    },
+    "/briefs/{brief_id}/draft": {
+      "post": {
+        "description": "Fill in \"What the data shows\" with a model's sentences that passed the claim checker.\n\nThe model is sent the brief's figures, never the user's text. Text the user wrote or\naccepted is not replaced.",
+        "operationId": "draft_facts_briefs__brief_id__draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft what the data shows",
         "tags": [
           "briefs"
         ]

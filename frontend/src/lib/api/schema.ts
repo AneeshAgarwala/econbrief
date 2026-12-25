@@ -52,6 +52,29 @@ export interface paths {
         patch: operations["update_brief_briefs__brief_id__patch"];
         trace?: never;
     };
+    "/briefs/{brief_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft what the data shows
+         * @description Fill in "What the data shows" with a model's sentences that passed the claim checker.
+         *
+         *     The model is sent the brief's figures, never the user's text. Text the user wrote or
+         *     accepted is not replaced.
+         */
+        post: operations["draft_facts_briefs__brief_id__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/briefs/{brief_id}/export.zip": {
         parameters: {
             query?: never;
@@ -446,6 +469,24 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AiDraftInfo
+         * @description Where automatically drafted text came from (Spec.md AI-4, AI-5).
+         */
+        AiDraftInfo: {
+            /**
+             * Claims Left Out
+             * @description Sentences removed because they could not be checked against the figures.
+             */
+            claims_left_out: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Model */
+            model: string;
+        };
+        /**
          * Axes
          * @enum {string}
          */
@@ -503,6 +544,8 @@ export interface components {
         };
         /** BriefSection */
         BriefSection: {
+            /** @description Set while the text is an AI draft that the user has not edited or accepted. */
+            ai_draft: components["schemas"]["AiDraftInfo"] | null;
             /**
              * Edited
              * @description True when generated text has been changed (BRIEF-3).
@@ -545,6 +588,12 @@ export interface components {
          * @description Changes to a brief. Anything left out stays as it is.
          */
         BriefUpdate: {
+            /**
+             * Accept Draft
+             * @description Accept the AI draft as it stands, which removes its label.
+             * @default false
+             */
+            accept_draft: boolean;
             /**
              * Sections
              * @description New text by section. Sending a section's generated text restores it.
@@ -1310,6 +1359,37 @@ export interface operations {
                 "application/json": components["schemas"]["BriefUpdate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_facts_briefs__brief_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
