@@ -9,6 +9,7 @@ and comparisons do not mix seasonal adjustments (decision of 23 December 2026).
 """
 
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 
 from app.services.transforms import Transformation
@@ -39,6 +40,11 @@ class ComparisonDef:
     id: str
     name: str
     views: tuple[ViewDef, ...]  # the first view is the default
+    # Why the series are compared, and a warning against causal reading (COMP-4). Drafted
+    # from `references` (keys of guidance_data.REFERENCES). Set `reviewed_on` to approve it.
+    context_note: str
+    references: tuple[str, ...]
+    reviewed_on: date | None = None
 
 
 # Shorter names for direct line labels and Excel sheet names, where the series name is long.
@@ -72,6 +78,13 @@ COMPARISONS = (
                 ),
             ),
         ),
+        "These series are often compared because the Reserve Bank of Australia (RBA) sets the "
+        "cash rate target with the aim of keeping annual CPI inflation between 2 and 3%. The "
+        "chart shows how the two have moved, and not what effect either had on the other. "
+        "Decisions look ahead and weigh many other factors, and policy takes time to affect "
+        "the economy. Inflation also changes for reasons unrelated to interest rates. The gap "
+        "between the lines is not a measure of the real interest rate that borrowers face.",
+        ("rba-target", "rba-cash-rate", "rba-transmission"),
     ),
     ComparisonDef(
         "unemployment-vs-wages",
@@ -86,6 +99,13 @@ COMPARISONS = (
                 ),
             ),
         ),
+        "These series are often compared because economists expect wages to grow more slowly "
+        "when many people are competing for jobs. The chart shows how the two have moved, and "
+        "does not show that one caused the other. Wage growth also reflects expected "
+        "inflation, award decisions and agreements that last several years, so it can respond "
+        "late or not at all. The unemployment rate leaves out people who want more hours. The "
+        "underemployment rate adds that part of the picture.",
+        ("rba-unemployment", "rba-full-employment", "abs-wpi"),
     ),
     ComparisonDef(
         "cash-rate-vs-housing-rates",
@@ -101,6 +121,14 @@ COMPARISONS = (
                 ),
             ),
         ),
+        "These series are often compared to see how changes in the cash rate reach home "
+        "borrowers. The cash rate has a strong influence on lending rates, but it is not the "
+        "only one. Banks' other funding costs, competition and the risk of loans also matter, "
+        "so the gap between the lines changes over time. That gap is not the banks' profit "
+        "margin. The standard variable rate is an advertised rate, while the outstanding rate "
+        "is what existing borrowers pay on average. Movement at the same time does not show "
+        "that one change caused another.",
+        ("rba-transmission", "rba-funding", "rba-lending-box"),
     ),
     ComparisonDef(
         "gdp-vs-employment",
@@ -124,5 +152,13 @@ COMPARISONS = (
                 Axes.DUAL,
             ),
         ),
+        "These series are often compared to see whether output and jobs are growing together. "
+        "When output grows faster than employment, each worker is producing more on average, "
+        "or people are working longer hours. The chart does not show which. It also does not "
+        "show that growth in one caused growth in the other. The two come from different "
+        "sources: the national accounts and a household survey. Both are revised, so the "
+        "latest periods can change. Real GDP is quarterly and employment is monthly, and each "
+        "is shown at its own frequency.",
+        ("rba-growth", "abs-na", "abs-lf"),
     ),
 )

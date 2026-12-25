@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useIndicator } from "@/lib/api/queries";
 import { formatDate, formatValue } from "@/lib/format";
 
+import { IndicatorGuidance } from "./IndicatorGuidance";
 import { IndicatorComparisons } from "./IndicatorComparisons";
 import { ErrorMessage, Loading } from "./QueryStatus";
 import { SeriesExplorer } from "./SeriesExplorer";
@@ -67,6 +68,8 @@ export function IndicatorView({ indicatorId }: { indicatorId: string }) {
       )}
 
       <SeriesExplorer series={data.series} />
+
+      <IndicatorGuidance guidance={data.guidance} series={data.series} />
 
       <IndicatorComparisons indicatorId={data.id} />
 

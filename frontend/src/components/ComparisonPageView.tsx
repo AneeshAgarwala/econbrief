@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useComparison } from "@/lib/api/queries";
 
 import { ComparisonExplorer } from "./ComparisonExplorer";
+import { AwaitingReview, References } from "./References";
 import { ErrorMessage, Loading } from "./QueryStatus";
 
 export function ComparisonPageView({ comparisonId }: { comparisonId: string }) {
@@ -36,7 +37,20 @@ export function ComparisonPageView({ comparisonId }: { comparisonId: string }) {
           </span>
         ))}
       </p>
+      <section aria-labelledby="context-heading" className="flex flex-col gap-2">
+        <h2 id="context-heading" className="text-lg font-semibold">
+          Why these are compared
+        </h2>
+        {data.awaiting_review && <AwaitingReview />}
+        <p className="text-zinc-700 dark:text-zinc-300">{data.context_note}</p>
+      </section>
       <ComparisonExplorer comparison={data} />
+      <section aria-labelledby="references-heading" className="flex flex-col gap-2">
+        <h2 id="references-heading" className="text-lg font-semibold">
+          Official notes
+        </h2>
+        <References references={data.references} />
+      </section>
     </>
   );
 }

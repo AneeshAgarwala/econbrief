@@ -21,26 +21,13 @@ from app.schemas.catalogue import (
 )
 from app.services.catalogue_data import ABS, all_series
 from app.services.comparisons_data import short_label
+from app.services.guidance import build_guidance
 from app.services.ingest import abs as abs_source
 from app.services.ingest import rba as rba_source
 from app.services.observations import latest_release, latest_with_precision
+from app.services.periods import period_label
 from app.services.series_types import TYPE_LABELS, series_type
 from app.services.transforms import available, label
-
-_MONTHS = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
 
 FREQUENCY_NAMES = {"M": "monthly", "Q": "quarterly"}
 
@@ -50,17 +37,6 @@ _SERIES_ORDER = {s.id: i for i, (_, s) in enumerate(all_series())}
 
 class NotFoundError(LookupError):
     """Raised when a requested theme, indicator or series does not exist."""
-
-
-def period_label(period_start: date, frequency: str) -> str:
-    """Label a period following ABS conventions (Brand.md §3.2).
-
-    'November 2026' for a month, 'September quarter 2026' for a quarter.
-    """
-    if frequency == "Q":
-        end_month = period_start.month + 2
-        return f"{_MONTHS[end_month - 1]} quarter {period_start.year}"
-    return f"{_MONTHS[period_start.month - 1]} {period_start.year}"
 
 
 def display_value(value: Decimal, decimals: int | None) -> str:
@@ -165,6 +141,7 @@ def get_indicator(session: Session, indicator_id: str) -> IndicatorDetail:
         theme_id=indicator.theme_id,
         theme_name=indicator.theme.name,
         series=series_info,
+        guidance=build_guidance(indicator.id, {s.id: s.frequency for s in indicator.series}),
     )
 
 

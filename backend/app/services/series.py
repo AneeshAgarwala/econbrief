@@ -19,10 +19,11 @@ from app.services.catalogue import (
     NotFoundError,
     build_series_info,
     display_value,
-    period_label,
 )
 from app.services.charts import ChartText, line_chart
+from app.services.guidance_data import breaks_for
 from app.services.observations import current_observations
+from app.services.periods import period_label
 from app.services.transforms import (
     CALCULATED_NOTE,
     DISPLAY_DECIMALS,
@@ -150,7 +151,9 @@ def get_observations(
         subtitle=text.subtitle,
         note=note,
         observations=rows,
-        chart=line_chart(info.name, text, rows),
+        chart=line_chart(
+            info.name, text, rows, series.frequency, breaks_for(indicator.id, series.id)
+        ),
     )
 
 

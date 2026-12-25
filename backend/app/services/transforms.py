@@ -16,6 +16,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from app.services.observations import CurrentObservation
+from app.services.periods import MONTHS_PER_PERIOD, add_months
 
 
 class Transformation(StrEnum):
@@ -39,7 +40,6 @@ CALCULATED_NOTE = (
 )
 
 _PERIOD_NAMES = {"M": "month", "Q": "quarter"}
-_MONTHS_PER_PERIOD = {"M": 1, "Q": 3}
 
 
 def available(unit: str) -> list[Transformation]:
@@ -58,16 +58,11 @@ def label(transformation: Transformation, frequency: str) -> str:
     return "Level"
 
 
-def _months_back(day: date, months: int) -> date:
-    index = day.year * 12 + day.month - 1 - months
-    return date(index // 12, index % 12 + 1, day.day)
-
-
 def comparison_period(period_start: date, frequency: str, transformation: Transformation) -> date:
     """The period a % change compares with."""
     if transformation is Transformation.YEAR_EARLIER:
-        return _months_back(period_start, 12)
-    return _months_back(period_start, _MONTHS_PER_PERIOD[frequency])
+        return add_months(period_start, -12)
+    return add_months(period_start, -MONTHS_PER_PERIOD[frequency])
 
 
 @dataclass(frozen=True)

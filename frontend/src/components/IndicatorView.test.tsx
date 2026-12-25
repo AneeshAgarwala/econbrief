@@ -80,6 +80,50 @@ describe("IndicatorView", () => {
     expect(within(series).getByText("No data yet")).toBeInTheDocument();
   });
 
+  it("shows guidance, known breaks and official notes, marked as a draft", async () => {
+    mockFetch({ "/indicators/unemployment-rate": unemploymentDetail });
+    renderWithClient(<IndicatorView indicatorId="unemployment-rate" />);
+
+    const about = await screen.findByRole("region", { name: "About this indicator" });
+    for (const text of ["Synthetic context.", "Synthetic definition.", "Synthetic timing."]) {
+      expect(within(about).getByText(text)).toBeInTheDocument();
+    }
+    expect(within(about).getByText("Seasonally adjusted, Trend")).toBeInTheDocument();
+    expect(within(about).getByText("monthly")).toBeInTheDocument();
+    expect(within(about).getByText("April 2020: Synthetic break.")).toBeInTheDocument();
+    expect(
+      within(about).getByText("Affects: Unemployment rate (Rate, %, trend, monthly)"),
+    ).toBeInTheDocument();
+    expect(within(about).getByRole("link", { name: "Synthetic methodology" })).toHaveAttribute(
+      "href",
+      "https://example.test/method",
+    );
+    expect(
+      within(about).getByRole("link", { name: "Archived copy of Synthetic methodology" }),
+    ).toHaveAttribute("href", "https://example.test/archive");
+    expect(within(about).getByText(/^Draft\./)).toBeInTheDocument();
+  });
+
+  it("drops the draft notice once reviewed, and says when no breaks are recorded", async () => {
+    mockFetch({
+      "/indicators/unemployment-rate": {
+        ...unemploymentDetail,
+        guidance: {
+          ...unemploymentDetail.guidance,
+          awaiting_review: false,
+          breaks: [],
+          data_origin: "Synthetic origin.",
+        },
+      },
+    });
+    renderWithClient(<IndicatorView indicatorId="unemployment-rate" />);
+
+    const about = await screen.findByRole("region", { name: "About this indicator" });
+    expect(within(about).queryByText(/^Draft\./)).not.toBeInTheDocument();
+    expect(within(about).getByText(/has not recorded any/)).toBeInTheDocument();
+    expect(within(about).getByText("Synthetic origin.")).toBeInTheDocument();
+  });
+
   it("explains when the default series has no data yet", async () => {
     mockFetch({
       "/indicators/new": {

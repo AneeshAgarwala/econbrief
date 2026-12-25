@@ -6,12 +6,15 @@ The same spec is rendered in the browser (react-vega) and, from Phase 4, in expo
 
 import textwrap
 from dataclasses import dataclass
+from datetime import date
 from itertools import pairwise
 from typing import Any
 
 from app.schemas.catalogue import ObservationRow, SeriesInfo
 from app.schemas.comparisons import ComparisonView, MemberObservations
 from app.services.comparisons_data import Axes
+from app.services.guidance_data import BreakDef
+from app.services.periods import MONTHS_PER_PERIOD, add_months, period_label
 
 VEGA_LITE_SCHEMA = "https://vega.github.io/schema/vega-lite/v6.json"
 
@@ -75,6 +78,66 @@ HOVER_PARAM: dict[str, Any] = {
 }
 
 
+def _missing_periods(rows: list[ObservationRow], frequency: str) -> list[date]:
+    """Periods with no row between the first and last ones, e.g. while a survey was suspended.
+
+    Each is charted as a null, so that the line breaks and is not drawn across the gap.
+    """
+    step = MONTHS_PER_PERIOD[frequency]
+    out = []
+    for before, after in pairwise(r.period_start for r in rows):
+        day = add_months(before, step)
+        while day < after:
+            out.append(day)
+            day = add_months(day, step)
+    return out
+
+
+def _break_layers(breaks: list[tuple[int, BreakDef]]) -> list[dict[str, Any]]:
+    """A dashed line with a number at the first period of each break (Spec.md EXPL-6)."""
+    if not breaks:
+        return []
+    values = [
+        {"date": b.start.isoformat(), "number": str(n), "label": b.label, "note": b.note}
+        for n, b in breaks
+    ]
+    tooltip = [{"field": "label", "title": "Break"}, {"field": "note", "title": "Note"}]
+    return [
+        {
+            "data": {"values": values},
+            "mark": {
+                "type": "rule",
+                "color": TEXT_MUTED,
+                "strokeDash": [3, 3],
+                "strokeWidth": 1,
+            },
+            "encoding": {"x": X_ENCODING, "tooltip": tooltip},
+        },
+        *(
+            {
+                "data": {"values": [value]},
+                "mark": {
+                    "type": "text",
+                    "align": "left",
+                    "baseline": "top",
+                    "dx": 3,
+                    "fontSize": 11,
+                    "fontWeight": "bold",
+                    "color": TEXT_MUTED,
+                },
+                "encoding": {
+                    "x": X_ENCODING,
+                    # Alternate heights, so that close breaks do not read as one number.
+                    "y": {"value": 12 * (i % 2)},
+                    "text": {"field": "number"},
+                    "tooltip": tooltip,
+                },
+            }
+            for i, value in enumerate(values)
+        ),
+    ]
+
+
 def _source_layer(lines: list[str]) -> dict[str, Any]:
     """The source line(s), bottom left, below the axis labels (Brand.md §6)."""
     return {
@@ -95,13 +158,15 @@ def _source_layer(lines: list[str]) -> dict[str, Any]:
     }
 
 
-def alt_text(title: str, text: ChartText, rows: list[ObservationRow]) -> str:
+def alt_text(
+    title: str, text: ChartText, rows: list[ObservationRow], missing: int = 0, breaks: str = ""
+) -> str:
     """A plain description of what the chart shows, with no interpretation."""
     shown = [row for row in rows if row.value is not None]
     if not shown:
         return f"Chart of {title} ({text.subtitle}). There are no observations to show."
     first, last = shown[0], shown[-1]
-    gaps = len(rows) - len(shown)
+    gaps = len(rows) - len(shown) + missing
     gap_note = (
         f" {gaps} {'period has' if gaps == 1 else 'periods have'} no value and "
         f"{'is' if gaps == 1 else 'are'} left as a gap."
@@ -111,12 +176,20 @@ def alt_text(title: str, text: ChartText, rows: list[ObservationRow]) -> str:
     return (
         f"Line chart of {title} ({text.subtitle}), from {first.period_label} "
         f"to {last.period_label}. The latest value is {last.display_value} {text.unit} "
-        f"in {last.period_label}.{gap_note}"
+        f"in {last.period_label}.{gap_note}{breaks}"
     )
 
 
-def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[str, Any]:
+def line_chart(
+    title: str,
+    text: ChartText,
+    rows: list[ObservationRow],
+    frequency: str,
+    breaks: list[BreakDef] | None = None,
+) -> dict[str, Any]:
     """A single-series line chart with hover tooltips and a source line.
+
+    Known breaks within the range are marked with a number, listed below the source line.
 
     Plotted values are floats because Vega needs numbers. Tooltips and tables show the
     exact published text (`display_value`), so no displayed figure is rounded by the chart.
@@ -131,6 +204,23 @@ def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[
         }
         for row in rows
     ]
+    missing = _missing_periods(rows, frequency)
+    data += [
+        {
+            "date": day.isoformat(),
+            "value": None,
+            "display": "",
+            "period": period_label(day, frequency),
+        }
+        for day in missing
+    ]
+    data.sort(key=lambda d: str(d["date"]))
+    first, last = (rows[0].period_start, rows[-1].period_start) if rows else (None, None)
+    marked = list(
+        enumerate((b for b in breaks or [] if first and last and first < b.start <= last), start=1)
+    )
+    listed = [f"{n}. {period_label(b.start, frequency)}: {b.label}." for n, b in marked]
+    breaks_text = f" Marked breaks: {' '.join(listed)}" if listed else ""
     x = X_ENCODING
     y = {
         "field": "value",
@@ -170,10 +260,11 @@ def line_chart(title: str, text: ChartText, rows: list[ObservationRow]) -> dict[
     values = [float(row.value) for row in rows if row.value is not None]
     if values and min(values) < 0 < max(values):
         layers.insert(0, ZERO_RULE)
-    layers.append(_source_layer([text.source_line]))
+    layers += _break_layers(marked)
+    layers.append(_source_layer([text.source_line, *listed]))
     return {
         "$schema": VEGA_LITE_SCHEMA,
-        "description": alt_text(title, text, rows),
+        "description": alt_text(title, text, rows, len(missing), breaks_text),
         "title": {"text": title, "subtitle": text.subtitle, "anchor": "start"},
         "width": "container",
         "height": PLOT_HEIGHT,
@@ -249,6 +340,17 @@ def comparison_chart(
             }
             for r in rows.observations
         ]
+        data += [
+            {
+                "series": m.label,
+                "date": day.isoformat(),
+                "value": None,
+                "display": "No value",
+                "period": period_label(day, m.series.frequency),
+            }
+            for day in _missing_periods(rows.observations, m.series.frequency)
+        ]
+    data.sort(key=lambda d: str(d["date"]))  # stable: series keep their order within a date
     values = [d["value"] for d in data if d["value"] is not None]
 
     layers: list[dict[str, Any]] = []

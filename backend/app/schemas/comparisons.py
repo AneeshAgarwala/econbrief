@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.schemas.catalogue import ObservationRow, SeriesInfo, TransformationOption
+from app.schemas.catalogue import ObservationRow, Reference, SeriesInfo, TransformationOption
 from app.services.comparisons_data import Axes
 
 
@@ -49,12 +49,14 @@ class ComparisonDetail(BaseModel):
     id: str
     name: str
     views: list[ComparisonView] = Field(description="The default view first.")
-
-
-class CustomComparison(ComparisonDetail):
-    """A comparison of series the user chose (Spec.md COMP-5)."""
-
-    context_note: str = Field(description="Fixed warning against causal reading.")
+    context_note: str = Field(
+        description="Why the series are compared, and a warning against causal reading (COMP-4). "
+        "For chosen series (COMP-5), a fixed warning."
+    )
+    references: list[Reference] = Field(description="Official pages the note draws on.")
+    awaiting_review: bool = Field(
+        description="True until the note has been checked against its references (GUID-3)."
+    )
 
 
 class MemberObservations(BaseModel):

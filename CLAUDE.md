@@ -6,7 +6,7 @@ Guidance for AI coding assistants working in this repository.
 
 EconBrief is a research tool for Australian economic data, built for economists and researchers. It covers three steps: find ABS and RBA indicators, explore them with their methodology and limitations alongside, and export cited **indicator briefs**. The project is a pilot: built to product quality, and validated by its creator.
 
-**Status:** Phase 1 (data foundation) complete. Phase 2 (exploration) in progress: theme, search and indicator pages (DISC-1 to DISC-3) and the chart, data table, CSV download, seasonal adjustment switch and transformations (EXPL-1 to EXPL-5), the predefined comparisons (COMP-1 to COMP-3) and the Compare page with Excel export (COMP-5, COMP-6) are done. The Phase 2 exit check passed locally on 24 December 2026. Phase 3 (guidance) is next.
+**Status:** Phase 1 (data foundation) complete. Phase 2 (exploration) in progress: theme, search and indicator pages (DISC-1 to DISC-3) and the chart, data table, CSV download, seasonal adjustment switch and transformations (EXPL-1 to EXPL-5), the predefined comparisons (COMP-1 to COMP-3) and the Compare page with Excel export (COMP-5, COMP-6) are done. The Phase 2 exit check passed locally on 24 December 2026. Phase 3 (guidance) is built (GUID-1, GUID-2, GUID-4, COMP-4, EXPL-6), but its text is a draft until the creator reviews it (GUID-3). Never set a `reviewed_on` date on the creator's behalf.
 
 ## Read first
 

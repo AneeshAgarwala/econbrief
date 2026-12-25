@@ -101,6 +101,43 @@ class SeriesInfo(BaseModel):
     )
 
 
+class Reference(BaseModel):
+    """An official page that guidance draws on (Spec.md GUID-4)."""
+
+    title: str
+    publisher: str
+    url: str
+    archive_url: str | None = Field(
+        description="An archived copy of the page, when that is the version that was read."
+    )
+
+
+class SeriesBreak(BaseModel):
+    """A known break or methodology change (Spec.md GUID-1, EXPL-6)."""
+
+    start: date = Field(description="First period affected.")
+    period_label: str
+    label: str = Field(description="Short text, as shown on the chart.")
+    note: str
+    series_ids: list[str] = Field(description="The indicator's series that are affected.")
+
+
+class Guidance(BaseModel):
+    """Curated guidance for an indicator (Spec.md GUID-1 to GUID-4)."""
+
+    definition: str
+    release_timing: str
+    data_origin: str | None = Field(
+        description="Who produces the data, when that is not only the publisher."
+    )
+    context: str = Field(description="Why it matters, how it is used and its main limitation.")
+    breaks: list[SeriesBreak] = Field(description="In date order; empty if none are recorded.")
+    references: list[Reference]
+    awaiting_review: bool = Field(
+        description="True until the text has been checked against its references (GUID-3)."
+    )
+
+
 class IndicatorDetail(BaseModel):
     id: str
     name: str
@@ -108,6 +145,7 @@ class IndicatorDetail(BaseModel):
     theme_id: str
     theme_name: str
     series: list[SeriesInfo] = Field(description="Default series first.")
+    guidance: Guidance
 
 
 class SeriesOption(BaseModel):

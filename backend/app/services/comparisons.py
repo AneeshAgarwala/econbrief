@@ -19,6 +19,7 @@ from app.schemas.comparisons import (
 from app.services.catalogue import FREQUENCY_NAMES, NotFoundError, build_series_info
 from app.services.charts import comparison_chart
 from app.services.comparisons_data import COMPARISONS, Axes, ComparisonDef, ViewDef
+from app.services.guidance import build_references
 from app.services.series import check_range, load_series, transformed_rows, view_text
 from app.services.transforms import Transformation, available
 
@@ -151,7 +152,14 @@ def build_view(session: Session, view: ViewDef) -> ComparisonView:
 
 def get_comparison(session: Session, comparison_id: str) -> ComparisonDetail:
     c = _find(comparison_id)
-    return ComparisonDetail(id=c.id, name=c.name, views=[build_view(session, v) for v in c.views])
+    return ComparisonDetail(
+        id=c.id,
+        name=c.name,
+        views=[build_view(session, v) for v in c.views],
+        context_note=c.context_note,
+        references=build_references(c.references),
+        awaiting_review=c.reviewed_on is None,
+    )
 
 
 def get_observations(

@@ -13,10 +13,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_session
 from app.main import create_app
-from app.services.catalogue import display_value, period_label
+from app.services.catalogue import display_value
 from app.services.catalogue_data import INDICATORS, SEARCH_KEYWORDS
 from app.services.ingest import abs as abs_source
 from app.services.ingest import rba as rba_source
+from app.services.periods import period_label
 from tests.conftest import store_values
 
 FIRST = datetime(2026, 12, 1, tzinfo=UTC)

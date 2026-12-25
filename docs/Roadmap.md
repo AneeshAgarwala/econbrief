@@ -70,12 +70,13 @@ Completed 18 December 2026.
 
 ## Phase 3: Economic guidance
 
-- [ ] Guidance content model and API → GUID-1
-- [ ] Write the metadata and context paragraph for every indicator, following Brand.md §3–4 → GUID-2, GUID-3
-- [ ] Context notes for each predefined comparison → COMP-4
-- [ ] Links to official explanatory notes → GUID-4
-- [ ] Annotate series breaks on charts (Data_catalogue.md §4) → EXPL-6
-- [ ] Self-review every guidance block against its official source and log any corrections
+- [x] Guidance content model and API → GUID-1 (`services/guidance_data.py`, `services/guidance.py`; defined in code, like the comparisons)
+- [x] Draft the metadata and context paragraph for every indicator, following Brand.md §3–4 → GUID-2. GUID-3 is met only once the self-review below is done.
+- [x] Draft context notes for each predefined comparison → COMP-4 (also awaiting self-review)
+- [x] Links to official explanatory notes → GUID-4
+- [x] Annotate series breaks on single-series charts (Data_catalogue.md §4) → EXPL-6. Missing periods now break the line in every chart.
+- [ ] Recheck the ABS links once the ABS website is back (expected 4 January 2027). They were read as archived copies on 24 December 2026.
+- [ ] Self-review every guidance block against its official source and log any corrections. Set `reviewed_on` on each block (`guidance_data.py`, `comparisons_data.py`) to remove its draft notice.
 
 **Exit:** every indicator and comparison has guidance, checked against official explanatory notes, with no known errors outstanding.
 

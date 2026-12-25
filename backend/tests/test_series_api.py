@@ -249,9 +249,16 @@ def test_previous_period_change_leaves_gaps_unfilled(client: TestClient) -> None
     line = next(layer for layer in _layers(chart) if layer["mark"]["type"] == "line")
     assert line["encoding"]["y"]["title"] == "%"
     assert line["mark"]["invalid"] == "break-paths-show-domains"
-    assert _layers(chart)[-1]["mark"]["text"].endswith("% change calculated by EconBrief.")
+    source_lines = _layers(chart)[-1]["mark"]["text"]
+    assert any(t.endswith("% change calculated by EconBrief.") for t in source_lines)
     assert _layers(chart)[0]["mark"]["type"] == "rule"  # changes cross zero
-    assert chart["description"].endswith("1 period has no value and is left as a gap.")
+    # March 2025 has no row in the source, and June 2025 has nothing to compare with.
+    assert "2 periods have no value and are left as a gap." in chart["description"]
+    # The start of the monthly CPI is a recorded break within the range.
+    assert source_lines[-1] == "1. December quarter 2025: Monthly CPI starts."
+    assert chart["description"].endswith(
+        "Marked breaks: 1. December quarter 2025: Monthly CPI starts."
+    )
 
 
 def test_year_earlier_change_uses_history_before_the_range(client: TestClient) -> None:

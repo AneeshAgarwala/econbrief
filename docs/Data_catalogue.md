@@ -110,17 +110,20 @@ Columns are: ID, source, dataset or table, key, frequency, adjustment, unit, fir
 
 ## 4. Known methodology issues
 
-These should feed into each indicator's guidance (Spec.md GUID-1) and the series-break annotations on charts (EXPL-6) in Phase 3.
+These feed into each indicator's guidance (Spec.md GUID-1) and the series-break annotations on charts (EXPL-6). The breaks and their official references are recorded in `backend/app/services/guidance_data.py`. "Drafted" means taken from the official notes and awaiting the creator's review.
 
 | Indicator(s) | Issue | Status |
 |---|---|---|
 | CPI | The ABS moved to a complete monthly CPI, with reference base Sep 2025 = 100. The Monthly CPI Indicator (`CPI_M`) ended in September 2025. | ✅ Verified |
-| CPI | Rebasing and past methodology changes (e.g. the GST introduction in 2000) | ⬜ To document in Phase 3 |
+| CPI | GST introduction (mid-2000), annual weight updates from the December quarter 2017, start of the complete monthly CPI (October 2025) | 🟡 Drafted |
 | Job vacancies | Five missing quarters from 2008 Q3, during the survey suspension. Ingestion reports them as an allowed gap. | ✅ Verified |
 | Housing lending rates | F6 (new data collection) starts July 2019. F5 is an advertised indicator rate, not the rate actually paid. | ✅ Verified |
 | Bond yields | The current F2.1 table starts in 2013. Earlier history is in separate RBA historical files, which are not ingested. | ✅ Verified |
-| Labour Force | Sample redesigns, the COVID-19 period, revisions to seasonal factors | ⬜ To document in Phase 3 |
-| National Accounts | Annual benchmark revisions, chain-volume re-referencing | ⬜ To document in Phase 3 |
+| Labour Force | Supplementary survey effect (July 2014 to April 2026), the COVID-19 period (from April 2020), survey modernisation (May to September 2026). Earlier redesigns are not recorded. | 🟡 Drafted |
+| Wage Price Index | Forward-factor seasonal adjustment, June quarter 2020 to March quarter 2022 | 🟡 Drafted |
+| Job vacancies | Redesigned sample from November 2009; small employers modelled from November 2023 | 🟡 Drafted |
+| National Accounts | Annual balancing of the GDP measures from 1994-95; revisions | 🟡 Drafted |
+| National Accounts | Chain-volume re-referencing in the September quarter 2026 release | ⬜ Not confirmed: the ABS page was offline on 24 December 2026 |
 
 ---
 

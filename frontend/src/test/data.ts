@@ -87,6 +87,30 @@ export const unemploymentDetail: IndicatorDetail = {
   theme_id: "labour",
   theme_name: "Employment and the labour market",
   series: [saSeries, trendSeries],
+  guidance: {
+    definition: "Synthetic definition.",
+    release_timing: "Synthetic timing.",
+    data_origin: null,
+    context: "Synthetic context.",
+    breaks: [
+      {
+        start: "2020-04-01",
+        period_label: "April 2020",
+        label: "Synthetic break",
+        note: "Synthetic break note.",
+        series_ids: ["unemployment-rate-trend"],
+      },
+    ],
+    references: [
+      {
+        title: "Synthetic methodology",
+        publisher: "Synthetic publisher",
+        url: "https://example.test/method",
+        archive_url: "https://example.test/archive",
+      },
+    ],
+    awaiting_review: true,
+  },
 };
 
 /** A synthetic index series that offers % changes. */
@@ -196,6 +220,16 @@ export const comparisonDetail: ComparisonDetail = {
   id: "synthetic-comparison",
   name: "Synthetic index vs unemployment rate",
   views: [sharedView, dualView],
+  context_note: "Synthetic context note.",
+  references: [
+    {
+      title: "Synthetic explainer",
+      publisher: "Synthetic publisher",
+      url: "https://example.test/explainer",
+      archive_url: null,
+    },
+  ],
+  awaiting_review: true,
 };
 
 export function comparisonData(

@@ -33,7 +33,7 @@ flowchart LR
 | **Services** | Business logic (see 2.1) | `backend/app/services/` |
 | **Models** | SQLAlchemy ORM models | `backend/app/models/` |
 | **Ingestion CLI** | Fetch → parse → validate → store, one source at a time | `backend/app/services/ingest/` + CLI entry point |
-| **Database** | Series, observations, metadata, guidance, briefs, run logs | SQLite (`data/econbrief.db`) |
+| **Database** | Series, observations, metadata, briefs, run logs | SQLite (`data/econbrief.db`) |
 
 ### 2.1 Service modules
 
@@ -49,6 +49,8 @@ flowchart LR
 | `comparisons.py` | Predefined comparisons and compatibility rules |
 | `series_types.py`, `custom_comparisons.py` | Series types, and comparisons of series the user chooses |
 | `workbook.py` | Excel export of a comparison of chosen series |
+| `guidance_data.py`, `guidance.py` | Curated guidance, known breaks and official references |
+| `periods.py` | Period labels and arithmetic |
 | `charts.py` | Builds Vega-Lite specs ✅ shared by the frontend and exports |
 | `briefs.py` | Assembling and editing briefs |
 | `export.py` | Rendering Markdown, PDF, PNG/SVG and CSV |
@@ -75,7 +77,7 @@ erDiagram
     SOURCE { string id PK; string name; string base_url; string licence; string attribution }
     THEME { string id PK; string name; int sort_order }
     INDICATOR { string id PK; string theme_id FK; string name; string description }
-    GUIDANCE { string indicator_id PK; text definition; text context_paragraph; text limitations; json known_breaks; json references }
+    GUIDANCE { string indicator_id PK "defined in code, not a table"; text definition; text release_timing; text data_origin; text context; json breaks; json references; date reviewed_on }
     SERIES { string id PK; string indicator_id FK; string source_id FK; string source_key; string unit; string frequency; string seasonal_adjustment }
     RELEASE { string id PK; string series_id FK; datetime retrieved_at; string release_tag; string run_id FK }
     OBSERVATION { string series_id FK; date period_start; numeric value; string release_id FK }
@@ -125,9 +127,9 @@ sequenceDiagram
 
 ### 4.2 Exploring and comparing
 
-1. The frontend requests `/indicators/{id}` (metadata and guidance) and `/series/{id}/observations`.
+1. The frontend requests `/indicators/{id}` (metadata and guidance) and `/series/{id}/observations`. Guidance is defined in code (`guidance_data.py`) and not stored in the database, for the same reasons as comparisons. A block with no `reviewed_on` date is returned with `awaiting_review: true`.
 2. The backend applies the requested transformation in `transforms.py` and returns the data plus a Vega-Lite spec ✅ (confirmed 21 December 2026). The frontend only renders the spec with `react-vega`. Today: `GET /series/{id}/observations?start&end&transform` and `GET /series/{id}/observations.csv` with the same parameters. `transform` is `level` (default), `pct_change_previous` or `pct_change_year`; each series lists the ones it offers (Spec.md EXPL-5 rules).
-3. For a comparison, `comparisons.py` checks compatibility, decides how units are handled (convert to % change, or dual axis with a warning) and returns both series at their native frequencies. Today: `GET /comparisons?indicator`, `GET /comparisons/{id}` (views, units, shared period, warnings) and `GET /comparisons/{id}/observations?view&start&end` (each series' rows and the chart). Comparisons are defined in code (`comparisons_data.py`) and are not stored in the database: they are curated and read-only, and nothing queries them by SQL. Each comparison has one or more views, each listing its series, their transformations and whether they share an axis. Context notes (COMP-4) will join these definitions in Phase 3.
+3. For a comparison, `comparisons.py` checks compatibility, decides how units are handled (convert to % change, or dual axis with a warning) and returns both series at their native frequencies. Today: `GET /comparisons?indicator`, `GET /comparisons/{id}` (views, units, shared period, warnings) and `GET /comparisons/{id}/observations?view&start&end` (each series' rows and the chart). Comparisons are defined in code (`comparisons_data.py`) and are not stored in the database: they are curated and read-only, and nothing queries them by SQL. Each comparison has one or more views, each listing its series, their transformations and whether they share an axis. Each comparison also has a context note and references (COMP-4).
 4. For series the user chooses (COMP-5), `GET /series` lists every series with its type, and `GET /compare`, `GET /compare/observations` and `GET /compare/export.xlsx` take `series` two to four times. `custom_comparisons.py` checks the selection, builds the views and reuses the same code as predefined comparisons. An incompatible selection returns 422 with the reason. Nothing is stored: the selection lives in the page URL.
 
 ### 4.3 AI factual drafting

@@ -303,10 +303,25 @@ export interface components {
         Axes: "shared" | "dual";
         /** ComparisonDetail */
         ComparisonDetail: {
+            /**
+             * Awaiting Review
+             * @description True until the note has been checked against its references (GUID-3).
+             */
+            awaiting_review: boolean;
+            /**
+             * Context Note
+             * @description Why the series are compared, and a warning against causal reading (COMP-4). For chosen series (COMP-5), a fixed warning.
+             */
+            context_note: string;
             /** Id */
             id: string;
             /** Name */
             name: string;
+            /**
+             * References
+             * @description Official pages the note draws on.
+             */
+            references: components["schemas"]["Reference"][];
             /**
              * Views
              * @description The default view first.
@@ -416,24 +431,36 @@ export interface components {
             warning: string | null;
         };
         /**
-         * CustomComparison
-         * @description A comparison of series the user chose (Spec.md COMP-5).
+         * Guidance
+         * @description Curated guidance for an indicator (Spec.md GUID-1 to GUID-4).
          */
-        CustomComparison: {
+        Guidance: {
             /**
-             * Context Note
-             * @description Fixed warning against causal reading.
+             * Awaiting Review
+             * @description True until the text has been checked against its references (GUID-3).
              */
-            context_note: string;
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
+            awaiting_review: boolean;
             /**
-             * Views
-             * @description The default view first.
+             * Breaks
+             * @description In date order; empty if none are recorded.
              */
-            views: components["schemas"]["ComparisonView"][];
+            breaks: components["schemas"]["SeriesBreak"][];
+            /**
+             * Context
+             * @description Why it matters, how it is used and its main limitation.
+             */
+            context: string;
+            /**
+             * Data Origin
+             * @description Who produces the data, when that is not only the publisher.
+             */
+            data_origin: string | null;
+            /** Definition */
+            definition: string;
+            /** References */
+            references: components["schemas"]["Reference"][];
+            /** Release Timing */
+            release_timing: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -456,6 +483,7 @@ export interface components {
         IndicatorDetail: {
             /** Description */
             description: string;
+            guidance: components["schemas"]["Guidance"];
             /** Id */
             id: string;
             /** Name */
@@ -574,12 +602,55 @@ export interface components {
              */
             value: string | null;
         };
+        /**
+         * Reference
+         * @description An official page that guidance draws on (Spec.md GUID-4).
+         */
+        Reference: {
+            /**
+             * Archive Url
+             * @description An archived copy of the page, when that is the version that was read.
+             */
+            archive_url: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
         /** SearchResults */
         SearchResults: {
             /** Query */
             query: string;
             /** Results */
             results: components["schemas"]["IndicatorSummary"][];
+        };
+        /**
+         * SeriesBreak
+         * @description A known break or methodology change (Spec.md GUID-1, EXPL-6).
+         */
+        SeriesBreak: {
+            /**
+             * Label
+             * @description Short text, as shown on the chart.
+             */
+            label: string;
+            /** Note */
+            note: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Series Ids
+             * @description The indicator's series that are affected.
+             */
+            series_ids: string[];
+            /**
+             * Start
+             * Format: date
+             * @description First period affected.
+             */
+            start: string;
         };
         /**
          * SeriesInfo
@@ -834,7 +905,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CustomComparison"];
+                    "application/json": components["schemas"]["ComparisonDetail"];
                 };
             };
             /** @description Validation Error */

@@ -103,7 +103,7 @@ These follow the editorial style while keeping academic standards.
 | **Dual axes** | Avoid. Show them only as a fallback for predefined comparisons, with a visible warning (Spec.md). |
 | **Series labels** | Label lines directly where possible, instead of using a separate legend. |
 | **Colour** | Until there is a palette: one highlight colour for the focus series, neutral greys for context, and never colour as the only way to tell series apart. Up to four series, each with its own dash pattern. |
-| **Annotations** | Mark known series breaks and methodology changes. Policy-change markers are optional. |
+| **Annotations** | Mark known series breaks and methodology changes with a numbered dashed line, listed under the source line. Missing periods break the line and are never bridged. Policy-change markers are optional. |
 | **Accessibility** | Every chart comes with a data table and alternative text. |
 
 ---

@@ -5,7 +5,6 @@ import {
   comparePath,
   type ComparisonDetail,
   type ComparisonSummary,
-  type CustomComparison,
   getComparisonObservations,
   getObservations,
   type IndicatorDetail,
@@ -80,7 +79,7 @@ export function useSeriesList() {
 export function useCustomComparison(seriesIds: string[]) {
   return useQuery({
     queryKey: ["compare", seriesIds],
-    queryFn: () => apiGet<CustomComparison>(comparePath(seriesIds)),
+    queryFn: () => apiGet<ComparisonDetail>(comparePath(seriesIds)),
     enabled: seriesIds.length >= 2,
     // Keep the current chart, and its chosen range, while a changed selection loads.
     placeholderData: keepPreviousData,

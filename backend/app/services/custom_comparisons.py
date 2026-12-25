@@ -9,7 +9,7 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from app.models import Series
-from app.schemas.comparisons import ComparisonObservations, CustomComparison
+from app.schemas.comparisons import ComparisonDetail, ComparisonObservations
 from app.services.catalogue import NotFoundError
 from app.services.comparisons import build_observations, build_view, check_view, shown_unit
 from app.services.comparisons_data import MemberDef, ViewDef, short_label
@@ -92,13 +92,15 @@ def _name(kind: SeriesType, view: ViewDef) -> str:
     return f"{shown}: {len(view.members)} series compared"
 
 
-def get_comparison(session: Session, series_ids: list[str]) -> CustomComparison:
+def get_comparison(session: Session, series_ids: list[str]) -> ComparisonDetail:
     kind, views = _define(session, series_ids)
-    return CustomComparison(
+    return ComparisonDetail(
         id="custom",
         name=_name(kind, views[0]),
         views=[build_view(session, v) for v in views],
         context_note=CONTEXT_NOTE,
+        references=[],
+        awaiting_review=False,
     )
 
 

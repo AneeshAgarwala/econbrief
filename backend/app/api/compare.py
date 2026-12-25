@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.api.deps import SessionDep
-from app.schemas.comparisons import ComparisonObservations, CustomComparison
+from app.schemas.comparisons import ComparisonDetail, ComparisonObservations
 from app.services import custom_comparisons
 from app.services.catalogue import NotFoundError
 from app.services.custom_comparisons import IncompatibleSelectionError
@@ -39,7 +39,7 @@ def _http_errors() -> Iterator[None]:
 
 
 @router.get("", summary="Compare chosen series")
-def get_comparison(session: SessionDep, series: SeriesIds) -> CustomComparison:
+def get_comparison(session: SessionDep, series: SeriesIds) -> ComparisonDetail:
     """The views available for these series, or 422 with the reason they cannot be compared."""
     with _http_errors():
         return custom_comparisons.get_comparison(session, series)

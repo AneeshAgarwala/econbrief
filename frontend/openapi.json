@@ -11,6 +11,16 @@
       },
       "ComparisonDetail": {
         "properties": {
+          "awaiting_review": {
+            "description": "True until the note has been checked against its references (GUID-3).",
+            "title": "Awaiting Review",
+            "type": "boolean"
+          },
+          "context_note": {
+            "description": "Why the series are compared, and a warning against causal reading (COMP-4). For chosen series (COMP-5), a fixed warning.",
+            "title": "Context Note",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -18,6 +28,14 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "references": {
+            "description": "Official pages the note draws on.",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "title": "References",
+            "type": "array"
           },
           "views": {
             "description": "The default view first.",
@@ -31,7 +49,10 @@
         "required": [
           "id",
           "name",
-          "views"
+          "views",
+          "context_note",
+          "references",
+          "awaiting_review"
         ],
         "title": "ComparisonDetail",
         "type": "object"
@@ -271,38 +292,65 @@
         "title": "ComparisonView",
         "type": "object"
       },
-      "CustomComparison": {
-        "description": "A comparison of series the user chose (Spec.md COMP-5).",
+      "Guidance": {
+        "description": "Curated guidance for an indicator (Spec.md GUID-1 to GUID-4).",
         "properties": {
-          "context_note": {
-            "description": "Fixed warning against causal reading.",
-            "title": "Context Note",
-            "type": "string"
+          "awaiting_review": {
+            "description": "True until the text has been checked against its references (GUID-3).",
+            "title": "Awaiting Review",
+            "type": "boolean"
           },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "views": {
-            "description": "The default view first.",
+          "breaks": {
+            "description": "In date order; empty if none are recorded.",
             "items": {
-              "$ref": "#/components/schemas/ComparisonView"
+              "$ref": "#/components/schemas/SeriesBreak"
             },
-            "title": "Views",
+            "title": "Breaks",
             "type": "array"
+          },
+          "context": {
+            "description": "Why it matters, how it is used and its main limitation.",
+            "title": "Context",
+            "type": "string"
+          },
+          "data_origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who produces the data, when that is not only the publisher.",
+            "title": "Data Origin"
+          },
+          "definition": {
+            "title": "Definition",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "release_timing": {
+            "title": "Release Timing",
+            "type": "string"
           }
         },
         "required": [
-          "id",
-          "name",
-          "views",
-          "context_note"
+          "definition",
+          "release_timing",
+          "data_origin",
+          "context",
+          "breaks",
+          "references",
+          "awaiting_review"
         ],
-        "title": "CustomComparison",
+        "title": "Guidance",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -348,6 +396,9 @@
             "title": "Description",
             "type": "string"
           },
+          "guidance": {
+            "$ref": "#/components/schemas/Guidance"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -379,7 +430,8 @@
           "description",
           "theme_id",
           "theme_name",
-          "series"
+          "series",
+          "guidance"
         ],
         "title": "IndicatorDetail",
         "type": "object"
@@ -583,6 +635,43 @@
         "title": "ObservationRow",
         "type": "object"
       },
+      "Reference": {
+        "description": "An official page that guidance draws on (Spec.md GUID-4).",
+        "properties": {
+          "archive_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An archived copy of the page, when that is the version that was read.",
+            "title": "Archive Url"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "publisher",
+          "url",
+          "archive_url"
+        ],
+        "title": "Reference",
+        "type": "object"
+      },
       "SearchResults": {
         "properties": {
           "query": {
@@ -602,6 +691,47 @@
           "results"
         ],
         "title": "SearchResults",
+        "type": "object"
+      },
+      "SeriesBreak": {
+        "description": "A known break or methodology change (Spec.md GUID-1, EXPL-6).",
+        "properties": {
+          "label": {
+            "description": "Short text, as shown on the chart.",
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "series_ids": {
+            "description": "The indicator's series that are affected.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Series Ids",
+            "type": "array"
+          },
+          "start": {
+            "description": "First period affected.",
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "period_label",
+          "label",
+          "note",
+          "series_ids"
+        ],
+        "title": "SeriesBreak",
         "type": "object"
       },
       "SeriesInfo": {
@@ -1118,7 +1248,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CustomComparison"
+                  "$ref": "#/components/schemas/ComparisonDetail"
                 }
               }
             },
