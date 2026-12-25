@@ -8,6 +8,7 @@ import {
   getComparisonObservations,
   getObservations,
   type IndicatorDetail,
+  type IndicatorSummary,
   type SearchResults,
   type SeriesOption,
   type ThemeDetail,
@@ -23,6 +24,14 @@ export function useTheme(themeId: string) {
   return useQuery({
     queryKey: ["themes", themeId],
     queryFn: () => apiGet<ThemeDetail>(`/themes/${encodeURIComponent(themeId)}`),
+  });
+}
+
+/** One indicator for each theme, for the home page. */
+export function useKeyIndicators() {
+  return useQuery({
+    queryKey: ["indicators", { key: true }],
+    queryFn: () => apiGet<IndicatorSummary[]>("/indicators/key"),
   });
 }
 
@@ -61,6 +70,13 @@ export function useIndicatorComparisons(indicatorId: string) {
   return useQuery({
     queryKey: ["comparisons", { indicator: indicatorId }],
     queryFn: () => apiGet<ComparisonSummary[]>("/comparisons", { indicator: indicatorId }),
+  });
+}
+
+export function useComparisons() {
+  return useQuery({
+    queryKey: ["comparisons"],
+    queryFn: () => apiGet<ComparisonSummary[]>("/comparisons"),
   });
 }
 

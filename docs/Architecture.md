@@ -1,6 +1,6 @@
 # EconBrief — Architecture
 
-**Version:** 0.1 (pilot) · **Last updated:** 17 December 2026
+**Version:** 0.1 (pilot) · **Last updated:** 25 December 2026
 **Related:** [Tech_stack.md](Tech_stack.md) · [Spec.md](Spec.md) · [Data_catalogue.md](Data_catalogue.md) · [Code_standards.md](Code_standards.md)
 
 This document follows the choices in Tech_stack.md. Where those are 🟡 proposed or ⬜ open, the matching part here is marked the same way.
@@ -52,8 +52,9 @@ flowchart LR
 | `guidance_data.py`, `guidance.py` | Curated guidance, known breaks and official references |
 | `periods.py` | Period labels and arithmetic |
 | `charts.py` | Builds Vega-Lite specs ✅ shared by the frontend and exports |
+| *Not built yet (Phase 4):* | |
 | `briefs.py` | Assembling and editing briefs |
-| `export.py` | Rendering Markdown, PDF, PNG/SVG and CSV |
+| `export.py` | Rendering Markdown, PDF and PNG/SVG |
 | `llm/drafting.py`, `llm/validator.py`, `llm/prompts/` | Factual drafting and deterministic claim checking |
 
 ---
@@ -78,7 +79,7 @@ erDiagram
     THEME { string id PK; string name; int sort_order }
     INDICATOR { string id PK; string theme_id FK; string name; string description }
     GUIDANCE { string indicator_id PK "defined in code, not a table"; text definition; text release_timing; text data_origin; text context; json breaks; json references; date reviewed_on }
-    SERIES { string id PK; string indicator_id FK; string source_id FK; string source_key; string unit; string frequency; string seasonal_adjustment }
+    SERIES { string id PK; string indicator_id FK; string source_id FK; string source_key; string unit; string frequency; string seasonal_adjustment; datetime last_checked_at }
     RELEASE { string id PK; string series_id FK; datetime retrieved_at; string release_tag; string run_id FK }
     OBSERVATION { string series_id FK; date period_start; numeric value; string release_id FK }
     INGESTION_RUN { string id PK; string source_id; datetime started_at; string status; int rows_added; int rows_revised; text errors }
@@ -90,7 +91,9 @@ erDiagram
 **Key rules:**
 
 - `OBSERVATION` is unique on (`series_id`, `period_start`, `release_id`). A revision is a new row under a new release and never an update in place.
-- The "current" value is the observation from the series' latest successful release.
+- The "current" value of a period is the one from its latest release.
+- A null `value` records that the source withdrew the period in that release. The period then has no current value, and its earlier values are kept.
+- `SERIES.last_checked_at` is when the source was last read successfully, whether or not anything changed. `RELEASE.retrieved_at` is when something last changed.
 - `value` is stored as an exact decimal (decimal text in SQLite, via a SQLAlchemy type). `period_start` together with the series' `frequency` defines the period.
 - How `BRIEF` is stored depends on Tech_stack.md T5 ⬜. If briefs are not stored on the server, the table is dropped and briefs exist only on the client.
 
@@ -124,6 +127,10 @@ sequenceDiagram
     end
     I->>D: close INGESTION_RUN (status, counts)
 ```
+
+- Each series is stored before the next is fetched. A malformed file or unexpected error fails only its own series, and an interrupted run is closed as failed.
+- If more than 4 stored periods are missing from the source, nothing is stored for that series: that is more likely a broken file than a revision.
+- Revisions of more than 1 percentage point, or 5% of an index or level, are stored and reported as warnings.
 
 ### 4.2 Exploring and comparing
 
@@ -194,7 +201,7 @@ flowchart LR
 | Secrets | Environment variables only. The OpenRouter key is used only on the server. |
 | Logging | Structured logs. Ingestion runs are stored in `INGESTION_RUN`. |
 | Errors | Consistent error format from the API. The frontend shows specific, honest messages (Brand.md §5). |
-| Caching | TanStack Query on the client ✅. HTTP caching headers on observation endpoints. |
+| Caching | TanStack Query on the client ✅. Data responses carry `Cache-Control: private, max-age=60` ✅. |
 | Attribution | Source and retrieval date travel with every response and export. |
 
 ---

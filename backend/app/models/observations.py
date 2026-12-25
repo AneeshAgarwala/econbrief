@@ -48,7 +48,8 @@ class Observation(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     series_id: Mapped[str] = mapped_column(ForeignKey("series.id"), index=True)
     period_start: Mapped[date] = mapped_column(Date)
-    value: Mapped[Decimal] = mapped_column(DecimalText)
+    # Null records that the source withdrew the period in this release.
+    value: Mapped[Decimal | None] = mapped_column(DecimalText)
     # Published display precision, where the source states it (ABS DECIMALS attribute).
     decimals: Mapped[int | None] = mapped_column(Integer, nullable=True)
     release_id: Mapped[int] = mapped_column(ForeignKey("release.id"), index=True)

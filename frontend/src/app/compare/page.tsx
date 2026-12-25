@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { CompareView } from "@/components/CompareView";
 import { Loading } from "@/components/QueryStatus";
+
+export const metadata: Metadata = { title: "Compare series" };
 
 export default function ComparePage() {
   return (

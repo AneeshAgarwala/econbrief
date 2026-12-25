@@ -35,8 +35,8 @@ DISPLAY_DECIMALS = 1
 UNROUNDED_DECIMALS = 6
 
 CALCULATED_NOTE = (
-    "Calculated by EconBrief from the published values. Because those values are rounded, "
-    "this can differ slightly from a % change published by the source."
+    "Calculated by EconBrief from the published values. It can differ slightly from a % change "
+    "published by the source, for example where the published values are rounded."
 )
 
 _PERIOD_NAMES = {"M": "month", "Q": "quarter"}

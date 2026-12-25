@@ -15,13 +15,13 @@ from app.api.deps import get_session
 from app.main import create_app
 from app.services.catalogue_data import all_series
 from app.services.charts import LABEL_GAP_PX, PLOT_HEIGHT, _label_offsets
-from app.services.comparisons import InvalidComparisonError, check_view
+from app.services.comparisons import InvalidComparisonError, SeriesFacts, check_view
 from app.services.comparisons_data import COMPARISONS, Axes, MemberDef, ViewDef
 from app.services.transforms import Transformation
 from tests.conftest import store_values
 
 AT = datetime(2026, 12, 18, tzinfo=UTC)
-CATALOGUE = {s.id: (s.unit, s.seasonal_adjustment) for _, s in all_series()}
+CATALOGUE = {s.id: SeriesFacts(s.unit, s.seasonal_adjustment, s.measure) for _, s in all_series()}
 
 
 def _months(first: date, count: int, step: int = 1) -> list[date]:
@@ -99,6 +99,10 @@ def _view(*members: MemberDef, axes: Axes = Axes.SHARED) -> ViewDef:
                 axes=Axes.DUAL,
             ),
             "two axes are only",
+        ),
+        (
+            _view(MemberDef("gdp-real-level-sa", "R"), MemberDef("gdp-nominal-sa", "N")),
+            "constant and current prices",
         ),
     ],
 )
@@ -185,7 +189,9 @@ def test_shared_axis_chart_labels_lines_directly(client: TestClient) -> None:
     assert {la["encoding"]["y"]["title"] for la in lines} == {"%"}
     labels = [la for la in layers if la["mark"]["type"] == "text" and "dx" in la["mark"]]
     assert [la["mark"]["text"] for la in labels] == ["CPI, annual % change", "Cash rate target"]
-    assert chart["padding"]["right"] > 100
+    assert [i["label"] for i in chart["usermeta"]["legend"]] == [
+        la["mark"]["text"] for la in labels
+    ]
     assert "resolve" not in chart
     assert chart["description"].startswith(
         "Line chart comparing CPI, annual % change (Annual % change, %, original, quarterly) "

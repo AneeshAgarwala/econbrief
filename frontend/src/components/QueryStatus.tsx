@@ -2,7 +2,7 @@ import { ApiError } from "@/lib/api/client";
 
 export function Loading({ label }: { label: string }) {
   return (
-    <p role="status" className="text-sm text-zinc-500">
+    <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
       Loading {label}…
     </p>
   );

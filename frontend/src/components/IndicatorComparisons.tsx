@@ -20,7 +20,7 @@ export function IndicatorComparisons({ indicatorId }: { indicatorId: string }) {
             <Link href={`/comparisons/${c.id}`} className="underline underline-offset-2">
               {c.name}
             </Link>
-            <span className="text-zinc-500"> · {c.labels.join(", ")}</span>
+            <span className="text-zinc-600 dark:text-zinc-400"> · {c.labels.join(", ")}</span>
           </li>
         ))}
       </ul>

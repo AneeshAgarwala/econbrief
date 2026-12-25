@@ -59,7 +59,8 @@ def test_guidance_meets_the_rules(indicator: Any) -> None:
     g = GUIDANCE[indicator.id]
     assert g.definition and g.release_timing
     assert 100 <= len(g.context.split()) <= 150  # GUID-2
-    assert not CAUSAL.search(g.context)
+    for text in (g.context, g.definition, *(b.note for b in g.breaks)):
+        assert not CAUSAL.search(text)
     assert g.references and set(g.references) <= set(REFERENCES)
     assert [b.start for b in g.breaks] == sorted(b.start for b in g.breaks)
     frequencies = {s.id: s.frequency for s in indicator.series}
@@ -83,6 +84,7 @@ def test_references_are_official_pages() -> None:
 @pytest.mark.parametrize("comparison", COMPARISONS, ids=lambda c: c.id)
 def test_comparison_notes_warn_against_causal_reading(comparison: Any) -> None:
     assert re.search(r"not (what effect|show)", comparison.context_note)
+    assert not CAUSAL.search(comparison.context_note)
     assert set(comparison.references) <= set(REFERENCES)
 
 
@@ -92,9 +94,9 @@ def test_indicator_carries_its_guidance(client: TestClient) -> None:
     assert body["definition"].startswith("The number of jobs available")
     assert body["context"] == GUIDANCE["job-vacancies"].context
     assert [b["period_label"] for b in body["breaks"]] == [
-        "September quarter 2008",
-        "December quarter 2009",
-        "December quarter 2023",
+        "August 2008",
+        "November 2009",
+        "November 2023",
     ]
     assert body["breaks"][0]["series_ids"] == [VACANCIES]
     assert body["references"][0]["publisher"] == "Australian Bureau of Statistics"
@@ -118,6 +120,14 @@ def test_breaks_are_kept_to_the_series_they_affect() -> None:
         "sa": ["COVID-19 period", "Survey modernised"],
         "orig": ["Extra survey questions", "Survey modernised"],
     }
+
+
+def test_cpi_breaks_cover_mortgage_interest_and_gst() -> None:
+    headline = [b.label for b in breaks_for("cpi-headline", "cpi-headline-yy-q")]
+    assert headline[:2] == ["Mortgage interest removed", "GST introduced"]
+    for group in ("housing", "food", "transport"):
+        labels = [b.label for b in breaks_for(f"cpi-{group}", f"cpi-{group}-index-q")]
+        assert "GST introduced" in labels
 
 
 def test_missing_periods_break_the_line(client: TestClient) -> None:

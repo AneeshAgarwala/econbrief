@@ -67,7 +67,8 @@ def download_excel(
     only when every series has the same frequency."""
     with _http_errors():
         data = custom_comparisons.get_observations(session, series, view, start, end)
-    export = comparison_workbook(data, custom_comparisons.CONTEXT_NOTE)
+        note = custom_comparisons.context_note(session, series)
+    export = comparison_workbook(data, note)
     return Response(
         content=export.content,
         media_type=XLSX,

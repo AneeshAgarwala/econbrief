@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EconBrief",
+  title: { template: "%s | EconBrief", default: "EconBrief" },
   description: "From economic data to research insight.",
 };
 
@@ -32,7 +32,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="font-semibold tracking-tight">
               EconBrief
             </Link>
-            <nav aria-label="Main" className="ml-auto text-sm">
+            <nav aria-label="Main" className="ml-auto flex gap-4 text-sm">
+              <Link href="/comparisons" className="hover:underline">
+                Comparisons
+              </Link>
               <Link href="/compare" className="hover:underline">
                 Compare
               </Link>

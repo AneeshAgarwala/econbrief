@@ -83,8 +83,10 @@ COMPARISONS = (
         "chart shows how the two have moved, and not what effect either had on the other. "
         "Decisions look ahead and weigh many other factors, and policy takes time to affect "
         "the economy. Inflation also changes for reasons unrelated to interest rates. The gap "
-        "between the lines is not a measure of the real interest rate that borrowers face.",
-        ("rba-target", "rba-cash-rate", "rba-transmission"),
+        "between the lines is not a measure of the real interest rate that borrowers face. Until "
+        "the June quarter 1998, the CPI included mortgage interest charges, so interest rates "
+        "were then part of the CPI itself.",
+        ("rba-target", "rba-cash-rate", "rba-transmission", "rba-cpi-1998"),
     ),
     ComparisonDef(
         "unemployment-vs-wages",

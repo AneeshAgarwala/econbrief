@@ -1,6 +1,8 @@
 """Catalogue models: sources, themes, indicators and series."""
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -61,5 +63,7 @@ class Series(Base):
     seasonal_adjustment: Mapped[str] = mapped_column(String(32))
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     allow_gaps: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Last time the source was read and passed validation, whether or not anything changed.
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     indicator: Mapped[Indicator] = relationship(back_populates="series")

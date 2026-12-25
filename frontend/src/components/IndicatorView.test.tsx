@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 
-import { saSeries, unemploymentDetail } from "@/test/data";
+import { alsoLatest, saSeries, unemploymentDetail } from "@/test/data";
 import { mockFetch, renderWithClient } from "@/test/render";
 
 import { IndicatorView } from "./IndicatorView";
@@ -62,6 +62,8 @@ describe("IndicatorView", () => {
       within(latest).getByText("February 2026 · Rate, %, seasonally adjusted, monthly"),
     ).toBeInTheDocument();
     expect(within(latest).getByText("Australian Bureau of Statistics")).toBeInTheDocument();
+    expect(within(latest).getByText("21 Dec 2026")).toBeInTheDocument();
+    expect(within(latest).queryByRole("note")).not.toBeInTheDocument();
     expect(
       within(latest).getByText("Retrieved 18 Dec 2026, published 17 Dec 2026"),
     ).toBeInTheDocument();
@@ -122,6 +124,23 @@ describe("IndicatorView", () => {
     expect(within(about).queryByText(/^Draft\./)).not.toBeInTheDocument();
     expect(within(about).getByText(/has not recorded any/)).toBeInTheDocument();
     expect(within(about).getByText("Synthetic origin.")).toBeInTheDocument();
+  });
+
+  it("shows newer and calculated values, and warns when an update is due", async () => {
+    mockFetch({
+      "/indicators/unemployment-rate": {
+        ...unemploymentDetail,
+        also_latest: alsoLatest,
+        series: [{ ...saSeries, update_due: true }],
+      },
+    });
+    renderWithClient(<IndicatorView indicatorId="unemployment-rate" />);
+
+    const latest = await screen.findByRole("region", { name: "Latest value" });
+    expect(within(latest).getByText("4.4% monthly, March 2026")).toBeInTheDocument();
+    const calculated = within(latest).getByText("1.9% on a year earlier").closest("p");
+    expect(calculated).toHaveTextContent("(calculated by EconBrief)");
+    expect(within(latest).getByRole("note")).toHaveTextContent("A newer release has probably");
   });
 
   it("explains when the default series has no data yet", async () => {

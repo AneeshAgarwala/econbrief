@@ -39,6 +39,8 @@ def parse_series_csv(text: str, key: str) -> ParsedSeries:
         except InvalidOperation as e:
             raise ParseError(f"Non-numeric ABS value {raw!r} for {key}") from e
         decimals_text = (row.get("DECIMALS") or "").strip()
+        if decimals_text and not decimals_text.isdecimal():
+            raise ParseError(f"Unrecognised ABS DECIMALS {decimals_text!r} for {key}")
         observations.append(
             ParsedObservation(
                 period_start=parse_sdmx_period(row["TIME_PERIOD"], freq),

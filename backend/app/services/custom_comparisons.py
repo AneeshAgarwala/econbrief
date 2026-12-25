@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 from app.models import Series
 from app.schemas.comparisons import ComparisonDetail, ComparisonObservations
 from app.services.catalogue import NotFoundError
-from app.services.comparisons import build_observations, build_view, check_view, shown_unit
+from app.services.comparisons import SeriesFacts, build_observations, build_view, check_view
 from app.services.comparisons_data import MemberDef, ViewDef, short_label
 from app.services.series import check_range
-from app.services.series_types import TYPE_LABELS, SeriesType, series_type
+from app.services.series_types import TYPE_LABELS, SeriesType, price_basis, series_type
 from app.services.transforms import Transformation
 
 MIN_SERIES = 2
@@ -22,6 +22,13 @@ MAX_SERIES = 4  # each line needs its own style (charts.LINE_DASHES)
 
 CONTEXT_NOTE = (
     "Series that move together, or one after the other, do not show that one causes the other."
+)
+
+
+PRICE_BASIS_NOTE = (
+    "These series are valued at different prices: some with the effect of price changes "
+    "removed, and some at the prices of the time. Their levels cannot be compared, so only "
+    "annual % change is shown."
 )
 
 
@@ -59,19 +66,31 @@ def _check_compatible(chosen: list[Series]) -> SeriesType:
     return types[0]
 
 
+def _mixes_price_bases(chosen: list[Series]) -> bool:
+    return len({price_basis(s.unit, s.measure) for s in chosen} - {None}) > 1
+
+
+def context_note(session: Session, series_ids: list[str]) -> str:
+    """The fixed warning against causal reading, and why a view is missing if one is."""
+    if _mixes_price_bases(_load(session, series_ids)):
+        return f"{PRICE_BASIS_NOTE} {CONTEXT_NOTE}"
+    return CONTEXT_NOTE
+
+
 def _views(chosen: list[Series], kind: SeriesType) -> list[ViewDef]:
-    """The published values if they share a unit, then annual % change if it is offered."""
+    """The published values if they share a unit and price basis, then annual % change if
+    it is offered."""
 
     def view(view_id: str, label: str, transformation: Transformation) -> ViewDef:
         members = tuple(MemberDef(s.id, short_label(s.id, s.name), transformation) for s in chosen)
         return ViewDef(view_id, label, members)
 
     views = []
-    if len({shown_unit(s.unit, Transformation.LEVEL) for s in chosen}) == 1:
+    if len({s.unit for s in chosen}) == 1 and not _mixes_price_bases(chosen):
         views.append(view("published", "As published", Transformation.LEVEL))
     if kind in (SeriesType.INDEX, SeriesType.LEVEL):
         views.append(view("annual-change", "Annual % change", Transformation.YEAR_EARLIER))
-    catalogue = {s.id: (s.unit, s.seasonal_adjustment) for s in chosen}
+    catalogue = {s.id: SeriesFacts(s.unit, s.seasonal_adjustment, s.measure) for s in chosen}
     for v in views:
         check_view(v, catalogue)
     return views
@@ -98,7 +117,7 @@ def get_comparison(session: Session, series_ids: list[str]) -> ComparisonDetail:
         id="custom",
         name=_name(kind, views[0]),
         views=[build_view(session, v) for v in views],
-        context_note=CONTEXT_NOTE,
+        context_note=context_note(session, series_ids),
         references=[],
         awaiting_review=False,
     )

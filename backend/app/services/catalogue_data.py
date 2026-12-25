@@ -6,6 +6,9 @@ without verifying it the same way.
 """
 
 from dataclasses import dataclass, field
+from decimal import Decimal
+
+from app.services.periods import SURVEY_QUARTER
 
 ABS = "ABS"
 RBA = "RBA"
@@ -782,6 +785,48 @@ INDICATORS: tuple[IndicatorDef, ...] = (
     ),
 )
 
+# Published decimal places, for series whose source does not state them. The source files
+# drop trailing zeros ("1" for 1.0), so this is the most digits seen in each series' history.
+# Series not listed always show the same number of digits.
+_DECIMALS = {
+    "cpi-headline-index-q": 2,
+    "cpi-headline-index-m": 2,
+    "cpi-housing-index-q": 2,
+    "cpi-food-index-q": 2,
+    "cpi-transport-index-q": 2,
+    "cpi-headline-yy-m": 1,
+    "cpi-trimmed-mean-yy-q": 1,
+    "cpi-trimmed-mean-qq-q": 1,
+    "cpi-trimmed-mean-yy-m": 1,
+    "cpi-weighted-median-yy-q": 1,
+    "cpi-weighted-median-qq-q": 1,
+    "cpi-weighted-median-yy-m": 1,
+    "wpi-yy-q": 1,
+    "wpi-qq-q": 1,
+    "gdp-real-qq-sa": 1,
+    "household-saving-ratio-sa": 1,
+}
+
+
+def published_decimals(series_id: str, value: Decimal, stated: int | None) -> int | None:
+    """The source's stated precision, or the known one. Never fewer digits than were published."""
+    if stated is not None or series_id not in _DECIMALS:
+        return stated
+    exponent = value.as_tuple().exponent
+    return max(_DECIMALS[series_id], -exponent if isinstance(exponent, int) else 0)
+
+
+# Quarterly surveys of a single month, the middle one of the quarter.
+_SURVEY_QUARTER_SERIES = frozenset({"job-vacancies-sa"})
+
+
+def label_frequency(series_id: str, frequency: str) -> str:
+    """The frequency to label a series' periods with (periods.period_label)."""
+    return SURVEY_QUARTER if series_id in _SURVEY_QUARTER_SERIES else frequency
+
+
+# Indicators whose latest values are shown on the home page: one for each theme.
+KEY_INDICATORS = ("cpi-headline", "unemployment-rate", "gdp-real", "cash-rate-target")
 
 # Extra search terms per indicator: abbreviations and everyday words that do not appear
 # in the indicator's name or description (Spec.md DISC-2). Search also matches the name,
@@ -790,7 +835,7 @@ SEARCH_KEYWORDS: dict[str, tuple[str, ...]] = {
     "cpi-headline": ("CPI", "inflation", "prices", "cost of living", "headline"),
     "cpi-trimmed-mean": ("CPI", "core", "underlying"),
     "cpi-weighted-median": ("CPI", "core", "underlying"),
-    "cpi-housing": ("CPI", "rent", "rents", "housing costs"),
+    "cpi-housing": ("CPI", "rent", "rents", "housing costs", "house prices"),
     "cpi-food": ("CPI", "groceries"),
     "cpi-transport": ("CPI", "petrol", "fuel"),
     "ppi-final-demand": ("PPI", "producer prices", "business prices"),
@@ -799,9 +844,9 @@ SEARCH_KEYWORDS: dict[str, tuple[str, ...]] = {
     "participation-rate": ("jobs", "labour force"),
     "underemployment-rate": ("jobs", "spare capacity", "hours"),
     "hours-worked": ("jobs", "hours"),
-    "wage-price-index": ("WPI", "wages", "pay", "wage growth"),
+    "wage-price-index": ("WPI", "wages", "pay", "salary", "salaries", "wage growth"),
     "job-vacancies": ("jobs", "vacancies", "labour demand"),
-    "gdp-real": ("GDP", "output", "economic growth", "national accounts"),
+    "gdp-real": ("GDP", "output", "economic growth", "recession", "national accounts"),
     "gdp-per-capita": ("GDP", "living standards", "national accounts"),
     "household-consumption": ("consumption", "spending", "national accounts"),
     "business-investment": ("investment", "capex", "GFCF", "national accounts"),

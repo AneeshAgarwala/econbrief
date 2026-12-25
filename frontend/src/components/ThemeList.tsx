@@ -19,7 +19,7 @@ export function ThemeList() {
             className="block rounded border border-zinc-200 p-4 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600"
           >
             <span className="block font-medium">{theme.name}</span>
-            <span className="text-sm text-zinc-500">
+            <span className="text-sm text-zinc-600 dark:text-zinc-400">
               {theme.indicator_count} {theme.indicator_count === 1 ? "indicator" : "indicators"}
             </span>
           </Link>

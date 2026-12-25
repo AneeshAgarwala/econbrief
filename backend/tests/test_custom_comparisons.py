@@ -26,6 +26,7 @@ from tests.conftest import store_values
 AT = datetime(2026, 12, 18, tzinfo=UTC)
 GDP = "gdp-real-level-sa"
 NOMINAL = "gdp-nominal-sa"
+CONSUMPTION = "household-consumption-sa"
 EMPLOYMENT = "employment-sa"
 TRIMMED_Q = "cpi-trimmed-mean-yy-q"
 MEDIAN_M = "cpi-weighted-median-yy-m"
@@ -40,6 +41,7 @@ def client(seeded_factory: sessionmaker[Session]) -> Iterator[TestClient]:
         # Nominal GDP starts a quarter later and has no September quarter 2024.
         nominal = [(q, str(2000 + i)) for i, q in enumerate(quarters) if i not in (0, 2)]
         store_values(s, NOMINAL, nominal, AT, decimals=0)
+        store_values(s, CONSUMPTION, nominal, AT, decimals=0)
         store_values(s, EMPLOYMENT, [(m, "14000.123") for m in months], AT)
         store_values(s, TRIMMED_Q, [(q, "2.7512345678901") for q in quarters], AT)
         store_values(s, MEDIAN_M, [(m, "3.0") for m in months], AT)
@@ -136,10 +138,20 @@ def test_views_depend_on_type_and_unit(client: TestClient) -> None:
         assert all(v["axes"] == "shared" for v in body["views"])
         return [v["id"] for v in body["views"]]
 
-    assert views(GDP, NOMINAL) == ["published", "annual-change"]
+    assert views(GDP, CONSUMPTION) == ["published", "annual-change"]
+    assert views(GDP, NOMINAL) == ["annual-change"]  # constant and current prices
     assert views(GDP, EMPLOYMENT) == ["annual-change"]  # different units
     assert views("cpi-headline-index-q", "cpi-food-index-q") == ["published", "annual-change"]
     assert views(TRIMMED_Q, MEDIAN_M) == ["published"]
+
+
+def test_different_price_bases_are_explained(client: TestClient) -> None:
+    body = client.get("/compare", params={"series": [GDP, NOMINAL]}).json()
+    assert body["context_note"].startswith("These series are valued at different prices")
+    assert "do not show that one causes" in body["context_note"]
+
+    about = _book(client, series=[GDP, NOMINAL])["About"]
+    assert any("Their levels cannot be compared" in str(r[1]) for r in about.values)
 
 
 def test_name_and_note(client: TestClient) -> None:
@@ -151,7 +163,7 @@ def test_name_and_note(client: TestClient) -> None:
     data = client.get("/compare/observations", params={"series": rates}).json()
     assert data["name"] == "Interest rates: 4 series compared"
 
-    levels = {"series": [GDP, NOMINAL, "household-consumption-sa"]}
+    levels = {"series": [GDP, CONSUMPTION, "business-investment-sa"]}
     data = client.get("/compare/observations", params=levels).json()
     assert data["name"] == "Levels: 3 series compared"
     data = client.get("/compare/observations", params={**levels, "view": "annual-change"}).json()
@@ -185,19 +197,20 @@ def test_unknown_view_and_bad_range(client: TestClient) -> None:
 
 
 def test_workbook_with_one_frequency_has_a_combined_sheet(client: TestClient) -> None:
-    book = _book(client, series=[GDP, NOMINAL])
+    book = _book(client, series=[GDP, CONSUMPTION])
 
-    assert book.sheetnames == ["About", "Combined", "Real GDP", "Nominal GDP"]
+    names = ["About", "Combined", "Real GDP", "Household consumption"]
+    assert book.sheetnames == names
     rows = list(book["Combined"].values)
-    assert rows[0] == ("Period", "Period start", "Real GDP ($ million)", "Nominal GDP ($ million)")
+    assert rows[0][2:] == ("Real GDP ($ million)", "Household consumption ($ million)")
     assert rows[1] == ("March quarter 2024", datetime(2024, 1, 1), 1000, None)
     assert rows[3] == ("September quarter 2024", datetime(2024, 7, 1), 1002, None)  # gap kept
     assert rows[4][2:] == (1003, 2003)
     assert len(rows) == 1 + 8
 
-    changes = _book(client, series=[GDP, NOMINAL], view="annual-change")["Combined"]
+    changes = _book(client, series=[GDP, CONSUMPTION], view="annual-change")["Combined"]
     assert changes["C1"].value == "Real GDP (% change on a year earlier)"
-    assert len(list(book["Nominal GDP"].values)) == 5 + 6  # no row invented for the gap
+    assert len(list(book["Household consumption"].values)) == 5 + 6  # no row invented for the gap
 
 
 def test_workbook_with_two_frequencies_has_no_combined_sheet(client: TestClient) -> None:

@@ -1,17 +1,21 @@
 """Vega-Lite chart specs, following the chart conventions in Brand.md §6.
 
 The same spec is rendered in the browser (react-vega) and, from Phase 4, in exports
-(vl-convert), so a chart looks the same everywhere.
+(vl-convert). A spec is complete on its own, for exports. In the browser, the title, the
+source layer (SOURCE_LAYER) and, on narrow screens, the direct labels (LABEL_LAYER) are taken
+out of the spec and shown as text that wraps, as Vega would shrink the plot to fit them.
 """
 
 import textwrap
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from itertools import pairwise
 from typing import Any
 
 from app.schemas.catalogue import ObservationRow, SeriesInfo
 from app.schemas.comparisons import ComparisonView, MemberObservations
+from app.services.catalogue_data import label_frequency
 from app.services.comparisons_data import Axes
 from app.services.guidance_data import BreakDef
 from app.services.periods import MONTHS_PER_PERIOD, add_months, period_label
@@ -26,6 +30,23 @@ GRID = "#e4e4e7"
 PLOT_HEIGHT = 320
 # Pixels below the plot area for the source line: clears the axis labels.
 SOURCE_LINE_OFFSET = 36
+
+# Layer names that the frontend relies on (SeriesChart.tsx).
+SOURCE_LAYER = "source"
+LABEL_LAYER = "label"
+
+
+def with_unit(value: str, unit: str) -> str:
+    """A displayed value with its unit, e.g. '4.8%' or '$720,867 million'."""
+    grouped = f"{Decimal(value):,}"
+    if unit.startswith("%"):
+        return f"{grouped}{unit}"
+    if unit.startswith("$"):
+        sign, digits = ("-", grouped[1:]) if grouped.startswith("-") else ("", grouped)
+        return f"{sign}${digits}{unit[1:]}"
+    if unit.endswith(" ('000)"):
+        return f"{grouped} thousand {unit.removesuffix(" ('000)")}"
+    return grouped if unit == "index" else f"{grouped} {unit}"
 
 
 @dataclass(frozen=True)
@@ -141,6 +162,7 @@ def _break_layers(breaks: list[tuple[int, BreakDef]]) -> list[dict[str, Any]]:
 def _source_layer(lines: list[str]) -> dict[str, Any]:
     """The source line(s), bottom left, below the axis labels (Brand.md §6)."""
     return {
+        "name": SOURCE_LAYER,
         "data": {"values": [{}]},
         "mark": {
             "type": "text",
@@ -175,9 +197,22 @@ def alt_text(
     )
     return (
         f"Line chart of {title} ({text.subtitle}), from {first.period_label} "
-        f"to {last.period_label}. The latest value is {last.display_value} {text.unit} "
-        f"in {last.period_label}.{gap_note}{breaks}"
+        f"to {last.period_label}. The latest value is {with_unit(last.display_value, text.unit)} "
+        f"{_in_period(last.period_label)}.{gap_note}{breaks}"
     )
+
+
+def _in_period(period: str) -> str:
+    """'in March 2026' or 'in the September quarter 2026'."""
+    return f"in the {period}" if " quarter " in period else f"in {period}"
+
+
+def headline(name: str, unit: str, rows: list[ObservationRow]) -> str:
+    """A factual title: the latest value shown (Brand.md §6)."""
+    last = next((r for r in reversed(rows) if r.value is not None), None)
+    if last is None:
+        return name
+    return f"{name}: {with_unit(last.display_value, unit)} {_in_period(last.period_label)}"
 
 
 def line_chart(
@@ -265,7 +300,11 @@ def line_chart(
     return {
         "$schema": VEGA_LITE_SCHEMA,
         "description": alt_text(title, text, rows, len(missing), breaks_text),
-        "title": {"text": title, "subtitle": text.subtitle, "anchor": "start"},
+        "title": {
+            "text": headline(title, text.unit, rows),
+            "subtitle": text.subtitle,
+            "anchor": "start",
+        },
         "width": "container",
         "height": PLOT_HEIGHT,
         "autosize": {"type": "fit-x", "contains": "padding"},
@@ -281,7 +320,6 @@ LINE_COLOURS = (HIGHLIGHT, "#52525b", "#71717a", "#27272a")
 LINE_DASHES: tuple[list[int], ...] = ([], [6, 3], [2, 2], [8, 3, 2, 3])
 LABEL_FONT_SIZE = 11
 LABEL_GAP_PX = 14  # minimum vertical gap between direct labels
-LABEL_CHAR_PX = 6.5  # approximate width of a label character, for right padding
 SUBTITLE_WRAP = 90  # characters per subtitle line, so a warning fits a narrow chart
 
 
@@ -311,7 +349,9 @@ def comparison_alt_text(title: str, view: ComparisonView, members: list[MemberOb
         parts.append(f"{m.label} ({m.subtitle})")
         if shown:
             last = shown[-1]
-            latest.append(f"{m.label} {last.display_value} {m.unit} in {last.period_label}")
+            latest.append(
+                f"{m.label} {with_unit(last.display_value, m.unit)} {_in_period(last.period_label)}"
+            )
     if not latest:
         return f"Chart of {title}. There are no observations to show."
     axes = " on two separate axes" if view.axes is Axes.DUAL else ""
@@ -335,7 +375,7 @@ def comparison_chart(
                 "series": m.label,
                 "date": r.period_start.isoformat(),
                 "value": None if r.value is None else float(r.value),
-                "display": f"{r.display_value} {m.unit}" if r.value is not None else "No value",
+                "display": "No value" if r.value is None else with_unit(r.display_value, m.unit),
                 "period": r.period_label,
             }
             for r in rows.observations
@@ -346,7 +386,7 @@ def comparison_chart(
                 "date": day.isoformat(),
                 "value": None,
                 "display": "No value",
-                "period": period_label(day, m.series.frequency),
+                "period": period_label(day, label_frequency(m.series.id, m.series.frequency)),
             }
             for day in _missing_periods(rows.observations, m.series.frequency)
         ]
@@ -414,7 +454,6 @@ def comparison_chart(
         if last is not None:
             ends.append((i, last))
 
-    padding_right = 8
     if not dual and ends:
         offsets = _label_offsets([e["value"] for _, e in ends], min(values), max(values))
         # Labels start at the latest date of any series, so that a label of a series that
@@ -424,6 +463,7 @@ def comparison_chart(
             colour, _ = _style(i)
             layers.append(
                 {
+                    "name": f"{LABEL_LAYER}-{i}",
                     "data": {"values": [{**end, "date": latest}]},
                     "mark": {
                         "type": "text",
@@ -442,8 +482,6 @@ def comparison_chart(
                     },
                 }
             )
-        longest = max(len(m.label) for m in view.members)
-        padding_right = int(longest * LABEL_CHAR_PX) + 12
 
     sources = list(dict.fromkeys(m.series.source_line for m in view.members))
     if any(m.note for m in view.members):
@@ -460,11 +498,18 @@ def comparison_chart(
         "width": "container",
         "height": PLOT_HEIGHT,
         "autosize": {"type": "fit-x", "contains": "padding"},
-        "padding": {"left": 5, "top": 5, "bottom": 5, "right": padding_right},
         "data": {"values": data},
         "layer": layers,
         "config": CONFIG,
     }
+    if not dual:
+        # Shown in place of the direct labels where there is no room for them.
+        spec["usermeta"] = {
+            "legend": [
+                {"label": m.label, "colour": _style(i)[0], "dash": _style(i)[1]}
+                for i, m in enumerate(view.members)
+            ]
+        }
     if dual:
         spec["resolve"] = {"scale": {"y": "independent"}}
     return spec

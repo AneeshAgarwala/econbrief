@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { IndicatorView } from "@/components/IndicatorView";
 import { Loading } from "@/components/QueryStatus";
+
+export const metadata: Metadata = { title: "Indicator" };
 
 export default function IndicatorPage({ params }: PageProps<"/indicators/[id]">) {
   return (

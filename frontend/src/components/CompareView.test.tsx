@@ -1,5 +1,4 @@
 import { createEvent, fireEvent, screen, within } from "@testing-library/react";
-import { useSyncExternalStore } from "react";
 
 import type { SeriesOption } from "@/lib/api/client";
 import { comparisonData, comparisonDetail, twoRows } from "@/test/data";
@@ -14,34 +13,8 @@ vi.mock("./SeriesChart", () => ({
   ),
 }));
 
-// Next.js keeps these hooks in step with window.history; do the same here.
-const listeners = new Set<() => void>();
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/compare",
-  useSearchParams: () =>
-    new URLSearchParams(
-      useSyncExternalStore(
-        (notify) => {
-          listeners.add(notify);
-          return () => listeners.delete(notify);
-        },
-        () => window.location.search,
-      ),
-    ),
-}));
-
-beforeEach(() => {
-  const original = window.history.replaceState.bind(window.history);
-  vi.spyOn(window.history, "replaceState").mockImplementation((...args) => {
-    original(...args);
-    listeners.forEach((notify) => notify());
-  });
-});
-
 afterEach(() => {
-  vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  window.history.replaceState(null, "", "/");
 });
 
 function option(id: string, label: string, extra: Partial<SeriesOption> = {}): SeriesOption {
@@ -185,6 +158,20 @@ describe("CompareView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(window.location.search).toBe("");
     expect(screen.getByText(/Drag a series here/)).toBeInTheDocument();
+  });
+
+  it("keeps the view and range when the selection changes, until it is cleared", async () => {
+    open("?series=synthetic-index-q&series=unemployment-rate-sa&series=e&range=5y");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Series E" }));
+    expect(window.location.search).toBe(
+      "?series=synthetic-index-q&series=unemployment-rate-sa&range=5y",
+    );
+    expect(await screen.findByRole("button", { name: "5 years" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(window.location.search).toBe("");
   });
 
   it("filters by type, frequency, adjustment and theme", async () => {

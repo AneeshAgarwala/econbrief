@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { ComparisonPageView } from "@/components/ComparisonPageView";
 import { Loading } from "@/components/QueryStatus";
+
+export const metadata: Metadata = { title: "Comparison" };
 
 export default function ComparisonPage({ params }: PageProps<"/comparisons/[id]">) {
   return (

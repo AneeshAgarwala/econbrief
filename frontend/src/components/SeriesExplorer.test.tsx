@@ -17,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 const BASE = "/series/unemployment-rate-sa/observations";
 
 describe("SeriesExplorer", () => {
-  it("shows the full history by default with chart, table and CSV link", async () => {
+  it("shows ten years by default with chart, table and CSV link", async () => {
     mockFetch({ [BASE]: observationsFor(saSeries, twoRows) });
     renderWithClient(<SeriesExplorer series={[saSeries, trendSeries]} />);
 
@@ -25,11 +25,14 @@ describe("SeriesExplorer", () => {
       await screen.findByRole("img", { name: "Synthetic chart of unemployment-rate-sa" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Showing: Rate, %, seasonally adjusted, monthly")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "10 years" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByText("Data (2 periods)")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
       "href",
-      `http://127.0.0.1:8000${BASE}.csv`,
+      `http://127.0.0.1:8000${BASE}.csv?start=2016-03-01`,
     );
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(within(rows[1]!).getByText("February 2026")).toBeInTheDocument();
@@ -128,7 +131,7 @@ describe("SeriesExplorer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Custom" }));
     const from = screen.getByLabelText("From");
     const to = screen.getByLabelText("To");
-    expect(from).toHaveValue("");
+    expect(from).toHaveValue("2016-03");
     expect(to).toHaveValue("2026-02");
     fireEvent.change(from, { target: { value: "2026-01" } });
     fireEvent.change(to, { target: { value: "2026-01" } });
@@ -165,7 +168,7 @@ describe("SeriesExplorer", () => {
     const change = { id: "pct_change_year", label: "% change on a year earlier" } as const;
     const fetchMock = mockFetch({
       [path]: observationsFor(indexSeries, twoRows),
-      [`${path}?transform=pct_change_year`]: observationsFor(
+      [`${path}?start=2016-05-01&transform=pct_change_year`]: observationsFor(
         indexSeries,
         [
           { ...twoRows[0]!, value: null, display_value: "" },
@@ -194,10 +197,10 @@ describe("SeriesExplorer", () => {
     expect(within(rows[2]!).getByText("No value")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download CSV" })).toHaveAttribute(
       "href",
-      `http://127.0.0.1:8000${path}.csv?transform=pct_change_year`,
+      `http://127.0.0.1:8000${path}.csv?start=2016-05-01&transform=pct_change_year`,
     );
     expect(fetchMock).toHaveBeenLastCalledWith(
-      new URL(`http://127.0.0.1:8000${path}?transform=pct_change_year`),
+      new URL(`http://127.0.0.1:8000${path}?start=2016-05-01&transform=pct_change_year`),
     );
   });
 
@@ -216,10 +219,14 @@ describe("SeriesExplorer", () => {
     const indexPath = "/series/synthetic-index-q/observations";
     mockFetch({
       [indexPath]: observationsFor(indexSeries, twoRows),
-      [`${indexPath}?transform=pct_change_previous`]: observationsFor(indexSeries, twoRows, {
-        id: "pct_change_previous",
-        label: "% change on previous quarter",
-      }),
+      [`${indexPath}?start=2016-05-01&transform=pct_change_previous`]: observationsFor(
+        indexSeries,
+        twoRows,
+        {
+          id: "pct_change_previous",
+          label: "% change on previous quarter",
+        },
+      ),
       [BASE]: observationsFor(saSeries, twoRows),
     });
     renderWithClient(<SeriesExplorer series={[indexSeries, saSeries]} />);
@@ -235,6 +242,31 @@ describe("SeriesExplorer", () => {
       await screen.findByRole("img", { name: "Synthetic chart of unemployment-rate-sa" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Calculated by EconBrief/)).not.toBeInTheDocument();
+  });
+
+  it("restores a view from the URL, and ignores values it does not know", async () => {
+    window.history.replaceState(null, "", "/?series=unemployment-rate-trend&range=max&show=x");
+    const path = "/series/unemployment-rate-trend/observations";
+    const fetchMock = mockFetch({ [path]: observationsFor(trendSeries, twoRows) });
+    renderWithClient(<SeriesExplorer series={[saSeries, trendSeries]} />);
+    await screen.findByText("Data (2 periods)");
+
+    expect(fetchMock).toHaveBeenCalledWith(new URL(`http://127.0.0.1:8000${path}`));
+    expect(screen.getByRole("radio", { name: "Trend" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Seasonally adjusted" }));
+    fireEvent.click(screen.getByRole("button", { name: "10 years" }));
+    expect(window.location.search).toBe("?show=x"); // defaults are left out
+  });
+
+  it("says when a custom month cannot be read", async () => {
+    window.history.replaceState(null, "", "/?range=custom&from=March+2020&to=2026-02");
+    mockFetch({ [BASE]: observationsFor(saSeries, twoRows) });
+    renderWithClient(<SeriesExplorer series={[saSeries]} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter each month as YYYY-MM");
+    expect(screen.getByLabelText("From")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("To")).toHaveAttribute("aria-invalid", "false");
+    await screen.findByText("Data (2 periods)");
   });
 
   it("renders nothing without series", () => {

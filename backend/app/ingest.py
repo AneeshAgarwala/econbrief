@@ -5,6 +5,7 @@ Usage (from backend/):
     uv run python -m app.ingest --source RBA        # one source
     uv run python -m app.ingest --series unemployment-rate-sa cash-rate-target-m
     uv run python -m app.ingest --last-run          # show the last run
+    uv run python -m app.ingest --catalogue-only    # update names and keywords, fetch nothing
 """
 
 import argparse
@@ -13,8 +14,10 @@ import sys
 
 from sqlalchemy import select
 
+from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.models import IngestionRun
+from app.services.catalogue_sync import sync_catalogue
 from app.services.ingest.fetch import make_client
 from app.services.ingest.runner import run_ingestion, select_series
 
@@ -48,11 +51,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", choices=["ABS", "RBA"])
     parser.add_argument("--series", nargs="+", metavar="ID")
     parser.add_argument("--last-run", action="store_true", help="show the last run and exit")
+    parser.add_argument(
+        "--catalogue-only", action="store_true", help="update the catalogue and exit"
+    )
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    logging.basicConfig(level=get_settings().log_level.upper(), format="%(levelname)s %(message)s")
 
     if args.last_run:
         return _print_last_run()
+    if args.catalogue_only:
+        with make_session_factory(make_engine()).begin() as session:
+            sync_catalogue(session)
+        print("Catalogue updated.")
+        return 0
 
     try:
         series = select_series(args.source, set(args.series) if args.series else None)

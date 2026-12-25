@@ -147,6 +147,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/indicators/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List key indicators
+         * @description One indicator for each theme, with latest values, for the home page.
+         */
+        get: operations["list_key_indicators_indicators_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/indicators/search": {
         parameters: {
             query?: never;
@@ -156,7 +176,8 @@ export interface paths {
         };
         /**
          * Search indicators
-         * @description Indicators whose name, description, theme or keywords contain every word of `q`.
+         * @description Indicators whose name, description, theme or keywords contain every word of `q`,
+         *     in full or as the start of a word.
          *
          *     Matches in the indicator name rank first, then exact keyword matches.
          */
@@ -481,6 +502,11 @@ export interface components {
         };
         /** IndicatorDetail */
         IndicatorDetail: {
+            /**
+             * Also Latest
+             * @description As in IndicatorSummary.
+             */
+            also_latest: components["schemas"]["LatestValue"][];
             /** Description */
             description: string;
             guidance: components["schemas"]["Guidance"];
@@ -503,6 +529,11 @@ export interface components {
          * @description An indicator in a list, with the latest value of its default series.
          */
         IndicatorSummary: {
+            /**
+             * Also Latest
+             * @description Values to read beside the default one: the same measure at a higher frequency when it is more recent, and annual growth when only a level is published.
+             */
+            also_latest: components["schemas"]["LatestValue"][];
             /** Id */
             id: string;
             /** @description Null if the default series has no observations yet. */
@@ -519,6 +550,12 @@ export interface components {
          * @description The most recent observation of a series, as currently published.
          */
         LatestValue: {
+            /**
+             * Calculated
+             * @description True for a % change that EconBrief calculated.
+             * @default false
+             */
+            calculated: boolean;
             /**
              * Decimals
              * @description Published display precision, where the source states it.
@@ -657,12 +694,22 @@ export interface components {
          * @description One published series of an indicator, with its provenance.
          */
         SeriesInfo: {
+            /**
+             * Citation
+             * @description A full reference to the series, ready to copy.
+             */
+            citation: string;
             /** Frequency */
             frequency: string;
             /** Id */
             id: string;
             /** Is Default */
             is_default: boolean;
+            /**
+             * Last Checked At
+             * @description UTC time the source was last read, whether or not anything had changed.
+             */
+            last_checked_at: string | null;
             /**
              * Last Retrieved At
              * @description UTC time of the most recent retrieval that changed this series.
@@ -720,6 +767,11 @@ export interface components {
              * @description Values are in units of 10^unit_multiplier.
              */
             unit_multiplier: number;
+            /**
+             * Update Due
+             * @description True when the source has probably published a newer period than this.
+             */
+            update_due: boolean;
         };
         /**
          * SeriesObservations
@@ -1112,6 +1164,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    list_key_indicators_indicators_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicatorSummary"][];
                 };
             };
         };

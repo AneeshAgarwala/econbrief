@@ -9,6 +9,8 @@ export const PRESETS: { id: Preset; label: string; years: number | null }[] = [
   { id: "max", label: "All", years: null },
 ];
 
+export const DEFAULT_PRESET: Preset = "10y";
+
 function toMonthIndex(iso: string): number {
   const [year, month] = iso.split("-").map(Number);
   return (year ?? 0) * 12 + ((month ?? 1) - 1);
@@ -35,9 +37,9 @@ export function presetStart(
   return fromMonthIndex(toMonthIndex(latestPeriod) - years * 12 + step);
 }
 
-/** 'YYYY-MM' (a month input's value) to the first day of that month, or null if empty. */
+/** 'YYYY-MM' (a month input's value) to the first day of that month, or null if it is not one. */
 export function monthToDate(month: string): string | null {
-  return /^\d{4}-\d{2}$/.test(month) ? `${month}-01` : null;
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? `${month}-01` : null;
 }
 
 /** First day of a month as a month input's value. */

@@ -392,6 +392,14 @@
       },
       "IndicatorDetail": {
         "properties": {
+          "also_latest": {
+            "description": "As in IndicatorSummary.",
+            "items": {
+              "$ref": "#/components/schemas/LatestValue"
+            },
+            "title": "Also Latest",
+            "type": "array"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -431,6 +439,7 @@
           "theme_id",
           "theme_name",
           "series",
+          "also_latest",
           "guidance"
         ],
         "title": "IndicatorDetail",
@@ -439,6 +448,14 @@
       "IndicatorSummary": {
         "description": "An indicator in a list, with the latest value of its default series.",
         "properties": {
+          "also_latest": {
+            "description": "Values to read beside the default one: the same measure at a higher frequency when it is more recent, and annual growth when only a level is published.",
+            "items": {
+              "$ref": "#/components/schemas/LatestValue"
+            },
+            "title": "Also Latest",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -472,7 +489,8 @@
           "name",
           "theme_id",
           "theme_name",
-          "latest"
+          "latest",
+          "also_latest"
         ],
         "title": "IndicatorSummary",
         "type": "object"
@@ -480,6 +498,12 @@
       "LatestValue": {
         "description": "The most recent observation of a series, as currently published.",
         "properties": {
+          "calculated": {
+            "default": false,
+            "description": "True for a % change that EconBrief calculated.",
+            "title": "Calculated",
+            "type": "boolean"
+          },
           "decimals": {
             "anyOf": [
               {
@@ -737,6 +761,11 @@
       "SeriesInfo": {
         "description": "One published series of an indicator, with its provenance.",
         "properties": {
+          "citation": {
+            "description": "A full reference to the series, ready to copy.",
+            "title": "Citation",
+            "type": "string"
+          },
           "frequency": {
             "title": "Frequency",
             "type": "string"
@@ -748,6 +777,19 @@
           "is_default": {
             "title": "Is Default",
             "type": "boolean"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UTC time the source was last read, whether or not anything had changed.",
+            "title": "Last Checked At"
           },
           "last_retrieved_at": {
             "anyOf": [
@@ -852,6 +894,11 @@
             "description": "Values are in units of 10^unit_multiplier.",
             "title": "Unit Multiplier",
             "type": "integer"
+          },
+          "update_due": {
+            "description": "True when the source has probably published a newer period than this.",
+            "title": "Update Due",
+            "type": "boolean"
           }
         },
         "required": [
@@ -871,6 +918,9 @@
           "source_line",
           "latest",
           "last_retrieved_at",
+          "last_checked_at",
+          "update_due",
+          "citation",
           "source_published",
           "release_tag",
           "transformations"
@@ -1695,9 +1745,35 @@
         ]
       }
     },
+    "/indicators/key": {
+      "get": {
+        "description": "One indicator for each theme, with latest values, for the home page.",
+        "operationId": "list_key_indicators_indicators_key_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IndicatorSummary"
+                  },
+                  "title": "Response List Key Indicators Indicators Key Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List key indicators",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
     "/indicators/search": {
       "get": {
-        "description": "Indicators whose name, description, theme or keywords contain every word of `q`.\n\nMatches in the indicator name rank first, then exact keyword matches.",
+        "description": "Indicators whose name, description, theme or keywords contain every word of `q`,\nin full or as the start of a word.\n\nMatches in the indicator name rank first, then exact keyword matches.",
         "operationId": "search_indicators_indicators_search_get",
         "parameters": [
           {

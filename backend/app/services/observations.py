@@ -1,4 +1,7 @@
-"""Reading observations. The current value of a period is the one from its latest release."""
+"""Reading observations. The current value of a period is the one from its latest release.
+
+A null value records that the source withdrew the period, so it has no current value.
+"""
 
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -26,7 +29,7 @@ def current_values(session: Session, series_id: str) -> dict[date, Decimal]:
             & (Observation.series_id == series_id),
         )
     )
-    return {period: value for period, value in rows}
+    return {period: value for period, value in rows if value is not None}
 
 
 def latest_observation(session: Session, series_id: str) -> tuple[date, Decimal] | None:
@@ -51,15 +54,18 @@ def latest_with_precision(session: Session, series_id: str) -> LatestObservation
     The current value of a period is the one in the latest release containing it, so
     ordering by period, then release, puts it first.
     """
-    row = session.execute(
+    rows = session.execute(
         select(Observation.period_start, Observation.value, Observation.decimals)
         .where(Observation.series_id == series_id)
         .order_by(Observation.period_start.desc(), Observation.release_id.desc())
-        .limit(1)
-    ).first()
-    if row is None:
-        return None
-    return LatestObservation(row.period_start, row.value, row.decimals)
+    )
+    withdrawn = None
+    for period, value, decimals in rows:
+        if value is None:
+            withdrawn = period
+        elif period != withdrawn:
+            return LatestObservation(period, value, decimals)
+    return None
 
 
 def latest_release(session: Session, series_id: str) -> Release | None:
@@ -114,4 +120,8 @@ def current_observations(
         .join(Release, Release.id == Observation.release_id)
         .order_by(Observation.period_start)
     )
-    return [CurrentObservation(*row) for row in rows]
+    return [
+        CurrentObservation(period, value, decimals, tag, retrieved_at)
+        for period, value, decimals, tag, retrieved_at in rows
+        if value is not None
+    ]

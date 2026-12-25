@@ -98,6 +98,17 @@ REFERENCES = {
         "https://www.rba.gov.au/publications/smp/2025/nov/"
         "box-c-the-transition-to-a-complete-monthly-cpi.html",
     ),
+    "rba-cpi-1998": ReferenceDef(
+        "The Implications of Recent Changes to the Consumer Price Index for Monetary Policy and "
+        "the Inflation Target, Bulletin, October 1998",
+        _RBA,
+        "https://www.rba.gov.au/publications/bulletin/1998/oct/1.html",
+    ),
+    "rba-g1": ReferenceDef(
+        "Statistical Table G1: Consumer Price Inflation (data file with series descriptions)",
+        _RBA,
+        "https://www.rba.gov.au/statistics/tables/csv/g1-data.csv",
+    ),
     "rba-unemployment": ReferenceDef(
         "Explainer: Unemployment: Its Measurement and Types",
         _RBA,
@@ -165,7 +176,25 @@ def _annual_weights(*series_ids: str) -> BreakDef:
     )
 
 
+def _gst(*series_ids: str) -> BreakDef:
+    return BreakDef(
+        date(2000, 7, 1),
+        "GST introduced",
+        "The 10% goods and services tax began in mid-2000, and the prices of many items rose. "
+        "This index includes that change.",
+        series_ids,
+    )
+
+
 _CPI_BREAKS = (
+    BreakDef(
+        date(1998, 7, 1),
+        "Mortgage interest removed",
+        "From 1986 to the June quarter 1998, the CPI included mortgage interest charges, so "
+        "interest rates were part of the index itself. From the September quarter 1998 it "
+        "counts the prices of new dwellings instead. Earlier figures were not revised.",
+        _HEADLINE_Q,
+    ),
     BreakDef(
         date(2000, 7, 1),
         "GST introduced",
@@ -252,14 +281,15 @@ GUIDANCE: dict[str, GuidanceDef] = {
         "2025. The monthly series here are still short, so the quarterly series give the longer "
         "history. Temporary price changes can move the headline rate, which is why it is often "
         "read beside trimmed mean inflation.",
-        references=("abs-cpi", "rba-inflation", "rba-target", "rba-monthly-cpi"),
+        references=("abs-cpi", "rba-inflation", "rba-target", "rba-monthly-cpi", "rba-cpi-1998"),
         breaks=_CPI_BREAKS,
         data_origin="The quarterly % changes come from RBA table G1, which lists the ABS and RBA "
         "as its sources.",
     ),
     "cpi-trimmed-mean": GuidanceDef(
         definition="The weighted average price change of the middle 70% of the CPI basket, after "
-        "ranking items by their seasonally adjusted price change.",
+        "ranking items by their seasonally adjusted price change. It excludes interest charges and "
+        "the tax changes of 1999-2000.",
         release_timing=_CPI_TIMING,
         context="Trimmed mean inflation is a measure of underlying inflation. It leaves out the "
         "items with the largest price rises and falls in each period, which can reflect temporary "
@@ -271,11 +301,12 @@ GUIDANCE: dict[str, GuidanceDef] = {
         "adjusted, so past values are revised as new data arrives. The monthly version began "
         "recently and may behave differently from the quarterly one. The RBA has said that it "
         "will take time to learn its properties.",
-        references=("abs-cpi", "rba-inflation", "rba-monthly-cpi"),
+        references=("abs-cpi", "rba-inflation", "rba-monthly-cpi", "rba-g1"),
     ),
     "cpi-weighted-median": GuidanceDef(
         definition="The price change of the item in the middle of the CPI basket by weight, after "
-        "ranking items by their seasonally adjusted price change.",
+        "ranking items by their seasonally adjusted price change. It excludes interest charges and "
+        "the tax changes of 1999-2000.",
         release_timing=_CPI_TIMING,
         context="Weighted median inflation is a measure of underlying inflation, published beside "
         "the trimmed mean. Items in the Consumer Price Index (CPI) basket are ranked by price "
@@ -286,7 +317,7 @@ GUIDANCE: dict[str, GuidanceDef] = {
         "single point in the basket. It says nothing about how widely the other price changes are "
         "spread. It is also not a typical household's inflation rate. The series is seasonally "
         "adjusted, so past values can be revised. The monthly version has only a short history.",
-        references=("abs-cpi", "rba-inflation", "rba-monthly-cpi"),
+        references=("abs-cpi", "rba-inflation", "rba-monthly-cpi", "rba-g1"),
     ),
     "cpi-housing": GuidanceDef(
         definition="The housing group of the CPI, one of its 11 groups. It covers rents, new "
@@ -302,7 +333,7 @@ GUIDANCE: dict[str, GuidanceDef] = {
         "whether housing is expensive. The series is not seasonally adjusted, so annual % change "
         "is usually easier to interpret than the change from one quarter to the next.",
         references=("abs-cpi", "rba-inflation"),
-        breaks=(_annual_weights("cpi-housing-index-q"),),
+        breaks=(_gst("cpi-housing-index-q"), _annual_weights("cpi-housing-index-q")),
     ),
     "cpi-food": GuidanceDef(
         definition="The food and non-alcoholic beverages group of the CPI, one of its 11 groups.",
@@ -318,7 +349,7 @@ GUIDANCE: dict[str, GuidanceDef] = {
         "Annual % change is usually easier to interpret than the change from one quarter to the "
         "next.",
         references=("abs-cpi", "rba-inflation"),
-        breaks=(_annual_weights("cpi-food-index-q"),),
+        breaks=(_gst("cpi-food-index-q"), _annual_weights("cpi-food-index-q")),
     ),
     "cpi-transport": GuidanceDef(
         definition="The transport group of the CPI, one of its 11 groups. It covers motor "
@@ -335,7 +366,7 @@ GUIDANCE: dict[str, GuidanceDef] = {
         "100 in September 2025. Its level shows change since then, and not how "
         "expensive transport is. It is not seasonally adjusted.",
         references=("abs-cpi", "rba-inflation"),
-        breaks=(_annual_weights("cpi-transport-index-q"),),
+        breaks=(_gst("cpi-transport-index-q"), _annual_weights("cpi-transport-index-q")),
     ),
     "ppi-final-demand": GuidanceDef(
         definition="The change in the prices received by producers for goods and services sold "

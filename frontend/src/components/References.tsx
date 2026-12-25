@@ -18,7 +18,7 @@ export function References({ references }: { references: Reference[] }) {
           <a href={r.url} className="underline underline-offset-2" rel="noopener noreferrer">
             {r.title}
           </a>{" "}
-          <span className="text-zinc-500">
+          <span className="text-zinc-600 dark:text-zinc-400">
             {r.publisher}
             {r.archive_url && (
               <>

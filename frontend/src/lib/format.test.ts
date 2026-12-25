@@ -20,8 +20,9 @@ describe("formatValue", () => {
     ["-12", "$ million", "-$12 million"],
     ["25000", "$", "$25,000"],
     ["-5", "$", "-$5"],
+    ["12", "widgets", "12 widgets"],
     ["101.3", "index", "101.3 index points"],
-    ["14700.2", "persons ('000)", "14,700.2 persons ('000)"],
+    ["14700.2", "persons ('000)", "14,700.2 thousand persons"],
   ])("formats %s %s", (value, unit, expected) => {
     expect(formatValue(value, unit)).toBe(expected);
   });

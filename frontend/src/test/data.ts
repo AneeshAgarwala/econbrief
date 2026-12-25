@@ -5,6 +5,7 @@ import type {
   ComparisonView,
   IndicatorDetail,
   IndicatorSummary,
+  LatestValue,
   SeriesInfo,
   SeriesObservations,
 } from "@/lib/api/client";
@@ -25,8 +26,16 @@ export const unemployment: IndicatorSummary = {
     measure: "Rate",
     frequency: "M",
     seasonal_adjustment: "Seasonally adjusted",
+    calculated: false,
   },
+  also_latest: [],
 };
+
+/** A synthetic newer monthly value and a calculated change, to show beside a default one. */
+export const alsoLatest: LatestValue[] = [
+  { ...unemployment.latest!, series_id: "m", period_label: "March 2026", display_value: "4.4" },
+  { ...unemployment.latest!, series_id: "c", display_value: "1.9", calculated: true },
+];
 
 export const employment: IndicatorSummary = {
   id: "employment",
@@ -34,6 +43,7 @@ export const employment: IndicatorSummary = {
   theme_id: "labour",
   theme_name: "Employment and the labour market",
   latest: null,
+  also_latest: [],
 };
 
 const abs = {
@@ -60,6 +70,9 @@ export const saSeries: SeriesInfo = {
   source_line: "Source: ABS, Unemployment rate (series SYNTHETIC.KEY.SA), retrieved 18 Dec 2026.",
   latest: unemployment.latest,
   last_retrieved_at: "2026-12-18T00:00:00Z",
+  last_checked_at: "2026-12-21T00:00:00Z",
+  update_due: false,
+  citation: "Synthetic citation.",
   source_published: "2026-12-17",
   release_tag: "published-2026-12-17",
   transformations: [{ id: "level", label: "Level" }],
@@ -87,6 +100,7 @@ export const unemploymentDetail: IndicatorDetail = {
   theme_id: "labour",
   theme_name: "Employment and the labour market",
   series: [saSeries, trendSeries],
+  also_latest: [],
   guidance: {
     definition: "Synthetic definition.",
     release_timing: "Synthetic timing.",

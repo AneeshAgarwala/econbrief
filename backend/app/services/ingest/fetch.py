@@ -36,7 +36,10 @@ def fetch_text(
             last_problem = f"{type(e).__name__}: {e}"
         else:
             if response.status_code == 200:
-                return response.content.decode("utf-8-sig")
+                try:
+                    return response.content.decode("utf-8-sig")
+                except UnicodeDecodeError as e:
+                    raise FetchError(f"{url} is not UTF-8 text: {e}") from e
             if response.status_code not in RETRYABLE_STATUS:
                 raise FetchError(f"HTTP {response.status_code} from {url}")
             last_problem = f"HTTP {response.status_code}"

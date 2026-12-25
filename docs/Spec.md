@@ -1,6 +1,6 @@
 # EconBrief — Pilot Product Specification
 
-**Version:** 0.1 · **Last updated:** 17 December 2026
+**Version:** 0.1 · **Last updated:** 25 December 2026
 **Related:** [PLAN.md](PLAN.md) · [Tech_stack.md](Tech_stack.md) · [Brand.md](Brand.md) · [Code_standards.md](Code_standards.md) · [Architecture.md](Architecture.md) · [Data_catalogue.md](Data_catalogue.md) · [Roadmap.md](Roadmap.md)
 
 **Status key:** ✅ Confirmed · 🟡 Proposed (awaiting confirmation) · ⬜ Open
@@ -94,7 +94,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| EXPL-1 | Time-series chart | M | An interactive chart covering the full history, with a date-range selector and preset ranges (5y, 10y, 20y, max). Follows the chart conventions in Brand.md. |
+| EXPL-1 | Time-series chart | M | An interactive chart with a date-range selector and preset ranges (5y, 10y, 20y, max). It opens on 10 years, and the full history is one click away. The view is kept in the URL. Follows the chart conventions in Brand.md. |
 | EXPL-2 | Data table | M | A table of the observations behind the chart, matching the selected range. |
 | EXPL-3 | CSV download | M | The CSV contains the observations plus a metadata header: source, series ID, unit, seasonal adjustment, retrieval date. |
 | EXPL-4 | Seasonal adjustment choice | M | Where the source publishes seasonally adjusted, trend and original versions, the user can switch between them. The current choice is always labelled. |
@@ -137,7 +137,8 @@ Headline CPI vs trimmed mean inflation was dropped: the trimmed mean is publishe
 - Every series in a view has the same seasonal adjustment. This applies to predefined comparisons too, not only to COMP-5.
 - Each series is shown at its own frequency and labelled with it. Nothing is resampled or aligned.
 - Series share one axis when their units are the same or are all per cent (% and % p.a.). Otherwise they are converted to % change; two axes are a fallback for exactly two series in different units, always with a visible warning on the page and in the chart.
-- Lines are labelled directly. The first series uses the highlight colour; the others use greys, each with its own dash pattern.
+- Levels at constant prices (chain volume measures) and at current prices never share an axis, although both are in $ million. Their % changes can be compared. *(Added 25 December 2026.)*
+- Lines are labelled directly, or with a legend on a narrow screen. The first series uses the highlight colour; the others use greys, each with its own dash pattern.
 - The default range is the shared period: from the first period in which every series has a value.
 
 #### 5.3.2 Comparing chosen series ✅
@@ -146,7 +147,7 @@ Approved 24 December 2026. The rules in 5.3.1 apply, and in addition (`services/
 
 - Every series has the same type, taken from its measure and unit (`services/series_types.py`): annual % change, quarterly % change, rates and ratios, interest rates, indexes, or levels. Units alone are not enough: annual and quarterly % changes are both in %.
 - Two to four series, each with its own line style.
-- Indexes and levels can also be shown as annual % change. Series in different units are shown only that way. There are no dual axes.
+- Indexes and levels can also be shown as annual % change. Series in different units or price bases are shown only that way. There are no dual axes.
 - Every comparison carries a fixed warning against causal reading. Curated notes (COMP-4) are for predefined comparisons only.
 
 ### 5.4 Guidance (GUID)
@@ -268,8 +269,8 @@ The pilot is complete when the creator has done all of the following:
 | # | Item | Decide by |
 |---|---|---|
 | S1 | ~~Final indicator list and series IDs~~: decided, see Data_catalogue.md | — |
-| S2 | Confirm the predefined comparisons (5.3.1) | Phase 2 |
+| S2 | ~~Confirm the predefined comparisons~~: decided, see 5.3.1 | — |
 | S3 | Brief storage, save and reopen (BRIEF-6) | Phase 4 |
 | S4 | ~~Freshness target~~: decided, ≤ 1 business day | — |
-| S5 | Monthly LLM budget (NFR-7) | Before Phase 3 |
-| S6 | LLM client library and default model (Tech_stack.md T1, T2) | Before Phase 3 |
+| S5 | Monthly LLM budget (NFR-7) | Phase 4 |
+| S6 | LLM client library and default model (Tech_stack.md T1, T2) | Phase 4 |

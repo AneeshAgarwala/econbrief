@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { Loading } from "@/components/QueryStatus";
 import { ThemeView } from "@/components/ThemeView";
+
+export const metadata: Metadata = { title: "Theme" };
 
 export default function ThemePage({ params }: PageProps<"/themes/[id]">) {
   return (

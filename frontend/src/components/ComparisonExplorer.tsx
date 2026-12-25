@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-
 import { type ComparisonDetail, comparisonPath, csvUrl } from "@/lib/api/client";
 import { useComparisonObservations } from "@/lib/api/queries";
 import { dateToMonth, monthToDate, presetStart, PRESETS, type Preset } from "@/lib/ranges";
+import { useUrlState } from "@/lib/url-state";
 
+import { CustomRange } from "./CustomRange";
 import { ObservationTable } from "./ObservationTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
 import { SeriesChart } from "./SeriesChart";
@@ -33,12 +33,12 @@ type Props = {
 
 /** A comparison: view switch, range, chart and each series' data (COMP-1 to 3, COMP-5). */
 export function ComparisonExplorer({ comparison, observationsPath, excelHref }: Props) {
-  const [viewId, setViewId] = useState(comparison.views[0]?.id ?? "");
-  const [range, setRange] = useState<RangeChoice>("shared");
-  const [customStart, setCustomStart] = useState("");
-  const [customEnd, setCustomEnd] = useState("");
+  const [params, update] = useUrlState();
+  const range = RANGES.find((r) => r.id === params.get("range"))?.id ?? "shared";
+  const customStart = params.get("from") ?? "";
+  const customEnd = params.get("to") ?? "";
 
-  const view = comparison.views.find((v) => v.id === viewId) ?? comparison.views[0];
+  const view = comparison.views.find((v) => v.id === params.get("view")) ?? comparison.views[0];
   const latest = view?.latest ?? null;
   // Series differ in frequency, so presets count months back from the latest period.
   const start =
@@ -59,11 +59,13 @@ export function ComparisonExplorer({ comparison, observationsPath, excelHref }: 
   if (!view) return null;
 
   function chooseRange(choice: RangeChoice) {
-    if (choice === "custom" && range !== "custom") {
-      setCustomStart(dateToMonth(start));
-      setCustomEnd(dateToMonth(latest));
+    if (choice === "custom") {
+      if (range !== "custom") {
+        update({ range: choice, from: dateToMonth(start), to: dateToMonth(latest) });
+      }
+    } else {
+      update({ range: choice === "shared" ? null : choice, from: null, to: null });
     }
-    setRange(choice);
   }
 
   const notes = [...new Set(view.members.map((m) => m.note).filter((n) => n !== null))];
@@ -76,14 +78,14 @@ export function ComparisonExplorer({ comparison, observationsPath, excelHref }: 
       <div className="flex flex-wrap items-end gap-4 text-sm">
         {comparison.views.length > 1 && (
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-zinc-500">View</legend>
-            <div className="flex gap-1">
+            <legend className="mb-1 text-zinc-600 dark:text-zinc-400">View</legend>
+            <div className="flex flex-wrap gap-1">
               {comparison.views.map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   aria-pressed={v.id === view.id}
-                  onClick={() => setViewId(v.id)}
+                  onClick={() => update({ view: v.id === comparison.views[0]?.id ? null : v.id })}
                   className={choiceClass}
                 >
                   {v.label}
@@ -94,7 +96,7 @@ export function ComparisonExplorer({ comparison, observationsPath, excelHref }: 
         )}
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-zinc-500">Range</legend>
+          <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Range</legend>
           <div className="flex flex-wrap gap-1">
             {RANGES.map((r) => (
               <button
@@ -111,26 +113,7 @@ export function ComparisonExplorer({ comparison, observationsPath, excelHref }: 
         </fieldset>
 
         {range === "custom" && (
-          <div className="flex gap-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-zinc-500">From</span>
-              <input
-                type="month"
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-zinc-500">To</span>
-              <input
-                type="month"
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
-              />
-            </label>
-          </div>
+          <CustomRange from={customStart} to={customEnd} onChange={(change) => update(change)} />
         )}
       </div>
 
@@ -185,7 +168,7 @@ export function ComparisonExplorer({ comparison, observationsPath, excelHref }: 
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="text-sm font-medium">
                     {member.label}{" "}
-                    <span className="font-normal text-zinc-500">
+                    <span className="font-normal text-zinc-600 dark:text-zinc-400">
                       ({member.subtitle}; {count} {count === 1 ? "period" : "periods"})
                     </span>
                   </h3>

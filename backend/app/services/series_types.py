@@ -26,12 +26,28 @@ TYPE_LABELS = {
     SeriesType.LEVEL: "Levels",
 }
 
+# Measures in dollars, by the prices they are valued at. A volume at constant prices and a
+# value at current prices are both in "$ million", but their levels cannot be compared.
+PRICE_BASES = {
+    "Chain volume measure": "constant prices",
+    "Current prices": "current prices",
+}
+
 _PER_CENT_MEASURES = {
     "Annual % change": SeriesType.ANNUAL_CHANGE,
     "Quarterly % change": SeriesType.QUARTERLY_CHANGE,
     "Rate": SeriesType.RATE,
     "Ratio": SeriesType.RATE,
 }
+
+
+def price_basis(unit: str, measure: str) -> str | None:
+    """The price basis of a dollar series; None for other units. Unknown ones are an error."""
+    if not unit.startswith("$"):
+        return None
+    if measure not in PRICE_BASES:
+        raise ValueError(f"No price basis for measure {measure!r}.")
+    return PRICE_BASES[measure]
 
 
 def series_type(unit: str, measure: str) -> SeriesType:

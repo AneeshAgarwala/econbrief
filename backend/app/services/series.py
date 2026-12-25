@@ -20,6 +20,7 @@ from app.services.catalogue import (
     build_series_info,
     display_value,
 )
+from app.services.catalogue_data import label_frequency, published_decimals
 from app.services.charts import ChartText, line_chart
 from app.services.guidance_data import breaks_for
 from app.services.observations import current_observations
@@ -99,13 +100,16 @@ def transformed_rows(
     def in_range(day: date) -> bool:
         return (start is None or day >= start) and (end is None or day <= end)
 
+    labelled = label_frequency(series.id, series.frequency)
     if transformation is Transformation.LEVEL:
         return [
             ObservationRow(
                 period_start=o.period_start,
-                period_label=period_label(o.period_start, series.frequency),
+                period_label=period_label(o.period_start, labelled),
                 value=str(o.value),
-                display_value=display_value(o.value, o.decimals),
+                display_value=display_value(
+                    o.value, published_decimals(series.id, o.value, o.decimals)
+                ),
                 release_tag=o.release_tag,
             )
             for o in current_observations(session, series.id, start, end)
@@ -115,7 +119,7 @@ def transformed_rows(
     return [
         ObservationRow(
             period_start=c.period_start,
-            period_label=period_label(c.period_start, series.frequency),
+            period_label=period_label(c.period_start, labelled),
             value=None if c.value is None else str(round_to(c.value, UNROUNDED_DECIMALS)),
             display_value="" if c.value is None else display_value(c.value, DISPLAY_DECIMALS),
             release_tag=c.release_tag,
@@ -152,7 +156,11 @@ def get_observations(
         note=note,
         observations=rows,
         chart=line_chart(
-            info.name, text, rows, series.frequency, breaks_for(indicator.id, series.id)
+            info.name,
+            text,
+            rows,
+            label_frequency(series.id, series.frequency),
+            breaks_for(indicator.id, series.id),
         ),
     )
 

@@ -1,17 +1,30 @@
 "use client";
 
-import { useState } from "react";
-
 import { csvUrl, type SeriesInfo, type Transformation } from "@/lib/api/client";
 import { useObservations } from "@/lib/api/queries";
 import { frequencyLabel } from "@/lib/format";
-import { dateToMonth, monthToDate, presetStart, PRESETS, type Preset } from "@/lib/ranges";
+import {
+  dateToMonth,
+  DEFAULT_PRESET,
+  monthToDate,
+  presetStart,
+  PRESETS,
+  type Preset,
+} from "@/lib/ranges";
+import { useUrlState } from "@/lib/url-state";
 
+import { Citation } from "./Citation";
+import { CustomRange } from "./CustomRange";
 import { ObservationTable } from "./ObservationTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
 import { SeriesChart } from "./SeriesChart";
 
 type RangeChoice = Preset | "custom";
+
+const RANGES: { id: RangeChoice; label: string }[] = [
+  ...PRESETS,
+  { id: "custom", label: "Custom" },
+];
 
 /** Series that differ only by seasonal adjustment share a view. */
 function viewKey(s: SeriesInfo): string {
@@ -23,13 +36,12 @@ function viewLabel(s: SeriesInfo): string {
 }
 
 export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
-  const [selectedId, setSelectedId] = useState(series[0]?.id ?? "");
-  const [range, setRange] = useState<RangeChoice>("max");
-  const [customStart, setCustomStart] = useState("");
-  const [customEnd, setCustomEnd] = useState("");
-  const [chosenTransform, setChosenTransform] = useState<Transformation>("level");
+  const [params, update] = useUrlState();
+  const range = RANGES.find((r) => r.id === params.get("range"))?.id ?? DEFAULT_PRESET;
+  const customStart = params.get("from") ?? "";
+  const customEnd = params.get("to") ?? "";
 
-  const selected = series.find((s) => s.id === selectedId) ?? series[0];
+  const selected = series.find((s) => s.id === params.get("series")) ?? series[0];
   const views = [...new Map(series.map((s) => [viewKey(s), s])).values()];
   const variants = selected ? series.filter((s) => viewKey(s) === viewKey(selected)) : [];
 
@@ -42,9 +54,8 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
 
   // Keep the chosen transformation across series that offer it; otherwise show the level.
   const transformations = selected?.transformations ?? [];
-  const transform = transformations.some((t) => t.id === chosenTransform)
-    ? chosenTransform
-    : "level";
+  const transform: Transformation =
+    transformations.find((t) => t.id === params.get("show"))?.id ?? "level";
 
   const { data, error, isPending, isFetching } = useObservations(
     selected?.id ?? "",
@@ -55,19 +66,25 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
 
   if (!selected) return null;
 
+  function select(id: string) {
+    update({ series: id === series[0]?.id ? null : id });
+  }
+
   function chooseView(key: string) {
     const options = series.filter((s) => viewKey(s) === key);
     // Keep the current adjustment when the new view publishes it.
     const same = options.find((s) => s.seasonal_adjustment === selected?.seasonal_adjustment);
-    setSelectedId((same ?? options[0] ?? selected!).id);
+    select((same ?? options[0] ?? selected!).id);
   }
 
   function chooseRange(choice: RangeChoice) {
-    if (choice === "custom" && range !== "custom") {
-      setCustomStart(dateToMonth(start));
-      setCustomEnd(dateToMonth(latest));
+    if (choice === "custom") {
+      if (range !== "custom") {
+        update({ range: choice, from: dateToMonth(start), to: dateToMonth(latest) });
+      }
+    } else {
+      update({ range: choice === DEFAULT_PRESET ? null : choice, from: null, to: null });
     }
-    setRange(choice);
   }
 
   return (
@@ -78,12 +95,12 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
 
       <div className="flex flex-wrap items-end gap-4 text-sm">
         {views.length > 1 && (
-          <label className="flex flex-col gap-1">
-            <span className="text-zinc-500">Series</span>
+          <label className="flex max-w-full flex-col gap-1">
+            <span className="text-zinc-600 dark:text-zinc-400">Series</span>
             <select
               value={viewKey(selected)}
               onChange={(e) => chooseView(e.target.value)}
-              className="rounded border border-zinc-300 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
+              className="max-w-full rounded border border-zinc-300 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
             >
               {views.map((v) => (
                 <option key={viewKey(v)} value={viewKey(v)}>
@@ -95,19 +112,19 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
         )}
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-zinc-500">Seasonal adjustment</legend>
-          <div className="flex gap-1">
+          <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Seasonal adjustment</legend>
+          <div className="flex flex-wrap gap-1">
             {variants.map((v) => (
               <label
                 key={v.id}
-                className="cursor-pointer rounded border border-zinc-300 px-2 py-1.5 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white dark:border-zinc-700 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
+                className="cursor-pointer rounded border border-zinc-300 px-2 py-1.5 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 dark:border-zinc-700 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
               >
                 <input
                   type="radio"
                   name="adjustment"
                   value={v.id}
                   checked={v.id === selected.id}
-                  onChange={() => setSelectedId(v.id)}
+                  onChange={() => select(v.id)}
                   className="sr-only"
                 />
                 {v.seasonal_adjustment}
@@ -118,19 +135,19 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
 
         {transformations.length > 1 && (
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-zinc-500">Show as</legend>
-            <div className="flex gap-1">
+            <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Show as</legend>
+            <div className="flex flex-wrap gap-1">
               {transformations.map((t) => (
                 <label
                   key={t.id}
-                  className="cursor-pointer rounded border border-zinc-300 px-2 py-1.5 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white dark:border-zinc-700 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
+                  className="cursor-pointer rounded border border-zinc-300 px-2 py-1.5 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 dark:border-zinc-700 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
                 >
                   <input
                     type="radio"
                     name="transformation"
                     value={t.id}
                     checked={t.id === transform}
-                    onChange={() => setChosenTransform(t.id)}
+                    onChange={() => update({ show: t.id === "level" ? null : t.id })}
                     className="sr-only"
                   />
                   {t.label}
@@ -141,9 +158,9 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
         )}
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-zinc-500">Range</legend>
-          <div className="flex gap-1">
-            {[...PRESETS, { id: "custom" as const, label: "Custom" }].map((p) => (
+          <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Range</legend>
+          <div className="flex flex-wrap gap-1">
+            {RANGES.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -158,26 +175,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
         </fieldset>
 
         {range === "custom" && (
-          <div className="flex gap-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-zinc-500">From</span>
-              <input
-                type="month"
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-zinc-500">To</span>
-              <input
-                type="month"
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
-              />
-            </label>
-          </div>
+          <CustomRange from={customStart} to={customEnd} onChange={(change) => update(change)} />
         )}
       </div>
 
@@ -221,6 +219,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
             unit={data.unit}
             caption={`${selected.name}: ${data.subtitle}`}
           />
+          <Citation key={selected.id} text={selected.citation} />
         </>
       )}
     </section>

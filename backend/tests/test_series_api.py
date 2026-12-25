@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_session
 from app.main import create_app
-from app.services.charts import VEGA_LITE_SCHEMA
+from app.services.charts import SOURCE_LAYER, VEGA_LITE_SCHEMA, with_unit
 from tests.conftest import store_values
 
 FIRST = datetime(2026, 12, 1, tzinfo=UTC)
@@ -125,7 +125,7 @@ def test_chart_follows_brand_conventions(client: TestClient) -> None:
     chart = body["chart"]
 
     assert chart["$schema"] == VEGA_LITE_SCHEMA
-    assert chart["title"]["text"] == "Unemployment rate"
+    assert chart["title"]["text"] == "Unemployment rate: 4.3% in March 2026"
     assert chart["title"]["subtitle"] == "Rate, %, seasonally adjusted, monthly"
     assert chart["data"]["values"][-1] == {
         "date": "2026-03-01",
@@ -138,12 +138,13 @@ def test_chart_follows_brand_conventions(client: TestClient) -> None:
     assert line["mark"]["type"] == "line"
     assert line["encoding"]["y"]["title"] == "%"
     assert points["encoding"]["tooltip"][1]["field"] == "display"
+    assert source["name"] == SOURCE_LAYER
     assert source["mark"]["text"] == body["series"]["source_line"]
     assert source["mark"]["text"].startswith("Source: ABS, Unemployment rate (series ")
     assert source["mark"]["text"].endswith(", retrieved 18 Dec 2026.")
     assert chart["description"] == (
         "Line chart of Unemployment rate (Rate, %, seasonally adjusted, monthly), from "
-        "January 2026 to March 2026. The latest value is 4.3 % in March 2026."
+        "January 2026 to March 2026. The latest value is 4.3% in March 2026."
     )
 
 
@@ -271,6 +272,21 @@ def test_year_earlier_change_uses_history_before_the_range(client: TestClient) -
         ("December quarter 2025", "4.0"),
         ("March quarter 2026", ""),  # no March quarter 2025 to compare with
     ]
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "shown"),
+    [
+        ("4.8", "%", "4.8%"),
+        ("4.35", "% p.a.", "4.35% p.a."),
+        ("720867", "$ million", "$720,867 million"),
+        ("-12", "$", "-$12"),
+        ("103.60", "index", "103.60"),
+        ("14731.1", "persons ('000)", "14,731.1 thousand persons"),
+    ],
+)
+def test_with_unit(value: str, unit: str, shown: str) -> None:
+    assert with_unit(value, unit) == shown
 
 
 def test_change_is_refused_for_series_in_per_cent(client: TestClient) -> None:

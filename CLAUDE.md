@@ -44,7 +44,9 @@ uv run mypy app tests
 uv run alembic upgrade head              # create or upgrade data/econbrief.db
 uv run python -m app.ingest              # fetch every pilot series (run manually on release days)
 uv run python -m app.ingest --last-run   # show the last ingestion run
-uv run python -m app.spotcheck           # compare stored latest values with the sources
+uv run python -m app.ingest --catalogue-only  # sync catalogue names and keywords, fetch nothing
+uv run python -m app.backup              # copy the database to data/backups/ (do this before ingesting)
+uv run python -m app.spotcheck           # compare the latest 8 periods of each series with the sources
 ```
 
 The series catalogue lives in `backend/app/services/catalogue_data.py`. Only add a series after verifying it (docs/Data_catalogue.md §5).
@@ -66,7 +68,7 @@ Pre-commit hooks (from `backend/`, once): `uv run pre-commit install`. Run all h
 
 1. **Never invent data.** No made-up figures, series IDs or source URLs, in code, fixtures or docs. Unverified identifiers are marked as unverified.
 2. **Provenance:** every observation carries its series ID, source, retrieval timestamp and release tag.
-3. **Revisions never overwrite.** A revision is a new row under a new release.
+3. **Revisions never overwrite.** A revision is a new row under a new release. A period the source withdraws is a new row with a null value.
 4. **No silent resampling, interpolation or filling of gaps.**
 5. **Values are exact decimals in storage** (decimal text in SQLite). Timestamps are UTC.
 6. **LLM output reaches the user only after deterministic validation.** The LLM drafts only the "What the data shows" section and never interpretation.

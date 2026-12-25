@@ -1,6 +1,6 @@
 # EconBrief — Brand Guide
 
-**Version:** 0.1 (minimal: voice, writing and chart conventions) · **Last updated:** 17 December 2026
+**Version:** 0.1 (minimal: voice, writing and chart conventions) · **Last updated:** 25 December 2026
 **Related:** [PLAN.md](PLAN.md) · [Spec.md](Spec.md)
 
 > **Scope.** This version covers **voice, writing rules and chart conventions** only. The visual identity (logo, colour palette, typography) is deliberately deferred (see section 7).
@@ -96,7 +96,7 @@ These follow the editorial style while keeping academic standards.
 
 | Element | Rule |
 |---|---|
-| **Title** | A factual headline describing what the chart shows, e.g. "Unemployment rate has risen from its 2022 low". Never interpretive or causal. |
+| **Title** | A factual headline describing what the chart shows, e.g. "Unemployment rate has risen from its 2022 low". Generated charts state the latest value: "Unemployment rate: 4.8% in November 2026". Never interpretive or causal. |
 | **Subtitle** | Measure, unit, seasonal adjustment and frequency, e.g. "Unemployment rate, %, seasonally adjusted, monthly". |
 | **Source line** | Always at the bottom left: source, series ID, retrieval date. |
 | **Axes** | Label units. Bar charts start at zero. Line charts may use a non-zero baseline only when it is clearly shown. |

@@ -5,7 +5,13 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import SessionDep
-from app.schemas.catalogue import IndicatorDetail, SearchResults, ThemeDetail, ThemeSummary
+from app.schemas.catalogue import (
+    IndicatorDetail,
+    IndicatorSummary,
+    SearchResults,
+    ThemeDetail,
+    ThemeSummary,
+)
 from app.services import catalogue
 from app.services.catalogue import NotFoundError
 
@@ -27,12 +33,19 @@ def get_theme(theme_id: str, session: SessionDep) -> ThemeDetail:
         raise HTTPException(status_code=404, detail=str(e)) from e
 
 
+@router.get("/indicators/key", summary="List key indicators")
+def list_key_indicators(session: SessionDep) -> list[IndicatorSummary]:
+    """One indicator for each theme, with latest values, for the home page."""
+    return catalogue.key_indicators(session)
+
+
 @router.get("/indicators/search", summary="Search indicators")
 def search_indicators(
     session: SessionDep,
     q: Annotated[str, Query(min_length=1, max_length=100, description="Search text")],
 ) -> SearchResults:
-    """Indicators whose name, description, theme or keywords contain every word of `q`.
+    """Indicators whose name, description, theme or keywords contain every word of `q`,
+    in full or as the start of a word.
 
     Matches in the indicator name rank first, then exact keyword matches.
     """

@@ -1,6 +1,6 @@
 # EconBrief — Tech Stack
 
-**Version:** 0.1 (pilot) · **Last updated:** 21 December 2026
+**Version:** 0.1 (pilot) · **Last updated:** 25 December 2026
 **Related:** [PLAN.md](PLAN.md) · [Spec.md](Spec.md) · [Code_standards.md](Code_standards.md)
 
 Every choice below has a status:
@@ -44,7 +44,7 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | Migrations | Alembic | ✅ | `backend/alembic/` |
 | HTTP client (ingestion) | httpx | ✅ | Timeouts, plus retries on network errors and 429/5xx |
 | Excel export | openpyxl | ✅ | Comparison workbooks (Spec.md COMP-6). Confirmed 24 December 2026. |
-| Parsing | Python standard library `csv` | ✅ | ABS: SDMX-CSV from the Data API. RBA: CSV statistical tables. pandas and openpyxl were not needed. |
+| Parsing | Python standard library `csv` | ✅ | ABS: SDMX-CSV from the Data API. RBA: CSV statistical tables. pandas was not needed. |
 | Templating (briefs) | Jinja2 | 🟡 | One template set for both Markdown and HTML/PDF |
 | Settings | pydantic-settings, reading `.env` | 🟡 | `.env.example` already exists |
 | Package manager | uv (`backend/pyproject.toml`, `backend/uv.lock`) | ✅ | |
@@ -149,8 +149,8 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 
 | # | Item | Decide by |
 |---|---|---|
-| T1 | LLM client library: LangChain or OpenAI SDK | Before Phase 3 |
-| T2 | Default LLM model through OpenRouter | Before Phase 3 |
+| T1 | LLM client library: LangChain or OpenAI SDK | Phase 4 |
+| T2 | Default LLM model through OpenRouter | Phase 4 |
 | T3 | ~~Database provider~~: decided, SQLite | — |
 | T4 | Production hosting (frontend, backend, database) | After the pilot |
 | T5 | Brief storage model | Phase 4 |

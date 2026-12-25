@@ -6,17 +6,13 @@ import { mockFetch } from "@/test/render";
 
 import ComparePage from "./compare/page";
 import ComparisonPage from "./comparisons/[id]/page";
+import ComparisonsPage from "./comparisons/page";
 import IndicatorPage from "./indicators/[id]/page";
 import SearchPage from "./search/page";
 import ThemePage from "./themes/[id]/page";
 
 vi.mock("next/form", () => ({
   default: (props: React.ComponentProps<"form">) => <form {...props} />,
-}));
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/compare",
-  useSearchParams: () => new URLSearchParams(),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -52,6 +48,7 @@ describe("route pages", () => {
     );
 
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Unemployment rate");
+    expect(document.title).toBe("Unemployment rate | EconBrief");
   });
 
   it("comparison page loads the comparison named in the URL", async () => {
@@ -65,6 +62,16 @@ describe("route pages", () => {
 
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
       "Synthetic index vs unemployment rate",
+    );
+  });
+
+  it("comparisons page lists every predefined comparison", async () => {
+    mockFetch({ "/comparisons": [{ id: "a-vs-b", name: "A vs B", labels: ["A", "B"] }] });
+    await renderPage(<ComparisonsPage />);
+
+    expect(await screen.findByRole("link", { name: "A vs B" })).toHaveAttribute(
+      "href",
+      "/comparisons/a-vs-b",
     );
   });
 

@@ -115,6 +115,9 @@ These feed into each indicator's guidance (Spec.md GUID-1) and the series-break 
 | Indicator(s) | Issue | Status |
 |---|---|---|
 | CPI | The ABS moved to a complete monthly CPI, with reference base Sep 2025 = 100. The Monthly CPI Indicator (`CPI_M`) ended in September 2025. | ✅ Verified |
+| CPI | From the September quarter 1998 the CPI excludes mortgage interest charges, which it had included since 1986, and counts new dwelling prices instead. Source: RBA Bulletin, October 1998. | 🟡 Drafted |
+| CPI groups | GST introduction also marked on the housing, food and transport indexes | 🟡 Drafted |
+| Trimmed mean, weighted median | Exclude interest charges and the tax changes of 1999–2000. The stored ABS quarterly changes equal RBA table G1's series of that name in all 178 shared quarters (checked 25 December 2026). | ✅ Verified |
 | CPI | GST introduction (mid-2000), annual weight updates from the December quarter 2017, start of the complete monthly CPI (October 2025) | 🟡 Drafted |
 | Job vacancies | Five missing quarters from 2008 Q3, during the survey suspension. Ingestion reports them as an allowed gap. | ✅ Verified |
 | Housing lending rates | F6 (new data collection) starts July 2019. F5 is an advertised indicator rate, not the rate actually paid. | ✅ Verified |
@@ -124,6 +127,8 @@ These feed into each indicator's guidance (Spec.md GUID-1) and the series-break 
 | Job vacancies | Redesigned sample from November 2009; small employers modelled from November 2023 | 🟡 Drafted |
 | National Accounts | Annual balancing of the GDP measures from 1994-95; revisions | 🟡 Drafted |
 | National Accounts | Chain-volume re-referencing in the September quarter 2026 release | ⬜ Not confirmed: the ABS page was offline on 24 December 2026 |
+
+**Precision.** The sources drop trailing zeros (`1` for 1.0) and often do not state decimal places. `catalogue_data.py` records the published precision of those series, taken from the most digits in each series' history. It affects display only: stored values and CSV values are unchanged.
 
 ---
 

@@ -4,6 +4,7 @@ Each series keeps its own frequency: nothing is resampled or aligned (COMP-2).
 """
 
 from datetime import date
+from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
@@ -21,6 +22,7 @@ from app.services.charts import comparison_chart
 from app.services.comparisons_data import COMPARISONS, Axes, ComparisonDef, ViewDef
 from app.services.guidance import build_references
 from app.services.series import check_range, load_series, transformed_rows, view_text
+from app.services.series_types import price_basis
 from app.services.transforms import Transformation, available
 
 PERCENT_UNITS = frozenset({"%", "% p.a."})
@@ -40,26 +42,40 @@ def shown_unit(unit: str, transformation: Transformation) -> str:
     return unit if transformation is Transformation.LEVEL else "%"
 
 
-def check_view(view: ViewDef, series: dict[str, tuple[str, str]]) -> None:
-    """Check a view against the comparison rules (PLAN.md D4, Spec.md COMP-3).
+class SeriesFacts(NamedTuple):
+    """What the comparison rules need to know about a series."""
 
-    `series` maps each series ID to its (unit, seasonal adjustment).
-    """
+    unit: str
+    seasonal_adjustment: str
+    measure: str
+
+
+def check_view(view: ViewDef, series: dict[str, SeriesFacts]) -> None:
+    """Check a view against the comparison rules (PLAN.md D4, Spec.md COMP-3)."""
     if len(view.members) < 2:
         raise InvalidComparisonError(f"{view.id}: a comparison needs at least two series.")
     missing = [m.series_id for m in view.members if m.series_id not in series]
     if missing:
         raise InvalidComparisonError(f"{view.id}: unknown series {missing}.")
-    if len({series[m.series_id][1] for m in view.members}) > 1:
+    if len({series[m.series_id].seasonal_adjustment for m in view.members}) > 1:
         raise InvalidComparisonError(f"{view.id}: series mix seasonal adjustments.")
     for m in view.members:
-        if m.transformation not in available(series[m.series_id][0]):
+        if m.transformation not in available(series[m.series_id].unit):
             raise InvalidComparisonError(f"{view.id}: {m.series_id} has no {m.transformation}.")
-    units = {shown_unit(series[m.series_id][0], m.transformation) for m in view.members}
+    units = {shown_unit(series[m.series_id].unit, m.transformation) for m in view.members}
     if view.axes is Axes.SHARED and len(units) > 1 and not units <= PERCENT_UNITS:
         raise InvalidComparisonError(
             f"{view.id}: units {sorted(units)} cannot share an axis. Convert them to % change "
             "or use two axes."
+        )
+    bases = {
+        price_basis(series[m.series_id].unit, series[m.series_id].measure)
+        for m in view.members
+        if m.transformation is Transformation.LEVEL
+    }
+    if view.axes is Axes.SHARED and len(bases - {None}) > 1:
+        raise InvalidComparisonError(
+            f"{view.id}: levels at constant and current prices cannot share an axis."
         )
     if view.axes is Axes.DUAL and (len(view.members) != 2 or len(units) == 1):
         raise InvalidComparisonError(

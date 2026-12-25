@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useComparison } from "@/lib/api/queries";
+import { usePageTitle } from "@/lib/use-page-title";
 
 import { ComparisonExplorer } from "./ComparisonExplorer";
 import { AwaitingReview, References } from "./References";
@@ -10,6 +11,7 @@ import { ErrorMessage, Loading } from "./QueryStatus";
 
 export function ComparisonPageView({ comparisonId }: { comparisonId: string }) {
   const { data, error, isPending } = useComparison(comparisonId);
+  usePageTitle(data?.name);
   if (isPending) return <Loading label="comparison" />;
   if (error) return <ErrorMessage error={error} />;
 
@@ -19,11 +21,10 @@ export function ComparisonPageView({ comparisonId }: { comparisonId: string }) {
   ];
   return (
     <>
-      <nav aria-label="Breadcrumb" className="text-sm text-zinc-500">
-        <Link href="/" className="hover:underline">
-          Themes
+      <nav aria-label="Breadcrumb" className="text-sm text-zinc-600 dark:text-zinc-400">
+        <Link href="/comparisons" className="hover:underline">
+          Comparisons
         </Link>
-        {" / Comparisons"}
       </nav>
       <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">

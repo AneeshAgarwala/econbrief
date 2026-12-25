@@ -6,9 +6,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import IngestionRun, Observation, Release
-from app.services.ingest.store import store_series
+from app.services.ingest.store import StoreOutcome, store_series
 from app.services.ingest.types import ParsedObservation, ParsedSeries
-from app.services.observations import current_values, latest_observation
+from app.services.observations import (
+    current_observations,
+    current_values,
+    latest_observation,
+    latest_with_precision,
+)
 
 SERIES_ID = "unemployment-rate-sa"
 NOW = datetime(2026, 12, 18, tzinfo=UTC)
@@ -90,7 +95,7 @@ def test_revision_adds_new_row_and_keeps_old(seeded_factory: sessionmaker[Sessio
         history = s.scalars(
             select(Observation.value).where(Observation.period_start == date(2026, 2, 1))
         ).all()
-        assert sorted(history) == [Decimal("4.2"), Decimal("4.3")]  # never overwritten
+        assert set(history) == {Decimal("4.2"), Decimal("4.3")}  # never overwritten
         assert latest_observation(s, SERIES_ID) == (date(2026, 3, 1), Decimal("4.4"))
         tags = s.scalars(select(Release.release_tag).order_by(Release.id)).all()
         assert tags[-1] == "published-2026-12-18"
@@ -117,3 +122,36 @@ def test_decimal_text_round_trip_and_type_check(seeded_factory: sessionmaker[Ses
             Observation(series_id=SERIES_ID, period_start=date(2026, 5, 1), value=4.8, release_id=1)
         )
         s.flush()
+
+
+def test_withdrawn_period_is_recorded_and_no_longer_current(
+    seeded_factory: sessionmaker[Session],
+) -> None:
+    def store(*values: tuple[int, str]) -> StoreOutcome:
+        with seeded_factory.begin() as s:
+            return store_series(
+                s,
+                series_id=SERIES_ID,
+                parsed=parsed(*values),
+                run_id=new_run(s),
+                retrieved_at=NOW,
+                full_history=True,
+            )
+
+    store((1, "4.1"), (2, "9.9"))
+    out = store((1, "4.1"))
+    assert (out.rows_added, out.rows_revised, out.periods_dropped) == (0, 1, 1)
+    with seeded_factory() as s:
+        latest = latest_with_precision(s, SERIES_ID)
+        assert latest is not None and latest.period_start == date(2026, 1, 1)
+        assert list(current_values(s, SERIES_ID)) == [date(2026, 1, 1)]
+        assert [o.period_start for o in current_observations(s, SERIES_ID)] == [date(2026, 1, 1)]
+        history = s.scalars(
+            select(Observation.value).where(Observation.period_start == date(2026, 2, 1))
+        ).all()
+        assert set(history) == {Decimal("9.9"), None}  # the old value is kept
+
+    assert store((1, "4.1")).release_id is None  # already recorded
+    assert store((1, "4.1"), (2, "4.2")).rows_added == 1  # published again
+    with seeded_factory() as s:
+        assert latest_observation(s, SERIES_ID) == (date(2026, 2, 1), Decimal("4.2"))

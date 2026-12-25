@@ -1,7 +1,8 @@
 """Store parsed observations as a new release. Revisions never overwrite (Spec.md DATA-3)."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -15,7 +16,8 @@ class StoreOutcome:
     release_id: int | None
     rows_added: int
     rows_revised: int
-    periods_dropped: int  # present in the database but no longer in the source
+    periods_dropped: int  # in the database but no longer in the source
+    largest_revision: tuple[date, Decimal, Decimal] | None = None  # period, old, new
 
 
 def store_series(
@@ -25,8 +27,14 @@ def store_series(
     parsed: ParsedSeries,
     run_id: int,
     retrieved_at: datetime,
+    full_history: bool = False,
 ) -> StoreOutcome:
-    """Write new and revised observations under one new release. No changes, no release."""
+    """Write new and revised observations under one new release. No changes, no release.
+
+    With `full_history`, `parsed` is everything the source publishes, so a stored period
+    missing from it was withdrawn. That is a revision too: a new row with no value, and the
+    old value stays in its own release.
+    """
     existing = current_values(session, series_id)
     added = [o for o in parsed.observations if o.period_start not in existing]
     revised = [
@@ -35,10 +43,11 @@ def store_series(
         if o.period_start in existing and existing[o.period_start] != o.value
     ]
     incoming = {o.period_start for o in parsed.observations}
-    dropped = len(set(existing) - incoming)
+    dropped = sorted(set(existing) - incoming)
+    withdrawn = dropped if full_history else []
 
-    if not added and not revised:
-        return StoreOutcome(None, 0, 0, dropped)
+    if not added and not revised and not withdrawn:
+        return StoreOutcome(None, 0, 0, len(dropped))
 
     release = Release(
         series_id=series_id,
@@ -47,7 +56,7 @@ def store_series(
         source_published=parsed.source_published,
         release_tag=_release_tag(parsed, retrieved_at),
         rows_added=len(added),
-        rows_revised=len(revised),
+        rows_revised=len(revised) + len(withdrawn),
     )
     session.add(release)
     session.flush()
@@ -61,7 +70,18 @@ def store_series(
         )
         for o in added + revised
     )
-    return StoreOutcome(release.id, len(added), len(revised), dropped)
+    session.add_all(
+        Observation(series_id=series_id, period_start=p, value=None, release_id=release.id)
+        for p in withdrawn
+    )
+    changes = [(o.period_start, existing[o.period_start], o.value) for o in revised]
+    return StoreOutcome(
+        release.id,
+        len(added),
+        len(revised) + len(withdrawn),
+        len(dropped),
+        max(changes, key=lambda c: abs(c[2] - c[1]), default=None),
+    )
 
 
 def _release_tag(parsed: ParsedSeries, retrieved_at: datetime) -> str:

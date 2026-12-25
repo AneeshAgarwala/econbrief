@@ -14,7 +14,8 @@ import { SeriesPicker } from "./SeriesPicker";
 /** Compare chosen series. The selection is kept in the URL, so it can be bookmarked (COMP-5). */
 export function CompareView() {
   const pathname = usePathname();
-  const ids = [...new Set(useSearchParams().getAll("series"))];
+  const params = useSearchParams();
+  const ids = [...new Set(params.getAll("series"))];
   const { data: options, error, isPending } = useSeriesList();
 
   if (isPending) return <Loading label="series" />;
@@ -23,7 +24,12 @@ export function CompareView() {
   const selected = ids.flatMap((id) => options.find((s) => s.id === id) ?? []);
 
   function select(next: string[]) {
-    const query = new URLSearchParams(next.map((id) => ["series", id])).toString();
+    // Keep the chosen view and range, until nothing is selected.
+    const rest = next.length === 0 ? [] : [...params].filter(([key]) => key !== "series");
+    const query = new URLSearchParams([
+      ...next.map((id) => ["series", id] as [string, string]),
+      ...rest,
+    ]).toString();
     window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
   }
 

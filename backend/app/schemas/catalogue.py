@@ -36,6 +36,9 @@ class LatestValue(BaseModel):
     measure: str
     frequency: str = Field(description='"M" (monthly) or "Q" (quarterly).')
     seasonal_adjustment: str
+    calculated: bool = Field(
+        default=False, description="True for a % change that EconBrief calculated."
+    )
 
 
 class IndicatorSummary(BaseModel):
@@ -47,6 +50,10 @@ class IndicatorSummary(BaseModel):
     theme_name: str
     latest: LatestValue | None = Field(
         description="Null if the default series has no observations yet."
+    )
+    also_latest: list[LatestValue] = Field(
+        description="Values to read beside the default one: the same measure at a higher "
+        "frequency when it is more recent, and annual growth when only a level is published."
     )
 
 
@@ -92,6 +99,13 @@ class SeriesInfo(BaseModel):
     last_retrieved_at: datetime | None = Field(
         description="UTC time of the most recent retrieval that changed this series."
     )
+    last_checked_at: datetime | None = Field(
+        description="UTC time the source was last read, whether or not anything had changed."
+    )
+    update_due: bool = Field(
+        description="True when the source has probably published a newer period than this."
+    )
+    citation: str = Field(description="A full reference to the series, ready to copy.")
     source_published: date | None = Field(
         description="Publication date stated by the source for that release, where given."
     )
@@ -145,6 +159,7 @@ class IndicatorDetail(BaseModel):
     theme_id: str
     theme_name: str
     series: list[SeriesInfo] = Field(description="Default series first.")
+    also_latest: list[LatestValue] = Field(description="As in IndicatorSummary.")
     guidance: Guidance
 
 

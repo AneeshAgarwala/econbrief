@@ -4,11 +4,11 @@ from decimal import Decimal
 
 import httpx
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import ingest, spotcheck
-from app.models import IngestionRun
+from app.models import IngestionRun, Series
 from app.services.ingest import fetch
 from app.services.ingest.store import store_series
 from app.services.ingest.types import ParsedObservation, ParsedSeries
@@ -78,7 +78,7 @@ def test_spotcheck_match_mismatch_missing_and_error(
         "DATAFLOW,ABS:LF(1.0.0),M,2026-11,4.83083193\n"
     )
     routes = dict(ROUTES)
-    routes["lastNObservations=1"] = labelled
+    routes["lastNObservations=8"] = labelled
     series = select_series(
         series_ids={"unemployment-rate-sa", "cash-rate-target-m", "bank-bill-90d-m"}
     )
@@ -111,7 +111,7 @@ def test_spotcheck_match_mismatch_missing_and_error(
         "gdp-real-qq-sa": "missing",
     }
 
-    def broken(client: httpx.Client, spec: cat.SeriesDef) -> tuple[date, Decimal]:
+    def broken(client: httpx.Client, spec: cat.SeriesDef) -> dict[date, Decimal]:
         raise fetch.FetchError("down")
 
     monkeypatch.setattr(spotcheck, "abs_latest", broken)
@@ -120,8 +120,29 @@ def test_spotcheck_match_mismatch_missing_and_error(
     assert results[0].status == "error"
 
 
+def test_spotcheck_reports_an_older_revision_and_a_missing_period() -> None:
+    a, b, c = date(2026, 1, 1), date(2026, 2, 1), date(2026, 3, 1)
+    one, two = Decimal("1.0"), Decimal("2.0")
+
+    assert spotcheck.compare({a: two, b: one, c: one}, {b: one, c: one})[0]  # a is not checked
+    matches, detail = spotcheck.compare({b: one, c: one}, {b: two, c: one})
+    assert not matches and detail == "2026-02-01: stored 1.0, published 2.0"
+    matches, detail = spotcheck.compare({b: one}, {b: one, c: one})
+    assert not matches and detail == "2026-03-01: stored nothing, published 1.0"
+
+
 def test_spotcheck_main_exit_code(
     wired: sessionmaker[Session], capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert spotcheck.main() == 1  # nothing ingested: every series is missing
     assert "series match the published source" in capsys.readouterr().out
+
+
+def test_catalogue_only_updates_names_without_a_run(
+    wired: sessionmaker[Session], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert ingest.main(["--catalogue-only"]) == 0
+    assert "Catalogue updated" in capsys.readouterr().out
+    with wired() as s:
+        assert s.get(Series, "unemployment-rate-sa") is not None
+        assert s.scalars(select(IngestionRun)).first() is None

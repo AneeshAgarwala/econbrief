@@ -47,7 +47,7 @@ export function SeriesPicker({ options, selected, onAdd }: Props) {
       <div className="grid grid-cols-2 gap-2 text-sm">
         {FILTERS.map(({ key, label, text }) => (
           <label key={key} className="flex min-w-0 flex-col gap-1">
-            <span className="text-zinc-500">{label}</span>
+            <span className="text-zinc-600 dark:text-zinc-400">{label}</span>
             <select
               value={filters[key]}
               onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
@@ -63,7 +63,7 @@ export function SeriesPicker({ options, selected, onAdd }: Props) {
           </label>
         ))}
       </div>
-      <p className="text-sm text-zinc-500" aria-live="polite">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400" aria-live="polite">
         {shown.length} of {options.length} series
       </p>
       <ul className="flex max-h-[36rem] flex-col gap-2 overflow-y-auto text-sm">
@@ -100,7 +100,7 @@ export function SeriesPicker({ options, selected, onAdd }: Props) {
                 onClick={() => {
                   if (reason === null) onAdd(s.id);
                 }}
-                className="shrink-0 rounded border border-zinc-300 px-2 py-1 font-medium hover:border-zinc-500 aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-zinc-500 dark:border-zinc-700"
+                className="shrink-0 rounded border border-zinc-300 px-2 py-1 font-medium hover:border-zinc-500 aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-zinc-600 dark:aria-disabled:text-zinc-400 dark:border-zinc-700"
               >
                 Add
               </button>

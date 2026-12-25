@@ -1,6 +1,6 @@
 # EconBrief — Pilot Roadmap
 
-**Version:** 0.1 · **Last updated:** 21 December 2026
+**Version:** 0.1 · **Last updated:** 25 December 2026
 **Related:** [PLAN.md](PLAN.md) §12 · [Spec.md](Spec.md) · [Architecture.md](Architecture.md) · [Data_catalogue.md](Data_catalogue.md)
 
 This document breaks the phases in PLAN.md §12 into tasks. Each task lists the Spec.md requirement IDs it delivers. Each phase has an **exit criterion**: the next phase starts only once it is met.
@@ -75,7 +75,9 @@ Completed 18 December 2026.
 - [x] Draft context notes for each predefined comparison → COMP-4 (also awaiting self-review)
 - [x] Links to official explanatory notes → GUID-4
 - [x] Annotate series breaks on single-series charts (Data_catalogue.md §4) → EXPL-6. Missing periods now break the line in every chart.
+- [x] Fixes from the build review of 24 December 2026: missing CPI breaks, price bases, precision, newer monthly figures, narrow-screen charts, safer ingestion, backups, search, citations and accessibility
 - [ ] Recheck the ABS links once the ABS website is back (expected 4 January 2027). They were read as archived copies on 24 December 2026.
+- [ ] When the ABS API is back: back up, run ingestion, then run the spot check, which now covers 8 periods per series. Look into any large-revision or withdrawal warnings.
 - [ ] Self-review every guidance block against its official source and log any corrections. Set `reviewed_on` on each block (`guidance_data.py`, `comparisons_data.py`) to remove its draft notice.
 
 **Exit:** every indicator and comparison has guidance, checked against official explanatory notes, with no known errors outstanding.
