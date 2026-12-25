@@ -8,8 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# Chosen on 25 December 2026 by comparing six models (docs/Tech_stack.md §5).
-DEFAULT_LLM_MODEL = "google/gemini-4-neon"
+# Chosen on 25 December 2026 for its cost, among the models that passed (docs/Tech_stack.md §5).
+DEFAULT_LLM_MODEL = "openai/gpt-6.2-sol"
 
 
 class Settings(BaseSettings):

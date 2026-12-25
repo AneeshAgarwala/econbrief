@@ -93,7 +93,7 @@ Completed 18 December 2026.
 - [x] Chart PNG/SVG export → BRIEF-5
 - [x] Save and reopen → BRIEF-6
 - [x] AI factual drafting:
-  - [x] Settle the LLM client library and default model (T1, T2) and the budget (S5): OpenAI SDK, Gemini 4 Neon, US$10
+  - [x] Settle the LLM client library and default model (T1, T2) and the budget (S5): OpenAI SDK, GPT-6.2 Sol, US$10
   - [x] Structured-output drafting through OpenRouter → AI-1
   - [x] Deterministic claim validator, with tests → AI-2
   - [x] Banned-phrase and causal-language guard → AI-3

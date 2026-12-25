@@ -276,4 +276,4 @@ The pilot is complete when the creator has done all of the following:
 | S3 | ~~Brief storage, save and reopen~~: decided 25 December 2026, in the local database | — |
 | S4 | ~~Freshness target~~: decided, ≤ 1 business day | — |
 | S5 | ~~LLM budget (NFR-7)~~: decided 25 December 2026, US$10 to start | — |
-| S6 | ~~LLM client library and default model~~: decided 25 December 2026, OpenAI SDK and Gemini 4 Neon (Tech_stack.md §5) | — |
+| S6 | ~~LLM client library and default model~~: decided 25 December 2026, OpenAI SDK and GPT-6.2 Sol (Tech_stack.md §5) | — |

@@ -211,6 +211,6 @@ flowchart LR
 | # | Item | Links |
 |---|---|---|
 | A1 | Brief storage model (server, client or export-only) | Tech_stack.md T5, Spec.md BRIEF-6 |
-| A2 | ~~LLM client library and default model~~: decided, OpenAI SDK and Gemini 4 Neon | Tech_stack.md T1, T2 |
+| A2 | ~~LLM client library and default model~~: decided, OpenAI SDK and GPT-6.2 Sol | Tech_stack.md T1, T2 |
 | A3 | Production hosting | Tech_stack.md T4 |
 | A5 | ~~Daily vs monthly RBA series~~: decided, monthly tables (F1.1, F2.1) are used | Data_catalogue.md §2 |

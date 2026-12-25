@@ -28,7 +28,7 @@ EconBrief is a research tool for Australian economic data, built for economists 
 - Backend: Python 3.14, FastAPI, Pydantic, SQLAlchemy, SQLite (local only), managed with uv
 - No Docker
 - Frontend: Next.js 16 + TypeScript (strict), Tailwind v4, pnpm. Read `frontend/AGENTS.md` first: this Next.js version differs from older ones.
-- LLM: OpenRouter through the OpenAI SDK, Gemini 4 Neon by default (`LLM_MODEL` overrides it)
+- LLM: OpenRouter through the OpenAI SDK, GPT-6.2 Sol by default (`LLM_MODEL` overrides it)
 - Tooling: Ruff, mypy strict, ESLint, Prettier, pytest, Vitest, pre-commit. CI requires 80% coverage.
 
 ## Commands
