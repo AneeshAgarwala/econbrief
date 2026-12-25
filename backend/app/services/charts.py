@@ -198,11 +198,11 @@ def alt_text(
     return (
         f"Line chart of {title} ({text.subtitle}), from {first.period_label} "
         f"to {last.period_label}. The latest value is {with_unit(last.display_value, text.unit)} "
-        f"{_in_period(last.period_label)}.{gap_note}{breaks}"
+        f"{in_period(last.period_label)}.{gap_note}{breaks}"
     )
 
 
-def _in_period(period: str) -> str:
+def in_period(period: str) -> str:
     """'in March 2026' or 'in the September quarter 2026'."""
     return f"in the {period}" if " quarter " in period else f"in {period}"
 
@@ -212,7 +212,7 @@ def headline(name: str, unit: str, rows: list[ObservationRow]) -> str:
     last = next((r for r in reversed(rows) if r.value is not None), None)
     if last is None:
         return name
-    return f"{name}: {with_unit(last.display_value, unit)} {_in_period(last.period_label)}"
+    return f"{name}: {with_unit(last.display_value, unit)} {in_period(last.period_label)}"
 
 
 def line_chart(
@@ -350,7 +350,7 @@ def comparison_alt_text(title: str, view: ComparisonView, members: list[MemberOb
         if shown:
             last = shown[-1]
             latest.append(
-                f"{m.label} {with_unit(last.display_value, m.unit)} {_in_period(last.period_label)}"
+                f"{m.label} {with_unit(last.display_value, m.unit)} {in_period(last.period_label)}"
             )
     if not latest:
         return f"Chart of {title}. There are no observations to show."

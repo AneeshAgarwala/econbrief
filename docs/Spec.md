@@ -166,9 +166,9 @@ Approved 24 December 2026. The rules in 5.3.1 apply, and in addition (`services/
 | BRIEF-1 | Create a brief | M | A "Create brief" action on the indicator page produces a brief using the fixed template (5.5.1). |
 | BRIEF-2 | Auto-filled sections | M | Sections 1–4 and 8 fill in automatically from data and guidance. The charts match the user's current view. |
 | BRIEF-3 | Editable text | M | The user can edit sections 5–7. Sections 1–4 and 8 can be edited but are flagged if changed. |
-| BRIEF-4 | Export: Markdown and PDF | M | Both exports contain every section, chart, source line and reference, and follow the conventions in Brand.md. |
+| BRIEF-4 | Export: Markdown and PDF | M | Markdown downloads as a zip with the chart (PNG and SVG) and data (CSV). PDF comes from the browser's print dialog, which leaves out the controls. Both exports contain every section, chart, source line and reference, and follow the conventions in Brand.md. |
 | BRIEF-5 | Export: chart PNG/SVG | M | Any chart can be exported on its own, including its title, subtitle and source line. |
-| BRIEF-6 | Save and reopen | ⬜ | Depends on the brief storage decision (Tech_stack.md T5). |
+| BRIEF-6 | Save and reopen | M | Briefs are saved in the local database and listed on the Briefs page. A brief keeps the figures, chart and sources it was created with, and says when newer or revised figures exist. |
 
 #### 5.5.1 Fixed brief template ✅
 
@@ -246,8 +246,10 @@ Indicative only. The final contract is the FastAPI OpenAPI schema.
 | GET | `/compare` · `/compare/observations` · `/compare/export.xlsx` (`?series=` two to four times) | Compare chosen series and export to Excel |
 | POST | `/briefs` | Create a brief from an indicator and view state |
 | POST | `/briefs/{id}/draft-facts` | AI factual drafting (validated) |
-| GET | `/briefs/{id}/export?format=md\|pdf` | Export a brief |
-| GET | `/charts/{spec_id}.{png\|svg}` | Export a chart |
+| GET | `/briefs` | List saved briefs |
+| GET · PATCH · DELETE | `/briefs/{id}` | Open, edit or delete a brief |
+| GET | `/briefs/{id}/export.zip` | Markdown with its chart and data |
+| GET | `/series/{id}/chart.{png\|svg}` · `/comparisons/{id}/chart.{png\|svg}` · `/compare/chart.{png\|svg}` | Export a chart |
 
 ---
 
@@ -270,7 +272,7 @@ The pilot is complete when the creator has done all of the following:
 |---|---|---|
 | S1 | ~~Final indicator list and series IDs~~: decided, see Data_catalogue.md | — |
 | S2 | ~~Confirm the predefined comparisons~~: decided, see 5.3.1 | — |
-| S3 | Brief storage, save and reopen (BRIEF-6) | Phase 4 |
+| S3 | ~~Brief storage, save and reopen~~: decided 25 December 2026, in the local database | — |
 | S4 | ~~Freshness target~~: decided, ≤ 1 business day | — |
-| S5 | Monthly LLM budget (NFR-7) | Phase 4 |
-| S6 | LLM client library and default model (Tech_stack.md T1, T2) | Phase 4 |
+| S5 | Monthly LLM budget (NFR-7) | Before AI drafting, the last part of Phase 4 |
+| S6 | LLM client library and default model (Tech_stack.md T1, T2) | Before AI drafting, the last part of Phase 4 |

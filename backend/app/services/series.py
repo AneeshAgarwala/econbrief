@@ -172,8 +172,13 @@ def observations_csv(
     end: date | None = None,
     transformation: Transformation = Transformation.LEVEL,
 ) -> CsvExport:
-    """The values as CSV, after a metadata header (Spec.md EXPL-3, EXPL-5)."""
-    data = get_observations(session, series_id, start, end, transformation)
+    """The values in a range as CSV (Spec.md EXPL-3, EXPL-5)."""
+    return csv_export(get_observations(session, series_id, start, end, transformation))
+
+
+def csv_export(data: SeriesObservations) -> CsvExport:
+    """A series' values as CSV, after a metadata header."""
+    transformation, start, end = data.transformation.id, data.start, data.end
     level = transformation is Transformation.LEVEL
     s = data.series
     rows = data.observations

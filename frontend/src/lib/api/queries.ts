@@ -1,7 +1,13 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   apiGet,
+  apiSend,
+  type BriefCreate,
+  type BriefDetail,
+  briefPath,
+  type BriefSummary,
+  type BriefUpdate,
   comparePath,
   type ComparisonDetail,
   type ComparisonSummary,
@@ -113,5 +119,48 @@ export function useComparisonObservations(
     queryFn: () => getComparisonObservations(path, view, start, end),
     enabled: view !== "",
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useBriefs() {
+  return useQuery({
+    queryKey: ["briefs"],
+    queryFn: () => apiGet<BriefSummary[]>("/briefs"),
+    staleTime: 0, // the user's own work, so never show an old copy
+  });
+}
+
+export function useBrief(briefId: string) {
+  return useQuery({
+    queryKey: ["briefs", briefId],
+    queryFn: () => apiGet<BriefDetail>(briefPath(briefId)),
+    staleTime: 0,
+    // Refreshing in the background would compete with text being typed.
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useCreateBrief() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (view: BriefCreate) => apiSend<BriefDetail>("POST", "/briefs", view),
+    onSuccess: (brief) => client.setQueryData(["briefs", brief.id], brief),
+  });
+}
+
+export function useUpdateBrief(briefId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: BriefUpdate) =>
+      apiSend<BriefDetail>("PATCH", briefPath(briefId), changes),
+    onSuccess: (brief) => client.setQueryData(["briefs", briefId], brief),
+  });
+}
+
+export function useDeleteBrief() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (briefId: string) => apiSend<undefined>("DELETE", briefPath(briefId)),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["briefs"], exact: true }),
   });
 }

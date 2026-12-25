@@ -18,6 +18,9 @@ window.history.replaceState = (...args) => {
 };
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: (url: string) => window.history.replaceState(null, "", url),
+  }),
   usePathname: () => window.location.pathname,
   useSearchParams: () =>
     new URLSearchParams(

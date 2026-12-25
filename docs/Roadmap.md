@@ -86,13 +86,13 @@ Completed 18 December 2026.
 
 ## Phase 4: Indicator briefs
 
-- [ ] Settle brief storage (T5 / S3)
-- [ ] Brief assembly from the fixed template → BRIEF-1, BRIEF-2
-- [ ] Brief editor → BRIEF-3
-- [ ] Markdown and PDF export → BRIEF-4
-- [ ] Chart PNG/SVG export → BRIEF-5
-- [ ] Save and reopen, if T5 allows → BRIEF-6
-- [ ] AI factual drafting:
+- [x] Settle brief storage (T5 / S3): the local database
+- [x] Brief assembly from the fixed template → BRIEF-1, BRIEF-2
+- [x] Brief editor → BRIEF-3
+- [x] Markdown and PDF export → BRIEF-4 (PDF through the browser's print dialog)
+- [x] Chart PNG/SVG export → BRIEF-5
+- [x] Save and reopen → BRIEF-6
+- [ ] AI factual drafting, left until last:
   - [ ] Settle the LLM client library and default model (T1, T2) and the monthly budget (S5)
   - [ ] Structured-output drafting through OpenRouter → AI-1
   - [ ] Deterministic claim validator, with tests → AI-2

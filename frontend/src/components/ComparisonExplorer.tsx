@@ -1,10 +1,11 @@
 "use client";
 
-import { type ComparisonDetail, comparisonPath, csvUrl } from "@/lib/api/client";
+import { chartUrl, type ComparisonDetail, comparisonPath, csvUrl } from "@/lib/api/client";
 import { useComparisonObservations } from "@/lib/api/queries";
 import { dateToMonth, monthToDate, presetStart, PRESETS, type Preset } from "@/lib/ranges";
 import { useUrlState } from "@/lib/url-state";
 
+import { ChartDownloads } from "./ChartDownloads";
 import { CustomRange } from "./CustomRange";
 import { ObservationTable } from "./ObservationTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
@@ -49,8 +50,9 @@ export function ComparisonExplorer({ comparison, observationsPath, excelHref }: 
         : presetStart(latest, "M", range);
   const end = range === "custom" ? monthToDate(customEnd) : null;
 
+  const path = observationsPath ?? comparisonPath(comparison.id);
   const { data, error, isPending, isFetching } = useComparisonObservations(
-    observationsPath ?? comparisonPath(comparison.id),
+    path,
     view?.id ?? "",
     start,
     end,
@@ -151,6 +153,9 @@ export function ComparisonExplorer({ comparison, observationsPath, excelHref }: 
       ) : (
         <>
           <SeriesChart spec={data.chart} />
+          <ChartDownloads
+            href={(format) => chartUrl(path, format, start, end, { view: view.id })}
+          />
           {excelHref && (
             <a
               href={excelHref(view.id, start, end)}

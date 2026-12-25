@@ -9,6 +9,7 @@ from app.api.deps import SessionDep
 from app.schemas.catalogue import SeriesObservations, SeriesOption
 from app.services import series as series_service
 from app.services.catalogue import NotFoundError, list_series
+from app.services.chart_export import MEDIA_TYPES, ChartFormat, render_chart
 from app.services.series import InvalidRangeError
 from app.services.transforms import Transformation, TransformationNotAvailableError
 
@@ -76,4 +77,27 @@ def download_csv(
         content=export.text,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{export.filename}"'},
+    )
+
+
+@router.get(
+    "/{series_id}/chart.{fmt}",
+    summary="Download the chart as an image",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}, "image/svg+xml": {}}}},
+)
+def download_chart(
+    series_id: str,
+    fmt: ChartFormat,
+    session: SessionDep,
+    start: Start = None,
+    end: End = None,
+    transform: Transform = Transformation.LEVEL,
+) -> Response:
+    """The chart with its title, subtitle and source line (Spec.md BRIEF-5)."""
+    data = get_observations(series_id, session, start, end, transform)
+    return Response(
+        content=render_chart(data.chart, fmt),
+        media_type=MEDIA_TYPES[fmt],
+        headers={"Content-Disposition": f'attachment; filename="econbrief_{series_id}.{fmt}"'},
     )

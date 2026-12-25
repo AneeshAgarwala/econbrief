@@ -9,6 +9,242 @@
         "title": "Axes",
         "type": "string"
       },
+      "BriefCreate": {
+        "description": "The view to make a brief from, as shown on the indicator page.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "transform": {
+            "$ref": "#/components/schemas/Transformation",
+            "default": "level"
+          }
+        },
+        "required": [
+          "series_id"
+        ],
+        "title": "BriefCreate",
+        "type": "object"
+      },
+      "BriefDetail": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SeriesObservations",
+            "description": "The figures and chart when it was created."
+          },
+          "data_changed": {
+            "description": "True when the same view would now show different figures.",
+            "title": "Data Changed",
+            "type": "boolean"
+          },
+          "guidance_awaiting_review": {
+            "title": "Guidance Awaiting Review",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "indicator_id": {
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "indicator_name": {
+            "title": "Indicator Name",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BriefSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "table": {
+            "description": "The latest periods, newest first, for the table in the trend section.",
+            "items": {
+              "$ref": "#/components/schemas/ObservationRow"
+            },
+            "title": "Table",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "indicator_id",
+          "indicator_name",
+          "created_at",
+          "updated_at",
+          "sections",
+          "data",
+          "table",
+          "guidance_awaiting_review",
+          "data_changed"
+        ],
+        "title": "BriefDetail",
+        "type": "object"
+      },
+      "BriefSection": {
+        "properties": {
+          "edited": {
+            "description": "True when generated text has been changed (BRIEF-3).",
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "generated_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The text EconBrief filled in, or null for a section the user writes.",
+            "title": "Generated Text"
+          },
+          "id": {
+            "$ref": "#/components/schemas/SectionId"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "generated_text",
+          "edited"
+        ],
+        "title": "BriefSection",
+        "type": "object"
+      },
+      "BriefSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "indicator_id": {
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "indicator_name": {
+            "title": "Indicator Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "indicator_id",
+          "indicator_name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BriefSummary",
+        "type": "object"
+      },
+      "BriefUpdate": {
+        "description": "Changes to a brief. Anything left out stays as it is.",
+        "properties": {
+          "sections": {
+            "additionalProperties": {
+              "maxLength": 20000,
+              "type": "string"
+            },
+            "description": "New text by section. Sending a section's generated text restores it.",
+            "propertyNames": {
+              "$ref": "#/components/schemas/SectionId"
+            },
+            "title": "Sections",
+            "type": "object"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "BriefUpdate",
+        "type": "object"
+      },
+      "ChartFormat": {
+        "enum": [
+          "png",
+          "svg"
+        ],
+        "title": "ChartFormat",
+        "type": "string"
+      },
       "ComparisonDetail": {
         "properties": {
           "awaiting_review": {
@@ -717,6 +953,21 @@
         "title": "SearchResults",
         "type": "object"
       },
+      "SectionId": {
+        "description": "The fixed template, in order (Spec.md \u00a75.5.1).",
+        "enum": [
+          "overview",
+          "latest",
+          "trend",
+          "context",
+          "shows",
+          "suggests",
+          "limitations",
+          "sources"
+        ],
+        "title": "SectionId",
+        "type": "string"
+      },
       "SeriesBreak": {
         "description": "A known break or methodology change (Spec.md GUID-1, EXPL-6).",
         "properties": {
@@ -1273,6 +1524,237 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/briefs": {
+      "get": {
+        "description": "Every saved brief, most recently changed first.",
+        "operationId": "list_briefs_briefs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BriefSummary"
+                  },
+                  "title": "Response List Briefs Briefs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List saved briefs",
+        "tags": [
+          "briefs"
+        ]
+      },
+      "post": {
+        "description": "A brief of the view given, with sections 1 to 4 and 8 filled in.\n\nIt keeps the figures it was created with, even if the source later revises them.",
+        "operationId": "create_brief_briefs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a brief",
+        "tags": [
+          "briefs"
+        ]
+      }
+    },
+    "/briefs/{brief_id}": {
+      "delete": {
+        "operationId": "delete_brief_briefs__brief_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a brief",
+        "tags": [
+          "briefs"
+        ]
+      },
+      "get": {
+        "operationId": "get_brief_briefs__brief_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a brief",
+        "tags": [
+          "briefs"
+        ]
+      },
+      "patch": {
+        "description": "Change the title or the text of any section.",
+        "operationId": "update_brief_briefs__brief_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit a brief",
+        "tags": [
+          "briefs"
+        ]
+      }
+    },
+    "/briefs/{brief_id}/export.zip": {
+      "get": {
+        "description": "The Markdown file with its chart (PNG and SVG) and data (CSV).",
+        "operationId": "export_brief_briefs__brief_id__export_zip_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download a brief as Markdown",
+        "tags": [
+          "briefs"
+        ]
+      }
+    },
     "/compare": {
       "get": {
         "description": "The views available for these series, or 422 with the reason they cannot be compared.",
@@ -1316,6 +1798,115 @@
           }
         },
         "summary": "Compare chosen series",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
+    "/compare/chart.{fmt}": {
+      "get": {
+        "description": "The chart with its title, subtitle and source lines (Spec.md BRIEF-5).",
+        "operationId": "download_chart_compare_chart__fmt__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fmt",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChartFormat"
+            }
+          },
+          {
+            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "in": "query",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Series",
+              "type": "array"
+            }
+          },
+          {
+            "description": "View ID; the default view if omitted.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "View ID; the default view if omitted.",
+              "title": "View"
+            }
+          },
+          {
+            "description": "First period (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period (inclusive).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {},
+              "image/svg+xml": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the chart as an image",
         "tags": [
           "comparisons"
         ]
@@ -1624,6 +2215,110 @@
         ]
       }
     },
+    "/comparisons/{comparison_id}/chart.{fmt}": {
+      "get": {
+        "description": "The chart with its title, subtitle and source lines (Spec.md BRIEF-5).",
+        "operationId": "download_chart_comparisons__comparison_id__chart__fmt__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comparison_id",
+            "required": true,
+            "schema": {
+              "title": "Comparison Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fmt",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChartFormat"
+            }
+          },
+          {
+            "description": "View ID; the default view if omitted.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "View ID; the default view if omitted.",
+              "title": "View"
+            }
+          },
+          {
+            "description": "First period (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period (inclusive).",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {},
+              "image/svg+xml": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the chart as an image",
+        "tags": [
+          "comparisons"
+        ]
+      }
+    },
     "/comparisons/{comparison_id}/observations": {
       "get": {
         "description": "Each series' values in the range at its own frequency, plus a Vega-Lite chart.\n\nNothing is resampled, interpolated or filled.",
@@ -1882,6 +2577,103 @@
           }
         },
         "summary": "List every series",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/series/{series_id}/chart.{fmt}": {
+      "get": {
+        "description": "The chart with its title, subtitle and source line (Spec.md BRIEF-5).",
+        "operationId": "download_chart_series__series_id__chart__fmt__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "title": "Series Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fmt",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ChartFormat"
+            }
+          },
+          {
+            "description": "First period to include (inclusive).",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First period to include (inclusive).",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Last period to include (inclusive).",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last period to include (inclusive).",
+              "title": "End"
+            }
+          },
+          {
+            "description": "Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent.",
+            "in": "query",
+            "name": "transform",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Transformation",
+              "default": "level",
+              "description": "Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {},
+              "image/svg+xml": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the chart as an image",
         "tags": [
           "series"
         ]

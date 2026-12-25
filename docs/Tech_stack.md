@@ -45,7 +45,8 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | HTTP client (ingestion) | httpx | ✅ | Timeouts, plus retries on network errors and 429/5xx |
 | Excel export | openpyxl | ✅ | Comparison workbooks (Spec.md COMP-6). Confirmed 24 December 2026. |
 | Parsing | Python standard library `csv` | ✅ | ABS: SDMX-CSV from the Data API. RBA: CSV statistical tables. pandas was not needed. |
-| Templating (briefs) | Jinja2 | 🟡 | One template set for both Markdown and HTML/PDF |
+| Templating (briefs) | None | ✅ | Markdown is built in Python (`briefs.py`). Jinja2 is not needed, as PDF comes from the browser. |
+| Chart images | vl-convert-python | ✅ | PNG and SVG from the shared Vega-Lite spec. Confirmed 25 December 2026. |
 | Settings | pydantic-settings, reading `.env` | 🟡 | `.env.example` already exists |
 | Package manager | uv (`backend/pyproject.toml`, `backend/uv.lock`) | ✅ | |
 
@@ -83,9 +84,9 @@ Briefs need the **same chart** in the browser (interactive) and in exports (PNG,
 
 | Format | Approach | Status |
 |---|---|---|
-| Markdown | Jinja2 template, with charts as linked or embedded SVG | 🟡 |
-| PDF | Jinja2 HTML template → WeasyPrint | 🟡 |
-| PNG / SVG (charts) | `vl-convert-python` from the shared Vega-Lite spec | 🟡 |
+| Markdown | Built in Python. A zip with the chart (PNG, SVG) and data (CSV) beside it | ✅ |
+| PDF | Print stylesheet and the browser's "Save as PDF". WeasyPrint was not chosen: on Windows it needs separate system libraries. | ✅ (25 December 2026) |
+| PNG / SVG (charts) | `vl-convert-python` from the shared Vega-Lite spec | ✅ |
 | CSV (data) | Observations plus a metadata header: source, series ID, retrieval date, unit, seasonal adjustment | 🟡 |
 
 The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, decision D6.
@@ -122,7 +123,7 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 | Backend hosting | Local only during the pilot | ✅ |
 | Frontend hosting | Local only during the pilot | ✅ |
 | Secrets | Host environment variables and GitHub Actions secrets. Never committed. | 🟡 |
-| Brief storage | Server-side, local-only, or export-only | ⬜ Open (PLAN.md D10) |
+| Brief storage | In the local SQLite database, beside the data | ✅ (25 December 2026) |
 
 **SQLite constraints to plan for:** SQLite has no exact decimal type, so observation values are stored as decimal text through a SQLAlchemy type (Code_standards.md §3.3). Writes are single-writer, which suits one ingestion process. Moving to a hosted database later is a SQLAlchemy URL change plus a data migration.
 
@@ -149,10 +150,10 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 
 | # | Item | Decide by |
 |---|---|---|
-| T1 | LLM client library: LangChain or OpenAI SDK | Phase 4 |
-| T2 | Default LLM model through OpenRouter | Phase 4 |
+| T1 | LLM client library: LangChain or OpenAI SDK | Before AI drafting |
+| T2 | Default LLM model through OpenRouter | Before AI drafting |
 | T3 | ~~Database provider~~: decided, SQLite | — |
 | T4 | Production hosting (frontend, backend, database) | After the pilot |
-| T5 | Brief storage model | Phase 4 |
+| T5 | ~~Brief storage model~~: decided, local database | — |
 | T6 | ~~Confirm uv, pnpm, Vega-Lite, Tailwind~~: confirmed | — |
 | T7 | ~~Scheduled ingestion~~: decided, run manually during the pilot | — |

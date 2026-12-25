@@ -3,12 +3,13 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.api.deps import SessionDep
 from app.schemas.comparisons import ComparisonDetail, ComparisonObservations, ComparisonSummary
 from app.services import comparisons
 from app.services.catalogue import NotFoundError
+from app.services.chart_export import MEDIA_TYPES, ChartFormat, render_chart
 from app.services.series import InvalidRangeError
 
 router = APIRouter(prefix="/comparisons", tags=["comparisons"])
@@ -54,3 +55,26 @@ def get_observations(
         raise HTTPException(status_code=404, detail=str(e)) from e
     except InvalidRangeError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.get(
+    "/{comparison_id}/chart.{fmt}",
+    summary="Download the chart as an image",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}, "image/svg+xml": {}}}},
+)
+def download_chart(
+    comparison_id: str,
+    fmt: ChartFormat,
+    session: SessionDep,
+    view: Annotated[str | None, Query(description="View ID; the default view if omitted.")] = None,
+    start: Annotated[date | None, Query(description="First period (inclusive).")] = None,
+    end: Annotated[date | None, Query(description="Last period (inclusive).")] = None,
+) -> Response:
+    """The chart with its title, subtitle and source lines (Spec.md BRIEF-5)."""
+    data = get_observations(comparison_id, session, view, start, end)
+    return Response(
+        content=render_chart(data.chart, fmt),
+        media_type=MEDIA_TYPES[fmt],
+        headers={"Content-Disposition": f'attachment; filename="econbrief_{comparison_id}.{fmt}"'},
+    )

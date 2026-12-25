@@ -1,6 +1,6 @@
 "use client";
 
-import { csvUrl, type SeriesInfo, type Transformation } from "@/lib/api/client";
+import { chartUrl, csvUrl, type SeriesInfo, type Transformation } from "@/lib/api/client";
 import { useObservations } from "@/lib/api/queries";
 import { frequencyLabel } from "@/lib/format";
 import {
@@ -13,7 +13,9 @@ import {
 } from "@/lib/ranges";
 import { useUrlState } from "@/lib/url-state";
 
+import { ChartDownloads } from "./ChartDownloads";
 import { Citation } from "./Citation";
+import { CreateBrief } from "./CreateBrief";
 import { CustomRange } from "./CustomRange";
 import { ObservationTable } from "./ObservationTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
@@ -201,7 +203,13 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
       ) : (
         <>
           <SeriesChart spec={data.chart} />
+          <ChartDownloads
+            href={(format) =>
+              chartUrl(`/series/${selected.id}/observations`, format, start, end, { transform })
+            }
+          />
           {data.note && <p className="text-sm text-zinc-600 dark:text-zinc-400">{data.note}</p>}
+          <CreateBrief view={{ series_id: selected.id, start, end, transform }} />
           <div className="flex items-center justify-between gap-4">
             <h3 className="text-sm font-medium">
               Data ({data.observations.length}{" "}

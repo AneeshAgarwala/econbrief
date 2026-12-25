@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/briefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List saved briefs
+         * @description Every saved brief, most recently changed first.
+         */
+        get: operations["list_briefs_briefs_get"];
+        put?: never;
+        /**
+         * Create a brief
+         * @description A brief of the view given, with sections 1 to 4 and 8 filled in.
+         *
+         *     It keeps the figures it was created with, even if the source later revises them.
+         */
+        post: operations["create_brief_briefs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/briefs/{brief_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a brief */
+        get: operations["get_brief_briefs__brief_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete a brief */
+        delete: operations["delete_brief_briefs__brief_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a brief
+         * @description Change the title or the text of any section.
+         */
+        patch: operations["update_brief_briefs__brief_id__patch"];
+        trace?: never;
+    };
+    "/briefs/{brief_id}/export.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a brief as Markdown
+         * @description The Markdown file with its chart (PNG and SVG) and data (CSV).
+         */
+        get: operations["export_brief_briefs__brief_id__export_zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compare": {
         parameters: {
             query?: never;
@@ -16,6 +84,26 @@ export interface paths {
          * @description The views available for these series, or 422 with the reason they cannot be compared.
          */
         get: operations["get_comparison_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compare/chart.{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the chart as an image
+         * @description The chart with its title, subtitle and source lines (Spec.md BRIEF-5).
+         */
+        get: operations["download_chart_compare_chart__fmt__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -97,6 +185,26 @@ export interface paths {
          * @description The comparison's views, each with its series, units and any warning.
          */
         get: operations["get_comparison_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/comparisons/{comparison_id}/chart.{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the chart as an image
+         * @description The chart with its title, subtitle and source lines (Spec.md BRIEF-5).
+         */
+        get: operations["download_chart_comparisons__comparison_id__chart__fmt__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -230,6 +338,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/series/{series_id}/chart.{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the chart as an image
+         * @description The chart with its title, subtitle and source line (Spec.md BRIEF-5).
+         */
+        get: operations["download_chart_series__series_id__chart__fmt__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/series/{series_id}/observations": {
         parameters: {
             query?: never;
@@ -322,6 +450,116 @@ export interface components {
          * @enum {string}
          */
         Axes: "shared" | "dual";
+        /**
+         * BriefCreate
+         * @description The view to make a brief from, as shown on the indicator page.
+         */
+        BriefCreate: {
+            /** End */
+            end?: string | null;
+            /** Series Id */
+            series_id: string;
+            /** Start */
+            start?: string | null;
+            /** @default level */
+            transform: components["schemas"]["Transformation"];
+        };
+        /** BriefDetail */
+        BriefDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @description The figures and chart when it was created. */
+            data: components["schemas"]["SeriesObservations"];
+            /**
+             * Data Changed
+             * @description True when the same view would now show different figures.
+             */
+            data_changed: boolean;
+            /** Guidance Awaiting Review */
+            guidance_awaiting_review: boolean;
+            /** Id */
+            id: string;
+            /** Indicator Id */
+            indicator_id: string;
+            /** Indicator Name */
+            indicator_name: string;
+            /** Sections */
+            sections: components["schemas"]["BriefSection"][];
+            /**
+             * Table
+             * @description The latest periods, newest first, for the table in the trend section.
+             */
+            table: components["schemas"]["ObservationRow"][];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** BriefSection */
+        BriefSection: {
+            /**
+             * Edited
+             * @description True when generated text has been changed (BRIEF-3).
+             */
+            edited: boolean;
+            /**
+             * Generated Text
+             * @description The text EconBrief filled in, or null for a section the user writes.
+             */
+            generated_text: string | null;
+            id: components["schemas"]["SectionId"];
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** BriefSummary */
+        BriefSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Indicator Id */
+            indicator_id: string;
+            /** Indicator Name */
+            indicator_name: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * BriefUpdate
+         * @description Changes to a brief. Anything left out stays as it is.
+         */
+        BriefUpdate: {
+            /**
+             * Sections
+             * @description New text by section. Sending a section's generated text restores it.
+             */
+            sections?: {
+                [key: string]: string;
+            };
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * ChartFormat
+         * @enum {string}
+         */
+        ChartFormat: "png" | "svg";
         /** ComparisonDetail */
         ComparisonDetail: {
             /**
@@ -664,6 +902,12 @@ export interface components {
             results: components["schemas"]["IndicatorSummary"][];
         };
         /**
+         * SectionId
+         * @description The fixed template, in order (Spec.md §5.5.1).
+         * @enum {string}
+         */
+        SectionId: "overview" | "latest" | "trend" | "context" | "shows" | "suggests" | "limitations" | "sources";
+        /**
          * SeriesBreak
          * @description A known break or methodology change (Spec.md GUID-1, EXPL-6).
          */
@@ -939,6 +1183,185 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_briefs_briefs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefSummary"][];
+                };
+            };
+        };
+    };
+    create_brief_briefs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brief_briefs__brief_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_brief_briefs__brief_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_brief_briefs__brief_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_brief_briefs__brief_id__export_zip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_comparison_compare_get: {
         parameters: {
             query: {
@@ -958,6 +1381,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComparisonDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_chart_compare_chart__fmt__get: {
+        parameters: {
+            query: {
+                /** @description Two to four series IDs of the same type and seasonal adjustment. */
+                series: string[];
+                /** @description View ID; the default view if omitted. */
+                view?: string | null;
+                /** @description First period (inclusive). */
+                start?: string | null;
+                /** @description Last period (inclusive). */
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                fmt: components["schemas"]["ChartFormat"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                    "image/svg+xml": unknown;
                 };
             };
             /** @description Validation Error */
@@ -1097,6 +1561,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComparisonDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_chart_comparisons__comparison_id__chart__fmt__get: {
+        parameters: {
+            query?: {
+                /** @description View ID; the default view if omitted. */
+                view?: string | null;
+                /** @description First period (inclusive). */
+                start?: string | null;
+                /** @description Last period (inclusive). */
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                comparison_id: string;
+                fmt: components["schemas"]["ChartFormat"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                    "image/svg+xml": unknown;
                 };
             };
             /** @description Validation Error */
@@ -1267,6 +1771,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeriesOption"][];
+                };
+            };
+        };
+    };
+    download_chart_series__series_id__chart__fmt__get: {
+        parameters: {
+            query?: {
+                /** @description First period to include (inclusive). */
+                start?: string | null;
+                /** @description Last period to include (inclusive). */
+                end?: string | null;
+                /** @description Level (default), % change on the previous period, or % change on a year earlier. % changes are only available for series not already in per cent. */
+                transform?: components["schemas"]["Transformation"];
+            };
+            header?: never;
+            path: {
+                series_id: string;
+                fmt: components["schemas"]["ChartFormat"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                    "image/svg+xml": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

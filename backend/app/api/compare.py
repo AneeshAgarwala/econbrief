@@ -11,6 +11,7 @@ from app.api.deps import SessionDep
 from app.schemas.comparisons import ComparisonDetail, ComparisonObservations
 from app.services import custom_comparisons
 from app.services.catalogue import NotFoundError
+from app.services.chart_export import MEDIA_TYPES, ChartFormat, render_chart
 from app.services.custom_comparisons import IncompatibleSelectionError
 from app.services.series import InvalidRangeError
 from app.services.workbook import comparison_workbook
@@ -73,4 +74,27 @@ def download_excel(
         content=export.content,
         media_type=XLSX,
         headers={"Content-Disposition": f'attachment; filename="{export.filename}"'},
+    )
+
+
+@router.get(
+    "/chart.{fmt}",
+    summary="Download the chart as an image",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}, "image/svg+xml": {}}}},
+)
+def download_chart(
+    fmt: ChartFormat,
+    session: SessionDep,
+    series: SeriesIds,
+    view: View = None,
+    start: Start = None,
+    end: End = None,
+) -> Response:
+    """The chart with its title, subtitle and source lines (Spec.md BRIEF-5)."""
+    data = get_observations(session, series, view, start, end)
+    return Response(
+        content=render_chart(data.chart, fmt),
+        media_type=MEDIA_TYPES[fmt],
+        headers={"Content-Disposition": f'attachment; filename="econbrief_comparison.{fmt}"'},
     )

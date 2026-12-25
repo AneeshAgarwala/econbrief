@@ -52,9 +52,10 @@ flowchart LR
 | `guidance_data.py`, `guidance.py` | Curated guidance, known breaks and official references |
 | `periods.py` | Period labels and arithmetic |
 | `charts.py` | Builds Vega-Lite specs ✅ shared by the frontend and exports |
-| *Not built yet (Phase 4):* | |
-| `briefs.py` | Assembling and editing briefs |
-| `export.py` | Rendering Markdown, PDF and PNG/SVG |
+| `brief_text.py` | The text filled in for a brief, from stored values and guidance |
+| `briefs.py` | Creating, saving and editing briefs, and the Markdown export |
+| `chart_export.py` | Rendering a chart spec as PNG or SVG |
+| *Not built yet (end of Phase 4):* | |
 | `llm/drafting.py`, `llm/validator.py`, `llm/prompts/` | Factual drafting and deterministic claim checking |
 
 ---
@@ -84,7 +85,7 @@ erDiagram
     OBSERVATION { string series_id FK; date period_start; numeric value; string release_id FK }
     INGESTION_RUN { string id PK; string source_id; datetime started_at; string status; int rows_added; int rows_revised; text errors }
     COMPARISON { string id PK "defined in code, not a table"; string name; text context_note }
-    BRIEF { string id PK; string indicator_id FK; json view_state; json sections; datetime created_at }
+    BRIEF { string id PK; string indicator_id FK; string title; json snapshot; json texts; datetime created_at; datetime updated_at }
     LLM_DRAFT { string id PK; string brief_id FK; string model_id; string prompt_version; string input_hash; json claims; string validation_status }
 ```
 
@@ -95,7 +96,7 @@ erDiagram
 - A null `value` records that the source withdrew the period in that release. The period then has no current value, and its earlier values are kept.
 - `SERIES.last_checked_at` is when the source was last read successfully, whether or not anything changed. `RELEASE.retrieved_at` is when something last changed.
 - `value` is stored as an exact decimal (decimal text in SQLite, via a SQLAlchemy type). `period_start` together with the series' `frequency` defines the period.
-- How `BRIEF` is stored depends on Tech_stack.md T5 ⬜. If briefs are not stored on the server, the table is dropped and briefs exist only on the client.
+- `BRIEF.snapshot` holds the figures, chart and generated text as they were when the brief was created, and is never updated, so a revision cannot change a brief. `BRIEF.texts` holds only what the user wrote or changed. Fields added to the snapshot's schema need defaults, so that saved briefs still open.
 
 ---
 
@@ -162,11 +163,11 @@ The client library (LangChain or the OpenAI SDK) and the default model are ⬜ o
 
 ### 4.4 Brief export
 
-`briefs.py` assembles the sections, `charts.py` produces the specs, and `export.py` renders them:
+`brief_text.py` writes the generated sections, `charts.py` produces the specs, and `briefs.py` puts them together:
 
-- Markdown: Jinja2 template.
-- PDF: Jinja2 HTML template → WeasyPrint.
-- PNG/SVG: `vl-convert-python`.
+- Markdown: `briefs.to_markdown`, downloaded as a zip with the chart and data.
+- PDF: the brief page's print stylesheet, through the browser's "Save as PDF".
+- PNG/SVG: `vl-convert-python`, with no network access.
 - CSV: observations plus a metadata header.
 
 ---

@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.briefs import router as briefs_router
 from app.api.catalogue import router as catalogue_router
 from app.api.compare import router as compare_router
 from app.api.comparisons import router as comparisons_router
@@ -22,7 +23,9 @@ async def _cache_data(
 ) -> Response:
     """Let the browser reuse data responses briefly (Architecture.md §6)."""
     response = await call_next(request)
-    if response.status_code == 200 and request.url.path != "/health":
+    if request.url.path.startswith("/briefs"):  # edited by the user, so always current
+        response.headers["Cache-Control"] = "no-store"
+    elif response.status_code == 200 and request.url.path != "/health":
         response.headers.setdefault("Cache-Control", CACHE_CONTROL)
     return response
 
@@ -36,7 +39,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["*"],
         expose_headers=["Content-Disposition"],
     )
@@ -45,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(series_router)
     app.include_router(comparisons_router)
     app.include_router(compare_router)
+    app.include_router(briefs_router)
     return app
 
 

@@ -1,0 +1,221 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+
+import type { BriefDetail } from "@/lib/api/client";
+import { observationsFor, saSeries, twoRows } from "@/test/data";
+import { mockFetch, renderWithClient } from "@/test/render";
+
+import { BriefList } from "./BriefList";
+import { BriefView } from "./BriefView";
+import { SeriesExplorer } from "./SeriesExplorer";
+
+vi.mock("./SeriesChart", () => ({ SeriesChart: () => <div data-testid="chart" /> }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function section(
+  id: BriefDetail["sections"][number]["id"],
+  title: string,
+  generated: string | null,
+): BriefDetail["sections"][number] {
+  return { id, title, text: generated ?? "", generated_text: generated, edited: false };
+}
+
+const brief: BriefDetail = {
+  id: "b1",
+  title: "Synthetic brief",
+  indicator_id: "unemployment-rate",
+  indicator_name: "Unemployment rate",
+  created_at: "2026-12-25T00:00:00Z",
+  updated_at: "2026-12-26T00:00:00Z",
+  sections: [
+    section("latest", "Latest observation", "Synthetic fact."),
+    section("trend", "Historical trend", "Synthetic trend."),
+    section("suggests", "What it may suggest", null),
+  ],
+  data: observationsFor(saSeries, [
+    ...twoRows,
+    { ...twoRows[1]!, period_start: "2026-03-01", period_label: "March 2026", value: null },
+  ]),
+  table: [
+    { ...twoRows[1]!, period_start: "2026-03-01", period_label: "March 2026", value: null },
+    twoRows[1]!,
+  ],
+  guidance_awaiting_review: true,
+  data_changed: false,
+};
+
+const button = (name: string) => screen.getByRole("button", { name });
+
+describe("BriefView", () => {
+  it("shows the sections, chart and table, with a Markdown download", async () => {
+    mockFetch({ "/briefs/b1": brief });
+    renderWithClient(<BriefView briefId="b1" />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Synthetic brief");
+    expect(document.title).toBe("Synthetic brief | EconBrief");
+    const trend = screen.getByRole("region", { name: "2. Historical trend" });
+    expect(within(trend).getByTestId("chart")).toBeInTheDocument();
+    expect(within(trend).getByText(/latest 2 of 3 periods/)).toBeInTheDocument();
+    expect(within(trend).getByText("4.3%")).toBeInTheDocument();
+    expect(within(trend).getByText("No value")).toBeInTheDocument();
+    expect(screen.getByText(/^Draft guidance/)).toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download Markdown" })).toHaveAttribute(
+      "href",
+      "http://127.0.0.1:8000/briefs/b1/export.zip",
+    );
+    expect(button("Save")).toBeDisabled();
+  });
+
+  it("saves only what changed, and keeps the export in step with what is saved", async () => {
+    const saved = {
+      ...brief,
+      title: "New title",
+      sections: brief.sections.map((s) => (s.id === "suggests" ? { ...s, text: "My view." } : s)),
+    };
+    const fetchMock = mockFetch({ "/briefs/b1": brief, "PATCH /briefs/b1": saved });
+    renderWithClient(<BriefView briefId="b1" />);
+
+    fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "New title" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /What it may suggest/ }), {
+      target: { value: "My view." },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+    expect(screen.queryByRole("link", { name: "Download Markdown" })).not.toBeInTheDocument();
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+    fireEvent.click(button("Save"));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("All changes saved"));
+    const init = fetchMock.mock.lastCall![1]!;
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body as string)).toEqual({
+      title: "New title",
+      sections: { suggests: "My view." },
+    });
+    expect(screen.getByRole("link", { name: "Download Markdown" })).toBeInTheDocument();
+  });
+
+  it("flags edited text that EconBrief generated, and can restore it", async () => {
+    mockFetch({ "/briefs/b1": brief });
+    renderWithClient(<BriefView briefId="b1" />);
+    await screen.findByText("Synthetic fact.");
+    expect(screen.getAllByRole("textbox")).toHaveLength(2); // the title and the user's section
+
+    fireEvent.click(button("Edit Latest observation"));
+    fireEvent.change(screen.getByRole("textbox", { name: "1. Latest observation" }), {
+      target: { value: "Something else." },
+    });
+    expect(screen.getByText(/^Edited by the author/)).toBeInTheDocument();
+    fireEvent.click(button("Finish editing Latest observation"));
+    expect(screen.getByTestId("text-latest")).toHaveTextContent("Something else.");
+
+    fireEvent.click(button("Restore the original text of Latest observation"));
+    expect(screen.queryByText(/^Edited by the author/)).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("All changes saved");
+  });
+
+  it("keeps the text on screen when saving fails, and says when figures have changed", async () => {
+    mockFetch({
+      "/briefs/b1": { ...brief, data_changed: true },
+      "PATCH /briefs/b1": { status: 500, body: { detail: "Database is locked" } },
+    });
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    renderWithClient(<BriefView briefId="b1" />);
+    expect(await screen.findByRole("note")).toHaveTextContent("Newer or revised figures");
+
+    const box = screen.getByRole("textbox", { name: /What it may suggest/ });
+    fireEvent.change(box, { target: { value: "Keep me." } });
+    fireEvent.click(button("Save"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Database is locked");
+    expect(box).toHaveValue("Keep me.");
+    fireEvent.click(button("Print or save as PDF"));
+    expect(print).toHaveBeenCalledOnce();
+  });
+
+  it("shows an error for an unknown brief", async () => {
+    mockFetch({ "/briefs/x": { status: 404, body: { detail: "No brief with ID 'x'" } } });
+    renderWithClient(<BriefView briefId="x" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("No brief with ID 'x'");
+  });
+});
+
+describe("BriefList", () => {
+  it("deletes only after confirmation", async () => {
+    const routes: Record<string, unknown> = {
+      "/briefs": [brief],
+      "DELETE /briefs/b1": { status: 204, body: null },
+    };
+    const fetchMock = mockFetch(routes);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithClient(<BriefList />);
+    expect(await screen.findByRole("link", { name: "Synthetic brief" })).toHaveAttribute(
+      "href",
+      "/briefs/b1",
+    );
+    fireEvent.click(button("Delete Synthetic brief"));
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    confirm.mockReturnValue(true);
+    routes["/briefs"] = [];
+    fireEvent.click(button("Delete Synthetic brief"));
+    expect(await screen.findByText(/^No briefs yet/)).toBeInTheDocument();
+  });
+
+  it("reports a failure to load or delete", async () => {
+    mockFetch({
+      "/briefs": [brief],
+      "DELETE /briefs/b1": { status: 404, body: { detail: "No brief with ID 'b1'" } },
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const { unmount } = renderWithClient(<BriefList />);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Synthetic brief" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No brief with ID 'b1'");
+    unmount();
+
+    mockFetch({ "/briefs": { status: 500, body: { detail: "Synthetic failure" } } });
+    renderWithClient(<BriefList />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Synthetic failure");
+  });
+});
+
+describe("creating a brief", () => {
+  const base = "/series/unemployment-rate-sa/observations";
+
+  it("sends the view shown and opens the new brief", async () => {
+    const fetchMock = mockFetch({
+      [base]: observationsFor(saSeries, twoRows),
+      "POST /briefs": { status: 201, body: brief },
+    });
+    renderWithClient(<SeriesExplorer series={[saSeries]} />);
+    expect(await screen.findByRole("link", { name: "Download chart as PNG" })).toHaveAttribute(
+      "href",
+      "http://127.0.0.1:8000/series/unemployment-rate-sa/chart.png?start=2016-03-01",
+    );
+    fireEvent.click(button("Create brief"));
+
+    await waitFor(() => expect(window.location.pathname).toBe("/briefs/b1"));
+    const init = fetchMock.mock.calls.find((c) => c[1]?.method === "POST")![1]!;
+    expect(JSON.parse(init.body as string)).toEqual({
+      series_id: "unemployment-rate-sa",
+      start: "2016-03-01",
+      end: null,
+      transform: "level",
+    });
+  });
+
+  it("shows why a brief could not be created", async () => {
+    mockFetch({
+      [base]: observationsFor(saSeries, twoRows),
+      "POST /briefs": { status: 422, body: { detail: "Choose a wider range." } },
+    });
+    renderWithClient(<SeriesExplorer series={[saSeries]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Create brief" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a wider range.");
+  });
+});

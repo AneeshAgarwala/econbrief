@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads.
           This ignores attribute mismatches on <body> only, not in its children. */}
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <header className="border-b border-zinc-200 dark:border-zinc-800">
+        <header className="border-b border-zinc-200 print:hidden dark:border-zinc-800">
           <div className="mx-auto flex w-full max-w-3xl items-center px-6 py-3">
             <Link href="/" className="font-semibold tracking-tight">
               EconBrief
@@ -38,6 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Link>
               <Link href="/compare" className="hover:underline">
                 Compare
+              </Link>
+              <Link href="/briefs" className="hover:underline">
+                Briefs
               </Link>
             </nav>
           </div>
