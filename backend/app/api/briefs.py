@@ -1,4 +1,4 @@
-"""Indicator briefs: create, edit, list, delete and export (Spec.md BRIEF-1 to BRIEF-6)."""
+"""Indicator briefs: create, edit, list, delete and export (Spec.md BRIEF-1 to BRIEF-8)."""
 
 from fastapi import APIRouter, HTTPException, Response
 
@@ -13,6 +13,7 @@ from app.schemas.briefs import (
 )
 from app.services import briefs
 from app.services.briefs import (
+    BriefLayoutError,
     BriefSeriesError,
     EmptyBriefError,
     NothingPassedError,
@@ -99,11 +100,13 @@ def get_brief(brief_id: str, session: SessionDep) -> BriefDetail:
 
 @router.patch("/{brief_id}", summary="Edit a brief")
 def update_brief(brief_id: str, changes: BriefUpdate, session: SessionDep) -> BriefDetail:
-    """Change the title or the text of any section."""
+    """Change the title, the text of any section, or where the charts and tables go."""
     try:
         return briefs.update_brief(session, brief_id, changes)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+    except BriefLayoutError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 @router.post("/{brief_id}/draft", summary="Draft what the data shows")

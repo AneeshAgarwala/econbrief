@@ -1,8 +1,8 @@
-"""API contract for indicator briefs (Spec.md BRIEF-1 to BRIEF-6)."""
+"""API contract for indicator briefs (Spec.md BRIEF-1 to BRIEF-8)."""
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -27,6 +27,26 @@ class SectionId(StrEnum):
     SOURCES = "sources"
 
 
+class ItemPosition(BaseModel):
+    """Where a chart or table sits in a brief (Spec.md BRIEF-8)."""
+
+    item: str = Field(description="The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.")
+    section: SectionId
+    paragraph: int | None = Field(
+        default=None,
+        ge=0,
+        description="How many of the section's paragraphs come before it. Null, or more than "
+        "there are, puts it at the end.",
+    )
+
+
+class BriefItem(ItemPosition):
+    """A chart or table with its position. Items in the same place are in the order listed."""
+
+    kind: Literal["chart", "table"]
+    index: int = Field(description="Its place in the brief's `charts` or `tables`.")
+
+
 class BriefPart(BaseModel):
     """One series of a brief, with its figures and the text generated from them."""
 
@@ -48,6 +68,7 @@ class BriefSnapshot(BriefPart):
 
     added: list[BriefPart] = []
     two_axes: bool = False  # chart 0 has two axes, as in the comparison it came from
+    layout: list[ItemPosition] = []  # charts and tables the user has moved
 
 
 class BriefCreate(BaseModel):
@@ -84,6 +105,11 @@ class BriefUpdate(BaseModel):
     )
     accept_draft: bool = Field(
         default=False, description="Accept the AI draft as it stands, which removes its label."
+    )
+    layout: list[ItemPosition] | None = Field(
+        default=None,
+        description="Where the charts and tables go, in order. Any left out go to the end of the "
+        "trend section, so an empty list restores the original layout.",
     )
 
 
@@ -133,10 +159,12 @@ class BriefSummary(BaseModel):
 class BriefDetail(BriefSummary):
     sections: list[BriefSection]
     series: list[BriefSeries]
-    charts: list[dict[str, Any]] = Field(description="Vega-Lite specs, for the trend section.")
+    charts: list[dict[str, Any]] = Field(description="Vega-Lite specs.")
     tables: list[CombinedTable] = Field(
         description="The latest periods, in one table for each frequency."
     )
+    layout: list[BriefItem] = Field(description="Where every chart and table goes, in order.")
+    layout_changed: bool = Field(description="True when a chart or table has been moved.")
     guidance_awaiting_review: bool
     data_changed: bool = Field(
         description="True when the same view would now show different figures."

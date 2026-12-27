@@ -1,13 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
-import { type BriefDetail, type BriefSection, briefExportUrl } from "@/lib/api/client";
+import {
+  type BriefDetail,
+  type BriefItem,
+  type BriefSection,
+  briefExportUrl,
+  type ItemPosition,
+} from "@/lib/api/client";
 import { useBrief, useDraftFacts, useUpdateBrief } from "@/lib/api/queries";
-import { formatDate } from "@/lib/format";
+import { describePlace, moveToSection, place, step } from "@/lib/brief-layout";
+import { formatDate, frequencyLabel } from "@/lib/format";
 import { usePageTitle } from "@/lib/use-page-title";
 
+import { BriefItemControls, type Move } from "./BriefItemControls";
 import { BriefSeriesList } from "./BriefSeriesList";
 import { CombinedTable } from "./CombinedTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
@@ -33,6 +41,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   const [title, setTitle] = useState(brief.title);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const update = useUpdateBrief(brief.id);
+  const layout = useLayout(brief, texts, update.isPending);
 
   // Only what differs from the saved brief.
   const changed = Object.fromEntries(
@@ -122,7 +131,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-zinc-200 bg-background py-3 text-sm print:hidden dark:border-zinc-800">
         <button
           type="button"
-          disabled={!dirty || title.trim() === "" || update.isPending}
+          disabled={!dirty || title.trim() === "" || update.isPending || layout.busy}
           onClick={() => update.mutate({ title, sections: changed })}
           className={buttonClass}
         >
@@ -146,6 +155,18 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
 
       <BriefSeriesList brief={brief} hasEdits={hasEdits} onChanged={seriesChanged} />
 
+      <div className="flex flex-col gap-2 text-sm empty:hidden print:hidden">
+        {brief.layout_changed && (
+          <button type="button" onClick={layout.reset} className={`self-start ${buttonClass}`}>
+            Reset layout
+          </button>
+        )}
+        {layout.resetError && <ErrorMessage error={layout.resetError} />}
+      </div>
+      <p aria-live="polite" className="sr-only">
+        {layout.message}
+      </p>
+
       {brief.sections.map((section, i) => (
         <Section
           key={section.id}
@@ -153,8 +174,21 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
           section={section}
           text={texts[section.id] ?? section.text}
           onChange={(text) => setTexts({ ...texts, [section.id]: text })}
+          items={brief.layout.filter((item) => item.section === section.id)}
+          renderItem={(item) => (
+            <div className="flex flex-col gap-2">
+              <BriefItemControls
+                item={item}
+                name={itemName(brief, item)}
+                sections={layout.sections}
+                layout={brief.layout}
+                error={layout.errorFor(item.item)}
+                onMove={(to, controlId) => layout.move(item, to, controlId)}
+              />
+              <Item brief={brief} item={item} />
+            </div>
+          )}
         >
-          {section.id === "trend" && <Trend brief={brief} />}
           {section.id === "shows" && (
             <DraftFacts
               briefId={brief.id}
@@ -172,6 +206,69 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
       ))}
     </article>
   );
+}
+
+function itemName(brief: BriefDetail, item: BriefItem): string {
+  if (item.kind === "table") {
+    return `${frequencyLabel(brief.tables[item.index]?.frequency ?? "")} table`;
+  }
+  const title = brief.charts[item.index]?.title as { text?: string } | undefined;
+  return title?.text ? `Chart, ${title.text}` : `Chart ${item.index + 1}`;
+}
+
+/** Moving charts and tables. Each move is saved at once, without the user's unsaved text. */
+function useLayout(brief: BriefDetail, texts: Record<string, string>, saving: boolean) {
+  const save = useUpdateBrief(brief.id);
+  const [message, setMessage] = useState("");
+  const [moved, setMoved] = useState<string | null>(null);
+  const focusId = useRef<string | null>(null);
+  const sections = brief.sections.map((s) => ({ ...s, text: texts[s.id] ?? s.text }));
+  const busy = save.isPending || saving;
+
+  // A moved item is drawn again in its new place, so put focus back on the control used.
+  useEffect(() => {
+    if (focusId.current) document.getElementById(focusId.current)?.focus();
+    focusId.current = null;
+  }, [brief.layout]);
+
+  function send(layout: ItemPosition[], item: string | null, done: (next: BriefDetail) => string) {
+    setMoved(item);
+    setMessage("");
+    save.mutate(
+      {
+        layout: layout.map(({ item, section, paragraph }) => ({ item, section, paragraph })),
+      },
+      {
+        onSuccess: (next) => setMessage(done(next)),
+        onError: () => (focusId.current = null),
+      },
+    );
+  }
+
+  return {
+    sections,
+    busy,
+    message,
+    resetError: moved === null ? save.error : null,
+    errorFor: (item: string) => (moved === item ? save.error : null),
+    reset: () => {
+      if (!busy) send([], null, () => "Layout reset.");
+    },
+    move: (item: BriefItem, to: Move, controlId: string) => {
+      const layout =
+        to === "up" || to === "down"
+          ? step(sections, brief.layout, item.item, to)
+          : moveToSection(sections, brief.layout, item.item, to);
+      if (busy || !layout) return;
+      focusId.current = controlId;
+      send(layout, item.item, (next) => {
+        const now = next.layout.find((i) => i.item === item.item)!;
+        const number = sections.findIndex((s) => s.id === now.section);
+        const { title, text } = sections[number]!;
+        return `Moved ${itemName(next, now)} to section ${number + 1}, ${title}, ${describePlace(now, text)}.`;
+      });
+    },
+  };
 }
 
 /** Above this many series, drafting comes with a note about its cost. It is not a limit. */
@@ -261,12 +358,17 @@ function Section({
   section,
   text,
   onChange,
+  items,
+  renderItem,
   children,
 }: {
   number: number;
   section: BriefSection;
   text: string;
   onChange: (text: string) => void;
+  /** The charts and tables in this section. */
+  items: BriefItem[];
+  renderItem: (item: BriefItem) => React.ReactNode;
   children?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
@@ -275,6 +377,7 @@ function Section({
   const open = generated === null || editing;
   const headingId = `section-${section.id}`;
   const hint = HINTS[section.id];
+  const textClass = `break-words whitespace-pre-wrap ${open ? "hidden print:block" : ""}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
@@ -331,28 +434,35 @@ function Section({
           />
         </>
       )}
-      <p
-        className={`break-words whitespace-pre-wrap ${open ? "hidden print:block" : ""}`}
-        data-testid={`text-${section.id}`}
-      >
-        {text.trim() || "Not written yet."}
-      </p>
       {children}
+      {/* While the text is being edited, only print shows it here, around the charts and tables. */}
+      <div className="flex flex-col gap-6" data-testid={`text-${section.id}`}>
+        {!text.trim() && <p className={textClass}>Not written yet.</p>}
+        {place(text, items).map((piece, i) =>
+          typeof piece === "string" ? (
+            <p key={`text-${i}`} className={textClass}>
+              {piece}
+            </p>
+          ) : (
+            <Fragment key={piece.item}>{renderItem(piece)}</Fragment>
+          ),
+        )}
+      </div>
     </section>
   );
 }
 
-function Trend({ brief }: { brief: BriefDetail }) {
+function Item({ brief, item }: { brief: BriefDetail; item: BriefItem }) {
+  if (item.kind === "table") {
+    const table = brief.tables[item.index];
+    return table && <CombinedTable table={table} scroll={false} />;
+  }
+  const chart = brief.charts[item.index];
   return (
-    <>
-      {brief.charts.map((chart, i) => (
-        <div key={i} className="break-inside-avoid">
-          <SeriesChart spec={chart} />
-        </div>
-      ))}
-      {brief.tables.map((table) => (
-        <CombinedTable key={table.frequency} table={table} scroll={false} />
-      ))}
-    </>
+    chart && (
+      <div className="break-inside-avoid">
+        <SeriesChart spec={chart} />
+      </div>
+    )
   );
 }

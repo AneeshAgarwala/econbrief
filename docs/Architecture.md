@@ -53,7 +53,7 @@ flowchart LR
 | `periods.py` | Period labels and arithmetic |
 | `charts.py` | Builds Vega-Lite specs ✅ shared by the frontend and exports |
 | `brief_text.py` | The text filled in for a brief, from stored values and guidance |
-| `briefs.py` | Creating, saving and editing briefs, and the Markdown export |
+| `briefs.py` | Creating, saving, editing and laying out briefs, and the Markdown export |
 | `chart_export.py` | Rendering a chart spec as PNG or SVG |
 | `llm/client.py`, `llm/drafting.py`, `llm/validator.py`, `llm/prompts/` | Factual drafting and deterministic claim checking |
 
@@ -95,7 +95,7 @@ erDiagram
 - A null `value` records that the source withdrew the period in that release. The period then has no current value, and its earlier values are kept.
 - `SERIES.last_checked_at` is when the source was last read successfully, whether or not anything changed. `RELEASE.retrieved_at` is when something last changed.
 - `value` is stored as an exact decimal (decimal text in SQLite, via a SQLAlchemy type). `period_start` together with the series' `frequency` defines the period.
-- `BRIEF.snapshot` holds the figures, chart and generated text as they were when the brief was created, and is never updated, so a revision cannot change a brief. `BRIEF.texts` holds only what the user wrote or changed. Fields added to the snapshot's schema need defaults, so that saved briefs still open.
+- `BRIEF.snapshot` holds the figures, chart and generated text as they were when the brief was created, and which series, charts and tables it has and where they go. The figures of a series are never updated, so a revision cannot change a brief. `BRIEF.texts` holds only what the user wrote or changed. Fields added to the snapshot's schema need defaults, so that saved briefs still open.
 
 ---
 
@@ -164,7 +164,7 @@ A brief with one series uses the prompt `draft_v1`. With several, it uses `draft
 
 ### 4.4 Brief export
 
-`brief_text.py` writes the generated sections for one series, `brief_parts.py` combines the series of a brief into charts, tables and sections, and `briefs.py` saves and exports the result. A brief is stored as one JSON snapshot. Series added later are in its `added` list, so briefs saved before that existed still open:
+`brief_text.py` writes the generated sections for one series, `brief_parts.py` combines the series of a brief into charts, tables and sections, and `briefs.py` saves and exports the result. A brief is stored as one JSON snapshot. Series added later are in its `added` list, so briefs saved before that existed still open. Its `layout` list holds the charts and tables the user has moved, by ID (`chart-0`, `table-Q`), and is empty until then. The page (`brief-layout.ts`) and the Markdown export (`brief_parts.place`) split text into paragraphs the same way, so change them together:
 
 - Markdown: `briefs.to_markdown`, downloaded as a zip with the charts and one CSV for each series.
 - PDF: the brief page's print stylesheet, through the browser's "Save as PDF".

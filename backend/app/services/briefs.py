@@ -1,4 +1,4 @@
-"""Creating, editing and exporting indicator briefs (Spec.md BRIEF-1 to BRIEF-6)."""
+"""Creating, editing and exporting indicator briefs (Spec.md BRIEF-1 to BRIEF-8)."""
 
 import io
 import json
@@ -19,12 +19,14 @@ from app.schemas.briefs import (
     BriefCreate,
     BriefDetail,
     BriefFromComparison,
+    BriefItem,
     BriefPart,
     BriefSection,
     BriefSeries,
     BriefSnapshot,
     BriefSummary,
     BriefUpdate,
+    ItemPosition,
     SectionId,
     SeriesChoice,
 )
@@ -70,6 +72,10 @@ class SectionInUseError(ValueError):
 
 class BriefSeriesError(ValueError):
     """Raised when a series cannot be added to or removed from a brief."""
+
+
+class BriefLayoutError(ValueError):
+    """Raised when a layout names a chart or table twice, or one that is not in the brief."""
 
 
 class NothingPassedError(RuntimeError):
@@ -160,7 +166,7 @@ def add_series(session: Session, brief_id: str, choice: SeriesChoice) -> BriefDe
     start, end = brief_parts.brief_range(parts)
     part = _build_part(session, choice.series_id, choice.transform, start, end, None)
     part.chart = brief_parts.chart_for(part, parts, snapshot.two_axes)
-    return _change_series(session, brief, parts, [*parts, part], snapshot.two_axes)
+    return _change_series(session, brief, snapshot, [*parts, part])
 
 
 def remove_series(session: Session, brief_id: str, choice: SeriesChoice) -> BriefDetail:
@@ -177,19 +183,16 @@ def remove_series(session: Session, brief_id: str, choice: SeriesChoice) -> Brie
         texts = _texts(brief)
         texts.pop(SectionId.SHOWS)
         brief.texts = json.dumps(texts, ensure_ascii=False)
-    return _change_series(session, brief, parts, left, snapshot.two_axes)
+    return _change_series(session, brief, snapshot, left)
 
 
 def _change_series(
-    session: Session,
-    brief: Brief,
-    before: list[BriefPart],
-    after: list[BriefPart],
-    two_axes: bool,
+    session: Session, brief: Brief, before: BriefSnapshot, after: list[BriefPart]
 ) -> BriefDetail:
-    if brief.title == brief_parts.title(before):  # not changed by the user
+    if brief.title == brief_parts.title(brief_parts.parts_of(before)):  # not changed by the user
         brief.title = brief_parts.title(after)
-    brief.snapshot = brief_parts.snapshot_of(after, two_axes).model_dump_json()
+    snapshot = brief_parts.snapshot_of(after, before.two_axes)
+    brief.snapshot = brief_parts.with_layout(snapshot, before.layout).model_dump_json()
     brief.indicator_id = after[0].data.indicator_id
     brief.updated_at = datetime.now(UTC)
     session.commit()
@@ -211,9 +214,13 @@ def get_brief(session: Session, brief_id: str) -> BriefDetail:
 
 
 def update_brief(session: Session, brief_id: str, changes: BriefUpdate) -> BriefDetail:
-    """Save the user's text. Generated text that is sent back unchanged is not stored."""
+    """Save the user's text and layout. Generated text sent back unchanged is not stored."""
     brief = _load(session, brief_id)
-    generated = brief_parts.generated_text(brief_parts.parts_of(_snapshot(brief)))
+    snapshot = _snapshot(brief)
+    if changes.layout is not None:
+        _check_layout(snapshot, changes.layout)
+        brief.snapshot = brief_parts.with_layout(snapshot, changes.layout).model_dump_json()
+    generated = brief_parts.generated_text(brief_parts.parts_of(snapshot))
     texts = _texts(brief)
     for section, text in changes.sections.items():
         if text == generated.get(section, ""):
@@ -228,6 +235,15 @@ def update_brief(session: Session, brief_id: str, changes: BriefUpdate) -> Brief
     brief.updated_at = datetime.now(UTC)
     session.commit()
     return _detail(session, brief)
+
+
+def _check_layout(snapshot: BriefSnapshot, layout: list[ItemPosition]) -> None:
+    names = [p.item for p in layout]
+    known = {i.item for i in brief_parts.items(snapshot)}
+    if unknown := [n for n in names if n not in known]:
+        raise BriefLayoutError(f"This brief has no chart or table called {unknown[0]!r}.")
+    if len(set(names)) < len(names):
+        raise BriefLayoutError("A chart or table can only be in one place.")
 
 
 def delete_brief(session: Session, brief_id: str) -> None:
@@ -352,6 +368,7 @@ def _summary(brief: Brief, indicator_name: str) -> BriefSummary:
 def _detail(session: Session, brief: Brief) -> BriefDetail:
     snapshot = _snapshot(brief)
     parts = brief_parts.parts_of(snapshot)
+    layout = brief_parts.items(snapshot)
     texts = _texts(brief)
     all_generated = brief_parts.generated_text(parts)
     ai_draft = _ai_draft(_current_draft(session, brief))
@@ -382,8 +399,10 @@ def _detail(session: Session, brief: Brief) -> BriefDetail:
             )
             for label, p in zip(brief_parts.labels(parts), parts, strict=True)
         ],
-        charts=brief_parts.charts(snapshot),
+        charts=list(brief_parts.charts(snapshot).values()),
         tables=brief_parts.tables(parts, TABLE_PERIODS),
+        layout=layout,
+        layout_changed=layout != brief_parts.items(snapshot.model_copy(update={"layout": []})),
         guidance_awaiting_review=any(p.guidance_awaiting_review for p in parts),
         data_changed=any(_data_changed(session, p.data) for p in parts),
     )
@@ -420,16 +439,24 @@ def to_markdown(brief: BriefDetail, chart_files: list[str], csv_files: list[str]
             parts.append(
                 "*Drafted automatically from the data, and not yet reviewed by the author.*"
             )
-        parts.append(section.text.strip() or "*Not written yet.*")
+        if not section.text.strip():
+            parts.append("*Not written yet.*")
+        here = [i for i in brief.layout if i.section is section.id]
+        for piece in brief_parts.place(section.text, here):
+            parts += (
+                [piece] if isinstance(piece, str) else _markdown_item(brief, piece, chart_files)
+            )
         if section.id is SectionId.TREND:
-            for chart, file in zip(brief.charts, chart_files, strict=True):
-                alt = str(chart["description"]).replace("[", "(").replace("]", ")")
-                parts.append(f"![{alt}]({file})")
-            for table in brief.tables:
-                parts += _markdown_table(table)
             links = ", ".join(f"[{f}]({f})" for f in csv_files)
             parts.append(f"All periods, with their releases and sources, are in {links}.")
     return "\n\n".join(parts) + "\n"
+
+
+def _markdown_item(brief: BriefDetail, item: BriefItem, chart_files: list[str]) -> list[str]:
+    if item.kind == "table":
+        return _markdown_table(brief.tables[item.index])
+    alt = str(brief.charts[item.index]["description"]).replace("[", "(").replace("]", ")")
+    return [f"![{alt}]({chart_files[item.index]})"]
 
 
 def _markdown_table(table: CombinedTable) -> list[str]:

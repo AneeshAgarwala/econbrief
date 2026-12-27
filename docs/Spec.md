@@ -171,12 +171,13 @@ Approved 24 December 2026. The rules in 5.3.1 apply, and in addition (`services/
 | BRIEF-5 | Export: chart PNG/SVG | M | Any chart can be exported on its own, including its title, subtitle and source line. |
 | BRIEF-6 | Save and reopen | M | Briefs are saved in the local database and listed on the Briefs page. A brief keeps the figures, chart and sources it was created with, and says when newer or revised figures exist. |
 | BRIEF-7 | Several series | S | The user can add any series to a brief, and remove one while another is left. There is no limit, and frequencies can differ. The rules are in 5.5.2. |
+| BRIEF-8 | Move charts and tables | S | The user can move any chart or table to any section, between any two paragraphs, by keyboard or pointer, and can reset the layout. The page, PDF and Markdown show the same order. The rules are in 5.5.3. |
 
 #### 5.5.1 Fixed brief template ✅
 
 1. Indicator overview and definition
 2. Latest observation and recent change
-3. Historical trend (chart and table)
+3. Historical trend (charts and tables start here, and can be moved: see 5.5.3)
 4. Context and methodology
 5. **What the data shows** (observed facts; can be AI-drafted, see 5.6)
 6. **What it may suggest** (the user's interpretation, never AI-drafted)
@@ -192,6 +193,16 @@ Approved 25 December 2026 (`services/brief_parts.py`):
 - Each series is plotted at its own frequency. Tables follow COMP-7. Nothing is resampled or filled.
 - Sections 1–4 and 8 cover every series. A section the user has edited keeps its text, and "Restore original" takes the new version.
 - Removing a series clears an AI draft that has not been edited or accepted, as it may describe that series.
+
+#### 5.5.3 Moving charts and tables ✅
+
+Approved 28 December 2026 (`services/brief_parts.py`, `frontend/src/lib/brief-layout.ts`):
+
+- The eight sections keep their order. Charts and tables move whole, and each move is saved at once.
+- A place is a section and the number of paragraphs before it. If the text becomes shorter than that, the chart or table goes to the end of the section.
+- A series that joins an existing chart or table appears wherever that has been moved. A new chart or table starts at the end of section 3.
+- When a chart or table is no longer in the brief, its place is forgotten.
+- In the Markdown export, the links to the CSV files stay in section 3.
 
 ### 5.6 AI factual drafting (AI)
 

@@ -67,7 +67,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a brief
-         * @description Change the title or the text of any section.
+         * @description Change the title, the text of any section, or where the charts and tables go.
          */
         patch: operations["update_brief_briefs__brief_id__patch"];
         trace?: never;
@@ -571,7 +571,7 @@ export interface components {
         BriefDetail: {
             /**
              * Charts
-             * @description Vega-Lite specs, for the trend section.
+             * @description Vega-Lite specs.
              */
             charts: {
                 [key: string]: unknown;
@@ -594,6 +594,16 @@ export interface components {
             indicator_id: string;
             /** Indicator Name */
             indicator_name: string;
+            /**
+             * Layout
+             * @description Where every chart and table goes, in order.
+             */
+            layout: components["schemas"]["BriefItem"][];
+            /**
+             * Layout Changed
+             * @description True when a chart or table has been moved.
+             */
+            layout_changed: boolean;
             /** Sections */
             sections: components["schemas"]["BriefSection"][];
             /** Series */
@@ -630,6 +640,33 @@ export interface components {
             start?: string | null;
             /** View */
             view?: string | null;
+        };
+        /**
+         * BriefItem
+         * @description A chart or table with its position. Items in the same place are in the order listed.
+         */
+        BriefItem: {
+            /**
+             * Index
+             * @description Its place in the brief's `charts` or `tables`.
+             */
+            index: number;
+            /**
+             * Item
+             * @description The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.
+             */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chart" | "table";
+            /**
+             * Paragraph
+             * @description How many of the section's paragraphs come before it. Null, or more than there are, puts it at the end.
+             */
+            paragraph?: number | null;
+            section: components["schemas"]["SectionId"];
         };
         /** BriefSection */
         BriefSection: {
@@ -700,6 +737,11 @@ export interface components {
              * @default false
              */
             accept_draft: boolean;
+            /**
+             * Layout
+             * @description Where the charts and tables go, in order. Any left out go to the end of the trend section, so an empty list restores the original layout.
+             */
+            layout?: components["schemas"]["ItemPosition"][] | null;
             /**
              * Sections
              * @description New text by section. Sending a section's generated text restores it.
@@ -962,6 +1004,23 @@ export interface components {
             theme_id: string;
             /** Theme Name */
             theme_name: string;
+        };
+        /**
+         * ItemPosition
+         * @description Where a chart or table sits in a brief (Spec.md BRIEF-8).
+         */
+        ItemPosition: {
+            /**
+             * Item
+             * @description The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.
+             */
+            item: string;
+            /**
+             * Paragraph
+             * @description How many of the section's paragraphs come before it. Null, or more than there are, puts it at the end.
+             */
+            paragraph?: number | null;
+            section: components["schemas"]["SectionId"];
         };
         /**
          * LatestValue

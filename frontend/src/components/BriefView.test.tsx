@@ -52,6 +52,11 @@ const brief: BriefDetail = {
       retrieved_at: "2026-12-17T00:00:00Z",
     },
   ],
+  layout: [
+    { item: "chart-0", kind: "chart", index: 0, section: "trend", paragraph: null },
+    { item: "table-M", kind: "table", index: 0, section: "trend", paragraph: null },
+  ],
+  layout_changed: false,
   charts: [{}],
   tables: [
     {
@@ -170,6 +175,10 @@ describe("BriefView", () => {
       title: "Two series",
       series: [...brief.series, second],
       charts: [{}, {}],
+      layout: [
+        ...brief.layout,
+        { item: "chart-1", kind: "chart", index: 1, section: "trend", paragraph: null },
+      ],
       sections: brief.sections.map((s) =>
         s.generated_text === null
           ? s
@@ -260,6 +269,96 @@ describe("BriefView", () => {
       fireEvent.change(screen.getByLabelText("Show as"), { target: { value: "pct_change_year" } });
       fireEvent.click(add("Synthetic index"));
       expect(await screen.findByRole("alert")).toHaveTextContent("No observations of it.");
+    });
+  });
+
+  describe("moving charts and tables", () => {
+    const moved: BriefDetail = {
+      ...brief,
+      layout: [{ ...brief.layout[0]!, section: "latest" }, brief.layout[1]!],
+      layout_changed: true,
+    };
+    const sent = (mock: ReturnType<typeof mockFetch>) =>
+      JSON.parse(mock.mock.lastCall![1]!.body as string) as unknown;
+
+    it("saves a move at once, without unsaved text, and keeps focus on the control", async () => {
+      const fetchMock = mockFetch({ "/briefs/b1": brief, "PATCH /briefs/b1": moved });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.change(await screen.findByRole("textbox", { name: /What it may suggest/ }), {
+        target: { value: "My view." },
+      });
+      expect(screen.queryByRole("button", { name: "Reset layout" })).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole("combobox", { name: "Move to section: Chart 1" }), {
+        target: { value: "latest" },
+      });
+
+      const latest = screen.getByRole("region", { name: "1. Latest observation" });
+      expect(await within(latest).findByTestId("chart")).toBeInTheDocument();
+      expect(sent(fetchMock)).toEqual({
+        layout: [
+          { item: "chart-0", section: "latest", paragraph: null },
+          { item: "table-M", section: "trend", paragraph: null },
+        ],
+      });
+      expect(within(latest).getByRole("combobox")).toHaveFocus();
+      expect(
+        await screen.findByText("Moved Chart 1 to section 1, Latest observation, after the text."),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: /What it may suggest/ })).toHaveValue("My view.");
+      expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+    });
+
+    it("moves one place at a time, and shows an item between paragraphs", async () => {
+      const text = "First.\n\nSecond.";
+      const start = {
+        ...brief,
+        sections: brief.sections.map((s) => (s.id === "trend" ? { ...s, text } : s)),
+      };
+      const between = {
+        ...start,
+        layout: [{ ...brief.layout[0]!, paragraph: 1 }, brief.layout[1]!],
+        layout_changed: true,
+      };
+      const fetchMock = mockFetch({ "/briefs/b1": start, "PATCH /briefs/b1": between });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Move up: Chart 1" }));
+
+      expect(await screen.findByText("after paragraph 1 of 2")).toBeInTheDocument();
+      expect(sent(fetchMock)).toEqual({
+        layout: [
+          { item: "chart-0", section: "trend", paragraph: 1 },
+          { item: "table-M", section: "trend", paragraph: null },
+        ],
+      });
+      const chart = screen.getByTestId("chart");
+      const before = Node.DOCUMENT_POSITION_PRECEDING;
+      expect(chart.compareDocumentPosition(screen.getByText("First.")) & before).toBeTruthy();
+      expect(chart.compareDocumentPosition(screen.getByText("Second.")) & before).toBeFalsy();
+    });
+
+    it("resets the layout", async () => {
+      const fetchMock = mockFetch({ "/briefs/b1": moved, "PATCH /briefs/b1": brief });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Reset layout" }));
+      expect(await screen.findByText("Layout reset.")).toBeInTheDocument();
+      expect(sent(fetchMock)).toEqual({ layout: [] });
+      expect(screen.queryByRole("button", { name: "Reset layout" })).not.toBeInTheDocument();
+    });
+
+    it("leaves an item where it was when a move or reset fails", async () => {
+      mockFetch({
+        "/briefs/b1": moved,
+        "PATCH /briefs/b1": { status: 500, body: { detail: "Database is locked" } },
+      });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Move down: Chart 1" }));
+      const latest = screen.getByRole("region", { name: "1. Latest observation" });
+      expect(await within(latest).findByRole("alert")).toHaveTextContent("Database is locked");
+      expect(within(latest).getByTestId("chart")).toBeInTheDocument();
+
+      fireEvent.click(button("Reset layout"));
+      await waitFor(() => expect(within(latest).queryByRole("alert")).not.toBeInTheDocument());
+      expect(await screen.findByRole("alert")).toHaveTextContent("Database is locked");
     });
   });
 

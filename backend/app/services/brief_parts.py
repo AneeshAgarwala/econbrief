@@ -3,10 +3,11 @@
 Everything here is worked out from the saved figures, so it needs no database.
 """
 
+import re
 from datetime import date
 from typing import Any
 
-from app.schemas.briefs import BriefPart, BriefSnapshot, SectionId
+from app.schemas.briefs import BriefItem, BriefPart, BriefSnapshot, ItemPosition, SectionId
 from app.schemas.comparisons import (
     CombinedTable,
     ComparisonMember,
@@ -92,19 +93,20 @@ def chart_for(part: BriefPart, parts: list[BriefPart], two_axes: bool) -> int:
     return max((p.chart for p in parts), default=-1) + 1
 
 
-def charts(snapshot: BriefSnapshot) -> list[dict[str, Any]]:
+def charts(snapshot: BriefSnapshot) -> dict[str, dict[str, Any]]:
+    """Each chart by its ID, which stays the same while any of its series are in the brief."""
     parts = parts_of(snapshot)
     named = list(zip(labels(parts), parts, strict=True))
-    out: list[dict[str, Any]] = []
+    out: dict[str, dict[str, Any]] = {}
     for number in dict.fromkeys(p.chart for p in parts):
         members = [(label, p) for label, p in named if p.chart == number]
         if len(members) == 1:
-            out.append(members[0][1].data.chart)
+            out[f"chart-{number}"] = members[0][1].data.chart
             continue
         axes = Axes.DUAL if snapshot.two_axes and number == 0 else Axes.SHARED
         names = [label for label, _ in members]
         heading = " vs ".join(names) if len(names) == 2 else f"{len(names)} series compared"
-        out += comparison_charts(
+        split = comparison_charts(
             heading,
             _view(members, axes),
             [
@@ -114,6 +116,8 @@ def charts(snapshot: BriefSnapshot) -> list[dict[str, Any]]:
                 for label, p in members
             ],
         )
+        for n, chart in enumerate(split, start=1):
+            out[f"chart-{number}" if n == 1 else f"chart-{number}-{n}"] = chart
     return out
 
 
@@ -154,6 +158,53 @@ def tables(parts: list[BriefPart], limit: int) -> list[CombinedTable]:
         ],
         limit,
     )
+
+
+def items(snapshot: BriefSnapshot) -> list[BriefItem]:
+    """Every chart and table with its position: those moved first, then the rest."""
+    parts = parts_of(snapshot)
+    ids = [("chart", i, name) for i, name in enumerate(charts(snapshot))]
+    frequencies = dict.fromkeys(p.data.series.frequency for p in parts)  # as in tables()
+    ids += [("table", i, f"table-{f}") for i, f in enumerate(frequencies)]
+    unmoved = {
+        name: BriefItem.model_validate(
+            {"item": name, "section": SectionId.TREND, "kind": kind, "index": i}
+        )
+        for kind, i, name in ids
+    }
+    moved = [
+        unmoved.pop(p.item).model_copy(update={"section": p.section, "paragraph": p.paragraph})
+        for p in snapshot.layout
+        if p.item in unmoved
+    ]
+    return [*moved, *unmoved.values()]
+
+
+def with_layout(snapshot: BriefSnapshot, layout: list[ItemPosition]) -> BriefSnapshot:
+    """Set the layout, without charts and tables that are not in the brief."""
+    known = {i.item for i in items(snapshot)}
+    return snapshot.model_copy(update={"layout": [p for p in layout if p.item in known]})
+
+
+def place(text: str, positions: list[BriefItem]) -> list[str | BriefItem]:
+    """A section's text and its charts and tables, in reading order.
+
+    The brief page does the same (frontend/src/lib/brief-layout.ts), so keep them in step.
+    """
+    text = text.strip()
+    paragraphs = re.split(r"\n(?:[ \t]*\n)+", text) if text else []
+    end = len(paragraphs)
+
+    def slot(item: BriefItem) -> int:
+        return end if item.paragraph is None else min(item.paragraph, end)
+
+    if all(slot(i) == end for i in positions):  # leave the text exactly as it was written
+        return [*([text] if text else []), *positions]
+    out: list[str | BriefItem] = []
+    for n in range(end + 1):
+        out += [i for i in positions if slot(i) == n]
+        out += paragraphs[n : n + 1]
+    return out
 
 
 def generated_text(parts: list[BriefPart]) -> dict[SectionId, str]:

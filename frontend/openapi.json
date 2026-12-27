@@ -80,7 +80,7 @@
       "BriefDetail": {
         "properties": {
           "charts": {
-            "description": "Vega-Lite specs, for the trend section.",
+            "description": "Vega-Lite specs.",
             "items": {
               "additionalProperties": true,
               "type": "object"
@@ -113,6 +113,19 @@
           "indicator_name": {
             "title": "Indicator Name",
             "type": "string"
+          },
+          "layout": {
+            "description": "Where every chart and table goes, in order.",
+            "items": {
+              "$ref": "#/components/schemas/BriefItem"
+            },
+            "title": "Layout",
+            "type": "array"
+          },
+          "layout_changed": {
+            "description": "True when a chart or table has been moved.",
+            "title": "Layout Changed",
+            "type": "boolean"
           },
           "sections": {
             "items": {
@@ -157,6 +170,8 @@
           "series",
           "charts",
           "tables",
+          "layout",
+          "layout_changed",
           "guidance_awaiting_review",
           "data_changed"
         ],
@@ -223,6 +238,53 @@
           }
         },
         "title": "BriefFromComparison",
+        "type": "object"
+      },
+      "BriefItem": {
+        "description": "A chart or table with its position. Items in the same place are in the order listed.",
+        "properties": {
+          "index": {
+            "description": "Its place in the brief's `charts` or `tables`.",
+            "title": "Index",
+            "type": "integer"
+          },
+          "item": {
+            "description": "The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.",
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "chart",
+              "table"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "paragraph": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many of the section's paragraphs come before it. Null, or more than there are, puts it at the end.",
+            "title": "Paragraph"
+          },
+          "section": {
+            "$ref": "#/components/schemas/SectionId"
+          }
+        },
+        "required": [
+          "item",
+          "section",
+          "kind",
+          "index"
+        ],
+        "title": "BriefItem",
         "type": "object"
       },
       "BriefSection": {
@@ -372,6 +434,21 @@
             "description": "Accept the AI draft as it stands, which removes its label.",
             "title": "Accept Draft",
             "type": "boolean"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemPosition"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the charts and tables go, in order. Any left out go to the end of the trend section, so an empty list restores the original layout.",
+            "title": "Layout"
           },
           "sections": {
             "additionalProperties": {
@@ -943,6 +1020,38 @@
           "also_latest"
         ],
         "title": "IndicatorSummary",
+        "type": "object"
+      },
+      "ItemPosition": {
+        "description": "Where a chart or table sits in a brief (Spec.md BRIEF-8).",
+        "properties": {
+          "item": {
+            "description": "The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.",
+            "title": "Item",
+            "type": "string"
+          },
+          "paragraph": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many of the section's paragraphs come before it. Null, or more than there are, puts it at the end.",
+            "title": "Paragraph"
+          },
+          "section": {
+            "$ref": "#/components/schemas/SectionId"
+          }
+        },
+        "required": [
+          "item",
+          "section"
+        ],
+        "title": "ItemPosition",
         "type": "object"
       },
       "LatestValue": {
@@ -1996,7 +2105,7 @@
         ]
       },
       "patch": {
-        "description": "Change the title or the text of any section.",
+        "description": "Change the title, the text of any section, or where the charts and tables go.",
         "operationId": "update_brief_briefs__brief_id__patch",
         "parameters": [
           {
