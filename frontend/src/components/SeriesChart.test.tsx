@@ -11,11 +11,11 @@ vi.mock("react-vega", () => ({
 }));
 
 describe("SeriesChart", () => {
-  it("renders the API's spec as an image labelled with its description", () => {
+  it("renders the API's spec as an image labelled with its description", async () => {
     const spec = { description: "Line chart of something", mark: "line" };
     render(<SeriesChart spec={spec} />);
 
-    expect(screen.getByRole("img", { name: "Line chart of something" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Line chart of something" })).toBeInTheDocument();
     expect(embed).toHaveBeenCalledWith(
       expect.objectContaining({ spec, options: { actions: false, renderer: "svg" } }),
     );
@@ -38,8 +38,9 @@ describe("SeriesChart", () => {
   };
   const embedded = () => (embed.mock.lastCall![0] as { spec: { layer: unknown[] } }).spec;
 
-  it("shows the title and source as text outside the chart", () => {
+  it("shows the title and source as text outside the chart", async () => {
     render(<SeriesChart spec={comparison} />);
+    await screen.findByRole("img", { name: "Two lines" });
 
     for (const text of ["A vs B", "A: index", "B: index", "Source: synthetic."]) {
       expect(screen.getByText(text)).toBeInTheDocument();
@@ -49,13 +50,14 @@ describe("SeriesChart", () => {
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
-  it("uses a legend instead of direct labels on a narrow screen", () => {
+  it("uses a legend instead of direct labels on a narrow screen", async () => {
     vi.spyOn(window, "matchMedia").mockReturnValue({
       matches: true,
       addEventListener: () => {},
       removeEventListener: () => {},
     } as never);
     render(<SeriesChart spec={comparison} />);
+    await screen.findByRole("img", { name: "Two lines" });
 
     expect(embedded().layer).toEqual(comparison.layer.slice(0, 1));
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
@@ -65,9 +67,9 @@ describe("SeriesChart", () => {
     vi.restoreAllMocks();
   });
 
-  it("falls back to a generic label", () => {
+  it("falls back to a generic label", async () => {
     render(<SeriesChart spec={{ mark: "line" }} />);
 
-    expect(screen.getByRole("img", { name: "Chart" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Chart" })).toBeInTheDocument();
   });
 });

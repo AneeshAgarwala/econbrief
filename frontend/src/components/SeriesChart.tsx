@@ -1,9 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
-import { VegaEmbed } from "react-vega";
 
 import { useNarrow } from "@/lib/use-narrow";
+
+// Browser only: importing Vega-Lite adds a global Set.prototype.toJSON, which on the server
+// breaks how React serialises Next.js's own page data.
+const VegaEmbed = dynamic(() => import("react-vega").then((m) => m.VegaEmbed), { ssr: false });
 
 type Spec = Record<string, unknown>;
 type Layer = { name?: string; mark?: { text?: string | string[] } };
