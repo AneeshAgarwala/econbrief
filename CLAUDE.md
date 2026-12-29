@@ -6,7 +6,7 @@ Guidance for AI coding assistants working in this repository.
 
 EconBrief is a research tool for Australian economic data, built for economists and researchers. It covers three steps: find ABS and RBA indicators, explore them with their methodology and limitations alongside, and export cited **indicator briefs**. The project is a pilot: built to product quality, and validated by its creator.
 
-**Status:** Phase 1 (data foundation) complete. Phase 2 (exploration) in progress: theme, search and indicator pages (DISC-1 to DISC-3) and the chart, data table, CSV download, seasonal adjustment switch and transformations (EXPL-1 to EXPL-5), the predefined comparisons (COMP-1 to COMP-3) and the Compare page with Excel export (COMP-5 to COMP-7) are done. The Phase 2 exit check passed locally on 24 December 2026. Phase 3 (guidance) is built (GUID-1, GUID-2, GUID-4, COMP-4, EXPL-6), but its text is a draft until the creator reviews it (GUID-3). Never set a `reviewed_on` date on the creator's behalf. Phase 4 (briefs, BRIEF-1 to BRIEF-8, and AI drafting, AI-1 to AI-5) is built.
+**Status:** Phase 1 (data foundation) complete. Phase 2 (exploration) in progress: theme, search and indicator pages (DISC-1 to DISC-3) and the chart, data table, CSV download, seasonal adjustment switch and transformations (EXPL-1 to EXPL-5), the predefined comparisons (COMP-1 to COMP-3) and the Compare page with Excel export (COMP-5 to COMP-7) are done. The Phase 2 exit check passed locally on 24 December 2026. Phase 3 (guidance) is built (GUID-1, GUID-2, GUID-4, COMP-4, EXPL-6), but its text is a draft until the creator reviews it (GUID-3). Never set a `reviewed_on` date on the creator's behalf. Phase 4 (briefs, BRIEF-1 to BRIEF-8, and AI drafting, AI-1 to AI-5) is built. Phase 5 (pilot validation) is under way: the end-to-end test is built, and the rest is the creator's own use of EconBrief.
 
 ## Read first
 
@@ -20,6 +20,7 @@ EconBrief is a research tool for Australian economic data, built for economists 
 | `docs/Code_standards.md` | Style, testing, git and data-handling rules |
 | `docs/Data_catalogue.md` | Indicators and series. **Unverified until marked ✅.** |
 | `docs/Brand.md` | Voice, writing rules, chart conventions |
+| `docs/Pilot_log.md` | The creator's Phase 5 log. Only the creator adds findings, ratings and decisions. |
 
 **Do not treat 🟡 proposed or ⬜ open items as decided.** Ask before acting on them.
 
@@ -60,6 +61,7 @@ pnpm dev                                 # http://localhost:3000
 pnpm test:coverage                       # tests (fails below 80% coverage)
 pnpm lint && pnpm format:check && pnpm typecheck
 pnpm build
+pnpm test:e2e                            # end-to-end test on synthetic data (first: pnpm exec playwright install chromium)
 pnpm gen:api                             # regenerate src/lib/api/schema.ts from the backend's OpenAPI schema
 ```
 

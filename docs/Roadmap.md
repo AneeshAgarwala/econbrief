@@ -108,10 +108,11 @@ Completed 18 December 2026.
 
 ## Phase 5: Pilot validation (by the creator, D7)
 
-- [ ] Use EconBrief for 3–5 real research questions. Log time taken and friction points against your previous workflow.
+- [ ] Use EconBrief for 3–5 real research questions. Log time taken and friction points against your previous workflow, in `Pilot_log.md`.
 - [ ] Produce at least one brief per theme and export each one.
 - [ ] Review the error log (data and guidance) and fix the issues.
-- [ ] Playwright end-to-end test of the main user journey
+- [x] Playwright end-to-end test of the main user journey, plus a brief for each theme, in CI (`frontend/e2e/`, on synthetic data)
+- [x] Template for the pilot log (`docs/Pilot_log.md`)
 - [ ] Write up the pilot results against PLAN.md §11
 - [ ] Record a go / iterate / stop decision for the product phase (D0)
 

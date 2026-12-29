@@ -151,9 +151,9 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 | TS types | `tsc --noEmit`, strict | ✅ |
 | Python tests | pytest + pytest-cov | ✅ |
 | Frontend tests | Vitest + Testing Library | ✅ |
-| End-to-end tests | Playwright, covering the main user journey (PLAN.md §10) | 🟡 |
+| End-to-end tests | Playwright, covering the main user journey (PLAN.md §10), on synthetic data | ✅ (`frontend/e2e/`, approved 28 December 2026) |
 | Pre-commit hooks | `pre-commit` running Ruff, mypy, ESLint and Prettier | ✅ (`.pre-commit-config.yaml`) |
-| CI | GitHub Actions: lint, type-check, test, coverage gate, build | ✅ (`.github/workflows/ci.yml`) |
+| CI | GitHub Actions: lint, type-check, test, coverage gate, build, end-to-end test | ✅ (`.github/workflows/ci.yml`) |
 | Coverage threshold | 80% (backend and frontend) | ✅ |
 
 ---
