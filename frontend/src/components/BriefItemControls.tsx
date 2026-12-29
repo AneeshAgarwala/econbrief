@@ -11,6 +11,8 @@ const buttonClass =
 export type Move = "up" | "down" | BriefSection["id"];
 
 type Props = {
+  /** Next.js keeps earlier pages in the document, so element IDs must differ between briefs. */
+  briefId: string;
   item: BriefItem;
   name: string;
   /** Every section, with the text on screen. */
@@ -22,7 +24,7 @@ type Props = {
 };
 
 /** Moves a chart or table within the brief (Spec.md BRIEF-8). */
-export function BriefItemControls({ item, name, sections, layout, error, onMove }: Props) {
+export function BriefItemControls({ briefId, item, name, sections, layout, error, onMove }: Props) {
   const text = sections.find((s) => s.id === item.section)?.text ?? "";
   return (
     <div className="flex flex-col gap-2 text-sm print:hidden">
@@ -32,7 +34,7 @@ export function BriefItemControls({ item, name, sections, layout, error, onMove 
         className="flex flex-wrap items-center gap-2"
       >
         {(["up", "down"] as const).map((direction) => {
-          const id = `${item.item}-${direction}`;
+          const id = `${briefId}-${item.item}-${direction}`;
           const possible = step(sections, layout, item.item, direction) !== null;
           return (
             // aria-disabled rather than disabled, so that focus is not lost at either end.
@@ -54,7 +56,7 @@ export function BriefItemControls({ item, name, sections, layout, error, onMove 
         <label className="flex items-center gap-2">
           <span className="text-zinc-600 dark:text-zinc-400">Section</span>
           <select
-            id={`${item.item}-section`}
+            id={`${briefId}-${item.item}-section`}
             aria-label={`Move to section: ${name}`}
             value={item.section}
             onChange={(e) => onMove(e.target.value as BriefSection["id"], e.target.id)}

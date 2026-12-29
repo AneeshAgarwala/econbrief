@@ -178,6 +178,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
           renderItem={(item) => (
             <div className="flex flex-col gap-2">
               <BriefItemControls
+                briefId={brief.id}
                 item={item}
                 name={itemName(brief, item)}
                 sections={layout.sections}
