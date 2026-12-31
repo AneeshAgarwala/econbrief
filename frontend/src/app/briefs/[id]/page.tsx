@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Brief" };
 
 export default function BriefPage({ params }: PageProps<"/briefs/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-6 py-12 print:max-w-none print:p-0">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-10 print:max-w-none print:p-0">
       <Suspense fallback={<Loading label="brief" />}>
         {params.then(({ id }) => (
           <BriefView briefId={id} />

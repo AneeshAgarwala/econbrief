@@ -18,6 +18,8 @@ EconBrief is a research tool for Australian economic data from the ABS and RBA. 
 | [Code_standards.md](docs/Code_standards.md) | Coding, testing and git conventions |
 | [Data_catalogue.md](docs/Data_catalogue.md) | Indicators and data sources |
 | [Brand.md](docs/Brand.md) | Voice, writing and chart conventions |
+| [Economic_schools.md](docs/Economic_schools.md) | Tenets that guide AI interpretation (reviewed 30 December 2026) |
+| [Pilot_log.md](docs/Pilot_log.md) | Log of the pilot: research sessions, errors found and results |
 
 ## Prerequisites
 
@@ -68,7 +70,13 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy app tests && 
 
 # Frontend (from frontend/)
 pnpm exec next typegen && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build
+
+# End-to-end test of the main user journey (from frontend/)
+pnpm exec playwright install chromium   # once, and after Playwright is updated
+pnpm test:e2e
 ```
+
+The end-to-end test uses its own ports and a temporary database of synthetic values, never yours. It makes a production build that points at that test API, so run `pnpm build` again before `pnpm start`.
 
 Both test suites fail below 80% coverage. CI runs the same checks on every pull request.
 

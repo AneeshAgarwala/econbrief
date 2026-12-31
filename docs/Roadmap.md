@@ -92,8 +92,10 @@ Completed 18 December 2026.
 - [x] Markdown and PDF export → BRIEF-4 (PDF through the browser's print dialog)
 - [x] Chart PNG/SVG export → BRIEF-5
 - [x] Save and reopen → BRIEF-6
+- [x] Several series in a brief, and one combined table → BRIEF-7, COMP-7 (added 25 December 2026; no limit on series)
+- [x] Move charts and tables within a brief → BRIEF-8 (added 28 December 2026)
 - [x] AI factual drafting:
-  - [x] Settle the LLM client library and default model (T1, T2) and the budget (S5): OpenAI SDK, Gemini 4 Neon, US$10
+  - [x] Settle the LLM client library and default model (T1, T2) and the budget (S5): OpenAI SDK, GPT-6.2 Sol, US$10
   - [x] Structured-output drafting through OpenRouter → AI-1
   - [x] Deterministic claim validator, with tests → AI-2
   - [x] Banned-phrase and causal-language guard → AI-3
@@ -106,10 +108,18 @@ Completed 18 December 2026.
 
 ## Phase 5: Pilot validation (by the creator, D7)
 
-- [ ] Use EconBrief for 3–5 real research questions. Log time taken and friction points against your previous workflow.
+- [ ] Use EconBrief for 3–5 real research questions. Log time taken and friction points against your previous workflow, in `Pilot_log.md`.
 - [ ] Produce at least one brief per theme and export each one.
 - [ ] Review the error log (data and guidance) and fix the issues.
-- [ ] Playwright end-to-end test of the main user journey
+- [x] Playwright end-to-end test of the main user journey, plus a brief for each theme, in CI (`frontend/e2e/`, on synthetic data)
+- [x] Template for the pilot log (`docs/Pilot_log.md`)
+- [x] Visual identity, brought forward from Phase 6 at the creator's request: one olive theme and a logo for every page and chart (Brand.md §7)
+- [ ] Test AI readings beside the pilot, with no interface (D8, changed 30 December 2026):
+  - [x] Draft the tenets of nine schools → LENS-1 (`docs/Economic_schools.md`)
+  - [x] Revise the draft after an outside review: scope, labels, data limits and reading structure (version 0.4)
+  - [x] Creator's review: check each school against its sources and set its `Reviewed on` date (all nine, 30 December 2026)
+  - [x] Test script (`app/compare_schools.py`). It drafts reviewed schools only. → LENS-2
+  - [x] Draft the readings, then blind ratings by the creator → LENS-2 (31 December 2026: all recognised, none beat the control on usefulness; the creator kept all nine, see PLAN.md D8)
 - [ ] Write up the pilot results against PLAN.md §11
 - [ ] Record a go / iterate / stop decision for the product phase (D0)
 
@@ -124,9 +134,10 @@ These depend on the Phase 5 outcome:
 - Deferred themes: external sector, housing, population
 - Comparing chosen series of different types (extends COMP-5)
 - Topic-based research briefs
-- Drafting possible implications, which the creator asked to explore after rating the drafts on 25 December 2026. This would change decision D8 (PLAN.md), under which AI never writes interpretation, so it needs a new decision first.
+- PDF sources in briefs: attach, search and quote → SRC-1 to SRC-4
+- Possible readings in briefs, for all nine schools, as a starting point for exploring other views → LENS-3 to LENS-7
+- More ABS and RBA series, including possible proxies for data the schools need (Economic_schools.md §1). Each is verified first (Data_catalogue.md §5), and a reading that uses a proxy says what it leaves out (R-10).
 - Validation by outside economists
-- Visual identity (Brand.md §7)
 
 ---
 

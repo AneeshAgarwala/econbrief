@@ -111,8 +111,9 @@ def test_create_fills_in_the_template_from_the_view(client: TestClient) -> None:
     assert "CC BY" in filled["sources"]
     # The user writes these. Nothing is put in them, least of all an interpretation.
     assert [filled[k] for k in ("shows", "suggests", "limitations")] == ["", "", ""]
-    assert len(brief["data"]["observations"]) == 9
-    assert [r["period_label"] for r in brief["table"]][:2] == ["February 2026", "January 2026"]
+    [table] = brief["tables"]
+    assert table["total_periods"] == 9
+    assert [r["period_label"] for r in table["rows"]][:2] == ["February 2026", "January 2026"]
     assert not any(CAUSAL.search(t) for t in filled.values())
     assert not brief["data_changed"]
 
@@ -231,7 +232,8 @@ def test_export_holds_the_brief_its_chart_and_data(client: TestClient) -> None:
         assert f"## {number}. {section['title']}" in text
     assert "Draft guidance" in text  # not reviewed yet, so the export says so
     assert "](chart.png)" in text
-    assert "| February 2026 | 5.3% |" in text
+    assert "| Period | Unemployment rate (%) |" in text
+    assert "| February 2026 | 5.3 |" in text
     assert "latest 12 of 14 periods" in text
     assert "My view." in text
     assert text.count("Edited by the author") == 1

@@ -79,14 +79,19 @@
       },
       "BriefDetail": {
         "properties": {
+          "charts": {
+            "description": "Vega-Lite specs.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Charts",
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/SeriesObservations",
-            "description": "The figures and chart when it was created."
           },
           "data_changed": {
             "description": "True when the same view would now show different figures.",
@@ -109,6 +114,19 @@
             "title": "Indicator Name",
             "type": "string"
           },
+          "layout": {
+            "description": "Where every chart and table goes, in order.",
+            "items": {
+              "$ref": "#/components/schemas/BriefItem"
+            },
+            "title": "Layout",
+            "type": "array"
+          },
+          "layout_changed": {
+            "description": "True when a chart or table has been moved.",
+            "title": "Layout Changed",
+            "type": "boolean"
+          },
           "sections": {
             "items": {
               "$ref": "#/components/schemas/BriefSection"
@@ -116,12 +134,19 @@
             "title": "Sections",
             "type": "array"
           },
-          "table": {
-            "description": "The latest periods, newest first, for the table in the trend section.",
+          "series": {
             "items": {
-              "$ref": "#/components/schemas/ObservationRow"
+              "$ref": "#/components/schemas/BriefSeries"
             },
-            "title": "Table",
+            "title": "Series",
+            "type": "array"
+          },
+          "tables": {
+            "description": "The latest periods, in one table for each frequency.",
+            "items": {
+              "$ref": "#/components/schemas/CombinedTable"
+            },
+            "title": "Tables",
             "type": "array"
           },
           "title": {
@@ -142,12 +167,124 @@
           "created_at",
           "updated_at",
           "sections",
-          "data",
-          "table",
+          "series",
+          "charts",
+          "tables",
+          "layout",
+          "layout_changed",
           "guidance_awaiting_review",
           "data_changed"
         ],
         "title": "BriefDetail",
+        "type": "object"
+      },
+      "BriefFromComparison": {
+        "description": "A comparison to make a brief from, as shown: predefined, or of chosen series.",
+        "properties": {
+          "comparison_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Id"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "series": {
+            "default": [],
+            "description": "Used when there is no comparison_id.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View"
+          }
+        },
+        "title": "BriefFromComparison",
+        "type": "object"
+      },
+      "BriefItem": {
+        "description": "A chart or table with its position. Items in the same place are in the order listed.",
+        "properties": {
+          "index": {
+            "description": "Its place in the brief's `charts` or `tables`.",
+            "title": "Index",
+            "type": "integer"
+          },
+          "item": {
+            "description": "The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.",
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "chart",
+              "table"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "paragraph": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many of the section's paragraphs come before it. Null, or more than there are, puts it at the end.",
+            "title": "Paragraph"
+          },
+          "section": {
+            "$ref": "#/components/schemas/SectionId"
+          }
+        },
+        "required": [
+          "item",
+          "section",
+          "kind",
+          "index"
+        ],
+        "title": "BriefItem",
         "type": "object"
       },
       "BriefSection": {
@@ -203,6 +340,52 @@
         "title": "BriefSection",
         "type": "object"
       },
+      "BriefSeries": {
+        "description": "A series in a brief, as listed above its text.",
+        "properties": {
+          "indicator_id": {
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "transform": {
+            "$ref": "#/components/schemas/Transformation"
+          }
+        },
+        "required": [
+          "series_id",
+          "transform",
+          "label",
+          "subtitle",
+          "indicator_id",
+          "retrieved_at"
+        ],
+        "title": "BriefSeries",
+        "type": "object"
+      },
       "BriefSummary": {
         "properties": {
           "created_at": {
@@ -252,6 +435,21 @@
             "title": "Accept Draft",
             "type": "boolean"
           },
+          "layout": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemPosition"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the charts and tables go, in order. Any left out go to the end of the trend section, so an empty list restores the original layout.",
+            "title": "Layout"
+          },
           "sections": {
             "additionalProperties": {
               "maxLength": 20000,
@@ -288,6 +486,43 @@
         ],
         "title": "ChartFormat",
         "type": "string"
+      },
+      "CombinedTable": {
+        "description": "Series of one frequency side by side, matched by period. Nothing is resampled.",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TableColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "frequency": {
+            "title": "Frequency",
+            "type": "string"
+          },
+          "rows": {
+            "description": "Newest first.",
+            "items": {
+              "$ref": "#/components/schemas/TableRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total_periods": {
+            "description": "Periods in the range, when only the latest are given.",
+            "title": "Total Periods",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "frequency",
+          "columns",
+          "rows",
+          "total_periods"
+        ],
+        "title": "CombinedTable",
+        "type": "object"
       },
       "ComparisonDetail": {
         "properties": {
@@ -397,11 +632,14 @@
       },
       "ComparisonObservations": {
         "properties": {
-          "chart": {
-            "additionalProperties": true,
-            "description": "Vega-Lite spec of the chart (Brand.md \u00a76).",
-            "title": "Chart",
-            "type": "object"
+          "charts": {
+            "description": "Vega-Lite specs (Brand.md \u00a76): one, or one for every four series.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Charts",
+            "type": "array"
           },
           "end": {
             "anyOf": [
@@ -443,6 +681,14 @@
             ],
             "title": "Start"
           },
+          "tables": {
+            "description": "One for each frequency.",
+            "items": {
+              "$ref": "#/components/schemas/CombinedTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
           "view": {
             "$ref": "#/components/schemas/ComparisonView"
           }
@@ -454,7 +700,8 @@
           "start",
           "end",
           "members",
-          "chart"
+          "charts",
+          "tables"
         ],
         "title": "ComparisonObservations",
         "type": "object"
@@ -775,6 +1022,38 @@
         "title": "IndicatorSummary",
         "type": "object"
       },
+      "ItemPosition": {
+        "description": "Where a chart or table sits in a brief (Spec.md BRIEF-8).",
+        "properties": {
+          "item": {
+            "description": "The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.",
+            "title": "Item",
+            "type": "string"
+          },
+          "paragraph": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many of the section's paragraphs come before it. Null, or more than there are, puts it at the end.",
+            "title": "Paragraph"
+          },
+          "section": {
+            "$ref": "#/components/schemas/SectionId"
+          }
+        },
+        "required": [
+          "item",
+          "section"
+        ],
+        "title": "ItemPosition",
+        "type": "object"
+      },
       "LatestValue": {
         "description": "The most recent observation of a series, as currently published.",
         "properties": {
@@ -1051,6 +1330,23 @@
           "series_ids"
         ],
         "title": "SeriesBreak",
+        "type": "object"
+      },
+      "SeriesChoice": {
+        "properties": {
+          "series_id": {
+            "title": "Series Id",
+            "type": "string"
+          },
+          "transform": {
+            "$ref": "#/components/schemas/Transformation",
+            "default": "level"
+          }
+        },
+        "required": [
+          "series_id"
+        ],
+        "title": "SeriesChoice",
         "type": "object"
       },
       "SeriesInfo": {
@@ -1440,6 +1736,64 @@
         "title": "SourceInfo",
         "type": "object"
       },
+      "TableColumn": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "subtitle": {
+            "title": "Subtitle",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "unit",
+          "subtitle"
+        ],
+        "title": "TableColumn",
+        "type": "object"
+      },
+      "TableRow": {
+        "properties": {
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "values": {
+            "description": "One for each column, as displayed and without its unit. Null if no value.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "period_start",
+          "period_label",
+          "values"
+        ],
+        "title": "TableRow",
+        "type": "object"
+      },
       "ThemeDetail": {
         "properties": {
           "id": {
@@ -1634,6 +1988,48 @@
         ]
       }
     },
+    "/briefs/from-comparison": {
+      "post": {
+        "description": "A brief of every series in the comparison, with the same chart and range.",
+        "operationId": "create_from_comparison_briefs_from_comparison_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefFromComparison"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a brief from a comparison",
+        "tags": [
+          "briefs"
+        ]
+      }
+    },
     "/briefs/{brief_id}": {
       "delete": {
         "operationId": "delete_brief_briefs__brief_id__delete",
@@ -1709,7 +2105,7 @@
         ]
       },
       "patch": {
-        "description": "Change the title or the text of any section.",
+        "description": "Change the title, the text of any section, or where the charts and tables go.",
         "operationId": "update_brief_briefs__brief_id__patch",
         "parameters": [
           {
@@ -1842,18 +2238,132 @@
         ]
       }
     },
+    "/briefs/{brief_id}/series": {
+      "post": {
+        "description": "The series joins the chart of the same kind of values, or gets its own.\n\nIts figures are saved as they are now. Text the user has edited is kept.",
+        "operationId": "add_series_briefs__brief_id__series_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "title": "Brief Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeriesChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add a series to a brief",
+        "tags": [
+          "briefs"
+        ]
+      }
+    },
+    "/briefs/{brief_id}/series/{series_id}": {
+      "delete": {
+        "description": "An AI draft that has not been edited or accepted is cleared, as it may describe it.",
+        "operationId": "remove_series_briefs__brief_id__series__series_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "title": "Brief Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "title": "Series Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "transform",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Transformation",
+              "default": "level"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove a series from a brief",
+        "tags": [
+          "briefs"
+        ]
+      }
+    },
     "/compare": {
       "get": {
         "description": "The views available for these series, or 422 with the reason they cannot be compared.",
         "operationId": "get_comparison_compare_get",
         "parameters": [
           {
-            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "description": "Two or more series IDs of the same type and seasonal adjustment.",
             "in": "query",
             "name": "series",
             "required": true,
             "schema": {
-              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "description": "Two or more series IDs of the same type and seasonal adjustment.",
               "items": {
                 "type": "string"
               },
@@ -1904,12 +2414,12 @@
             }
           },
           {
-            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "description": "Two or more series IDs of the same type and seasonal adjustment.",
             "in": "query",
             "name": "series",
             "required": true,
             "schema": {
-              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "description": "Two or more series IDs of the same type and seasonal adjustment.",
               "items": {
                 "type": "string"
               },
@@ -1972,6 +2482,19 @@
               "description": "Last period (inclusive).",
               "title": "End"
             }
+          },
+          {
+            "description": "Which chart, when there are several.",
+            "in": "query",
+            "name": "part",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "Which chart, when there are several.",
+              "minimum": 1,
+              "title": "Part",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -2005,12 +2528,12 @@
         "operationId": "download_excel_compare_export_xlsx_get",
         "parameters": [
           {
-            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "description": "Two or more series IDs of the same type and seasonal adjustment.",
             "in": "query",
             "name": "series",
             "required": true,
             "schema": {
-              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "description": "Two or more series IDs of the same type and seasonal adjustment.",
               "items": {
                 "type": "string"
               },
@@ -2105,12 +2628,12 @@
         "operationId": "get_observations_compare_observations_get",
         "parameters": [
           {
-            "description": "Two to four series IDs of the same type and seasonal adjustment.",
+            "description": "Two or more series IDs of the same type and seasonal adjustment.",
             "in": "query",
             "name": "series",
             "required": true,
             "schema": {
-              "description": "Two to four series IDs of the same type and seasonal adjustment.",
+              "description": "Two or more series IDs of the same type and seasonal adjustment.",
               "items": {
                 "type": "string"
               },
@@ -2378,6 +2901,19 @@
               ],
               "description": "Last period (inclusive).",
               "title": "End"
+            }
+          },
+          {
+            "description": "Which chart, when there are several.",
+            "in": "query",
+            "name": "part",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "Which chart, when there are several.",
+              "minimum": 1,
+              "title": "Part",
+              "type": "integer"
             }
           }
         ],

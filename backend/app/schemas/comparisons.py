@@ -59,6 +59,29 @@ class ComparisonDetail(BaseModel):
     )
 
 
+class TableColumn(BaseModel):
+    label: str
+    unit: str
+    subtitle: str
+
+
+class TableRow(BaseModel):
+    period_start: date
+    period_label: str
+    values: list[str | None] = Field(
+        description="One for each column, as displayed and without its unit. Null if no value."
+    )
+
+
+class CombinedTable(BaseModel):
+    """Series of one frequency side by side, matched by period. Nothing is resampled."""
+
+    frequency: str
+    columns: list[TableColumn]
+    rows: list[TableRow] = Field(description="Newest first.")
+    total_periods: int = Field(description="Periods in the range, when only the latest are given.")
+
+
 class MemberObservations(BaseModel):
     """A member's values in the range, at its own frequency (Spec.md COMP-2)."""
 
@@ -74,4 +97,7 @@ class ComparisonObservations(BaseModel):
     start: date | None
     end: date | None
     members: list[MemberObservations] = Field(description="In the order of view.members.")
-    chart: dict[str, Any] = Field(description="Vega-Lite spec of the chart (Brand.md §6).")
+    charts: list[dict[str, Any]] = Field(
+        description="Vega-Lite specs (Brand.md §6): one, or one for every four series."
+    )
+    tables: list[CombinedTable] = Field(description="One for each frequency.")

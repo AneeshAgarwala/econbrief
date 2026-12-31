@@ -7,7 +7,7 @@ from openai import OpenAI, OpenAIError
 from openai.types.chat import ChatCompletion
 from pydantic import ValidationError
 
-from app.services.llm.claims import Draft
+from app.services.llm.claims import Draft, Reading, SeriesDraft
 
 BASE_URL = "https://openrouter.ai/api/v1"
 # Every model compared accepts this effort, so they are compared on equal terms.
@@ -26,7 +26,7 @@ class DraftingError(RuntimeError):
 
 @dataclass(frozen=True)
 class ModelReply:
-    draft: Draft
+    draft: Draft | SeriesDraft | Reading
     model: str  # as reported by OpenRouter
     cost_usd: float
     input_tokens: int
@@ -38,7 +38,14 @@ def make_client(api_key: str) -> OpenAI:
     return OpenAI(api_key=api_key, base_url=BASE_URL, timeout=TIMEOUT_SECONDS, max_retries=1)
 
 
-def request_draft(client: OpenAI, model: str, prompt: str, data_json: str) -> ModelReply:
+def request_draft(
+    client: OpenAI,
+    model: str,
+    prompt: str,
+    data_json: str,
+    answer: type[Draft] | type[SeriesDraft] | type[Reading] = Draft,
+    max_tokens: int = MAX_TOKENS,
+) -> ModelReply:
     started = time.monotonic()
     try:
         reply = client.chat.completions.create(
@@ -47,13 +54,13 @@ def request_draft(client: OpenAI, model: str, prompt: str, data_json: str) -> Mo
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": data_json},
             ],
-            max_tokens=MAX_TOKENS,
+            max_tokens=max_tokens,
             response_format={
                 "type": "json_schema",
                 "json_schema": {
                     "name": "draft",
                     "strict": True,
-                    "schema": Draft.model_json_schema(),
+                    "schema": answer.model_json_schema(),
                 },
             },
             extra_body={
@@ -76,7 +83,7 @@ def request_draft(client: OpenAI, model: str, prompt: str, data_json: str) -> Mo
     if choice.finish_reason != "stop" or not choice.message.content:
         raise DraftingError(f"{model} stopped early: {choice.finish_reason}", cost)
     try:
-        draft = Draft.model_validate_json(choice.message.content)
+        draft = answer.model_validate_json(choice.message.content)
     except ValidationError as error:
         raise DraftingError(f"{model} did not follow the output format", cost) from error
     usage = reply.usage

@@ -18,14 +18,12 @@ export function Citation({ text }: { text: string }) {
   return (
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">Cite this series</summary>
-      <p className="mt-2 break-words rounded border border-zinc-200 p-3 dark:border-zinc-800">
-        {text}
-      </p>
+      <p className="mt-2 break-words rounded border border-line bg-paper p-3">{text}</p>
       <div className="mt-2 flex items-center gap-3">
         <button
           type="button"
           onClick={() => void copy()}
-          className="rounded border border-zinc-300 px-3 py-1.5 font-medium hover:border-zinc-500 dark:border-zinc-700"
+          className="rounded border border-line bg-paper px-3 py-1.5 font-medium hover:border-brand hover:text-brand"
         >
           Copy citation
         </button>

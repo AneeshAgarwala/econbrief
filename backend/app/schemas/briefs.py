@@ -1,12 +1,13 @@
-"""API contract for indicator briefs (Spec.md BRIEF-1 to BRIEF-6)."""
+"""API contract for indicator briefs (Spec.md BRIEF-1 to BRIEF-8)."""
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.schemas.catalogue import ObservationRow, SeriesObservations
+from app.schemas.catalogue import SeriesObservations
+from app.schemas.comparisons import CombinedTable
 from app.services.transforms import Transformation
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -26,16 +27,48 @@ class SectionId(StrEnum):
     SOURCES = "sources"
 
 
-class BriefSnapshot(BaseModel):
-    """What a brief was built from. Stored as JSON and never changed.
+class ItemPosition(BaseModel):
+    """Where a chart or table sits in a brief (Spec.md BRIEF-8)."""
+
+    item: str = Field(description="The ID of a chart or table, e.g. 'chart-0' or 'table-Q'.")
+    section: SectionId
+    paragraph: int | None = Field(
+        default=None,
+        ge=0,
+        description="How many of the section's paragraphs come before it. Null, or more than "
+        "there are, puts it at the end.",
+    )
+
+
+class BriefItem(ItemPosition):
+    """A chart or table with its position. Items in the same place are in the order listed."""
+
+    kind: Literal["chart", "table"]
+    index: int = Field(description="Its place in the brief's `charts` or `tables`.")
+
+
+class BriefPart(BaseModel):
+    """One series of a brief, with its figures and the text generated from them."""
+
+    data: SeriesObservations
+    generated: dict[SectionId, str]
+    guidance_awaiting_review: bool
+    label: str | None = None  # a short name given by a comparison
+    chart: int = 0  # parts with the same number share a chart
+
+
+class BriefSnapshot(BriefPart):
+    """What a brief was built from: this series, and any others added. Stored as JSON.
+
+    Series can be added and removed, but the figures of a series never change.
 
     Saved briefs are read back with this model, so a field added to it, or to
     SeriesObservations, needs a default.
     """
 
-    data: SeriesObservations
-    generated: dict[SectionId, str]
-    guidance_awaiting_review: bool
+    added: list[BriefPart] = []
+    two_axes: bool = False  # chart 0 has two axes, as in the comparison it came from
+    layout: list[ItemPosition] = []  # charts and tables the user has moved
 
 
 class BriefCreate(BaseModel):
@@ -44,6 +77,21 @@ class BriefCreate(BaseModel):
     series_id: str
     start: date | None = None
     end: date | None = None
+    transform: Transformation = Transformation.LEVEL
+
+
+class BriefFromComparison(BaseModel):
+    """A comparison to make a brief from, as shown: predefined, or of chosen series."""
+
+    comparison_id: str | None = None
+    series: list[str] = Field(default=[], description="Used when there is no comparison_id.")
+    view: str | None = None
+    start: date | None = None
+    end: date | None = None
+
+
+class SeriesChoice(BaseModel):
+    series_id: str
     transform: Transformation = Transformation.LEVEL
 
 
@@ -57,6 +105,11 @@ class BriefUpdate(BaseModel):
     )
     accept_draft: bool = Field(
         default=False, description="Accept the AI draft as it stands, which removes its label."
+    )
+    layout: list[ItemPosition] | None = Field(
+        default=None,
+        description="Where the charts and tables go, in order. Any left out go to the end of the "
+        "trend section, so an empty list restores the original layout.",
     )
 
 
@@ -83,6 +136,17 @@ class BriefSection(BaseModel):
     )
 
 
+class BriefSeries(BaseModel):
+    """A series in a brief, as listed above its text."""
+
+    series_id: str
+    transform: Transformation
+    label: str
+    subtitle: str
+    indicator_id: str
+    retrieved_at: datetime | None
+
+
 class BriefSummary(BaseModel):
     id: str
     title: str
@@ -94,10 +158,13 @@ class BriefSummary(BaseModel):
 
 class BriefDetail(BriefSummary):
     sections: list[BriefSection]
-    data: SeriesObservations = Field(description="The figures and chart when it was created.")
-    table: list[ObservationRow] = Field(
-        description="The latest periods, newest first, for the table in the trend section."
+    series: list[BriefSeries]
+    charts: list[dict[str, Any]] = Field(description="Vega-Lite specs.")
+    tables: list[CombinedTable] = Field(
+        description="The latest periods, in one table for each frequency."
     )
+    layout: list[BriefItem] = Field(description="Where every chart and table goes, in order.")
+    layout_changed: bool = Field(description="True when a chart or table has been moved.")
     guidance_awaiting_review: bool
     data_changed: bool = Field(
         description="True when the same view would now show different figures."

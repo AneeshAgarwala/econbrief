@@ -15,8 +15,9 @@ from decimal import Decimal
 from app.schemas.catalogue import ObservationRow, SeriesObservations
 from app.services.catalogue_data import label_frequency
 from app.services.charts import with_unit
-from app.services.llm.claims import Claim, Figure
+from app.services.llm.claims import Claim, Figure, SeriesClaim, SeriesFigure
 from app.services.periods import MONTHS_PER_PERIOD, add_months, period_label
+from app.services.shown_kind import shown_kind
 from app.services.transforms import DISPLAY_DECIMALS, round_to
 
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
@@ -66,7 +67,7 @@ _BANNED_PATTERNS = {k: re.compile(rf"\b(?:{v})\b", re.I) for k, v in _BANNED.ite
 
 @dataclass(frozen=True)
 class CheckedClaim:
-    claim: Claim
+    claim: Claim | SeriesClaim
     problems: tuple[str, ...]  # empty if every check passed
 
     @property
@@ -141,7 +142,7 @@ class _Checker:
         self.extremes = {"highest": max(figures), "lowest": min(figures)} if figures else {}
 
     def problems(self, claim: Claim) -> list[str]:
-        text = claim.text.replace("\u2212", "-").replace("\u00a0", " ").replace("\u2011", "-")
+        text = _plain(claim.text)
         for term in self.name_terms:  # blanked out, so that every position stays the same
             text = re.sub(
                 rf"(?<!\w){re.escape(term)}\b", lambda m: "_" * len(m[0]), text, flags=re.I
@@ -310,6 +311,144 @@ class _Checker:
             elif kind in kinds and not _RANGE.search(text):
                 out.append(f"{kind!r} without saying it is in the range shown")
         return out
+
+
+# Not allowed when a brief has several series: wording that links them, or that leaves it unclear
+# which one is meant.
+_LINKING = re.compile(
+    r"\b(?:together|both|respectively|in line|track\w*|mirror\w*|follow\w*|led|leads?|leading|"
+    r"ahead|behind|lag\w*|diverg\w*|converg\w*|narrow\w*|widen\w*|correlat\w*|similar\w*|"
+    r"likewise|gap between|former|latter|others?|same (?:period|time)|in turn|when)\b",
+    re.I,
+)
+# A series named straight after one of these is being compared with the one before it.
+_COMPARING = re.compile(
+    r"\b(?:than|above|below|over|under|exceed\w*|as|from|to|with|against|of|by|between)\s+"
+    r"(?:(?:the|that|of|for|in)\s+)*$",
+    re.I,
+)
+
+
+def check_series_draft(
+    claims: Iterable[SeriesClaim], series: dict[str, SeriesObservations]
+) -> list[CheckedClaim]:
+    """Check claims about several series, given by name."""
+    checker = _SeriesChecker(series)
+    return [CheckedClaim(c, tuple(checker.problems(c))) for c in claims]
+
+
+class _SeriesChecker:
+    """Splits a sentence into the parts about each series, and checks each part on its own.
+
+    A part runs from one series' name to the next. So a figure can only be read as belonging to
+    the series named before it, and only that series' figures are accepted there.
+    """
+
+    def __init__(self, series: dict[str, SeriesObservations]) -> None:
+        self.series = series
+        self.checkers = {name: _Checker(data) for name, data in series.items()}
+        # Longest first, as one name can be part of another.
+        self.patterns = {
+            name: re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.I)
+            for name in sorted(series, key=len, reverse=True)
+        }
+
+    def problems(self, claim: SeriesClaim) -> list[str]:
+        text = _plain(claim.text)
+        named: list[tuple[int, int, str]] = []
+        for name, pattern in self.patterns.items():
+            named += [(m.start(), m.end(), name) for m in pattern.finditer(text)]
+            text = pattern.sub(lambda m: "_" * len(m[0]), text)
+        named.sort()
+        if not named:
+            return ["does not name its series"]
+        if linking := _LINKING.search(text):
+            return [f"wording that links series: {linking.group()!r}"]
+        for figure in claim.figures:
+            if figure.series not in self.series:
+                return [f"no series named {figure.series!r}"]
+        if any(f.kind == "difference" for f in claim.figures):
+            return self._difference(text, named, claim.figures)
+
+        order = [name for i, (_, _, name) in enumerate(named) if not i or named[i - 1][2] != name]
+        if len(set(order)) < len(order):
+            return ["returns to a series it has already described"]
+        if extra := {f.series for f in claim.figures} - set(order):
+            return [f"has a figure for a series it does not name: {sorted(extra)[0]!r}"]
+        starts = [0] + [
+            start for i, (start, _, name) in enumerate(named) if i and named[i - 1][2] != name
+        ]
+        out: list[str] = []
+        for i, name in enumerate(order):
+            end = starts[i + 1] if i + 1 < len(starts) else len(text)
+            part = text[starts[i] : end]
+            if i + 1 < len(starts) and _COMPARING.search(part):
+                out.append("compares two series without a difference figure")
+            figures = [
+                Figure.model_validate(f.model_dump(exclude={"series"}))
+                for f in claim.figures
+                if f.series == name
+            ]
+            out += self.checkers[name].problems(Claim(text=part, figures=figures))
+        return out
+
+    def _difference(
+        self, text: str, named: list[tuple[int, int, str]], figures: list[SeriesFigure]
+    ) -> list[str]:
+        """Check "In P, A was [value,] [size] higher than B [at value]", and nothing looser."""
+        declared = [f for f in figures if f.kind == "difference"]
+        if len(declared) != 1 or any(f.kind not in ("difference", "value") for f in figures):
+            return ["a difference must be in a sentence of its own"]
+        figure = declared[0]
+        names = [name for _, _, name in named]
+        if names != [figure.series, figure.compared_with]:
+            return ["a difference must name its two series once each, in order"]
+        a, b = (self.series[n] for n in names)
+        if shown_kind(a) != shown_kind(b) or a.unit != b.unit or a.unit == "index":
+            return ["compares series that do not measure the same kind of value"]
+        periods = list(_PERIOD.finditer(text))
+        if [m.group() for m in periods] != [figure.period]:
+            return ["a difference must name its period, once"]
+        rows = [self.checkers[n]._row(figure.period) for n in names]
+        if rows[0] is None or rows[1] is None:
+            return [f"not every series has a value for {figure.period!r}"]
+        change = compare(rows[0], rows[1], a.unit)
+        size = change.size if a.unit.startswith("%") else None
+        if figure.shown and _normal(figure.shown) != size:
+            return [f"difference shown as {figure.shown!r}, but it is {size!r}"]
+        out = self.checkers[names[0]]._wording(text)
+        if a.unit.startswith("%"):  # as in _Checker.problems
+            text = re.sub(r"\bgrowth\b", "_" * 6, text, flags=re.I)
+        words = list(_DIRECTION.finditer(text))
+        # "lower than annual growth in B" names what is measured.
+        joined = r"\s+than\s+(?:in\s+)?(?:the\s+)?(?:annual (?:_+|change) in\s+(?:the\s+)?)?"
+        if len(words) != 1 or words[0].lastgroup != change.direction:
+            return [*out, "the direction of the difference is wrong or unclear"]
+        first_end, second = named[0][1], named[1][0]
+        if words[0].start() < first_end or not re.fullmatch(joined, text[words[0].end() : second]):
+            return [*out, "a difference must be written as 'higher than' or 'lower than'"]
+        if _HIGHEST.search(text) or _LOWEST.search(text):
+            out.append("mixes a difference with a highest or lowest value")
+        # Each number must be the one that can stand in its place.
+        values = [_normal(with_unit(r.display_value, a.unit)) for r in rows if r]
+        span = periods[0]
+        for number in _NUMBER.finditer(text):
+            at = number.start()
+            if span.start() <= at < span.end():
+                continue
+            if at < first_end:
+                allowed: list[str] = []
+            elif at < words[0].start():
+                allowed = [values[0], _short(values[0]), *([size] if size else [])]
+            else:
+                allowed = [values[1], _short(values[1])] if at > second else []
+            if not any(_starts_with(text, at, x) for x in allowed):
+                out.append(f"figure {number.group()!r} is wrong or out of place")
+        return out
+
+
+def _plain(text: str) -> str:
+    return text.replace("\u2212", "-").replace("\u00a0", " ").replace("\u2011", "-")
 
 
 def _normal(shown: str) -> str:

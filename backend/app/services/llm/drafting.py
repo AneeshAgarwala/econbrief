@@ -4,6 +4,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -11,11 +12,21 @@ from openai import OpenAI
 
 from app.schemas.catalogue import ObservationRow, SeriesObservations
 from app.services.charts import with_unit
-from app.services.llm.client import ModelReply, request_draft
-from app.services.llm.validator import CheckedClaim, check_draft, compare, missing_periods
+from app.services.llm.claims import Draft, SeriesDraft
+from app.services.llm.client import MAX_TOKENS, ModelReply, request_draft
+from app.services.llm.validator import (
+    CheckedClaim,
+    check_draft,
+    check_series_draft,
+    compare,
+    missing_periods,
+)
 from app.services.periods import MONTHS_PER_PERIOD, add_months
+from app.services.shown_kind import shown_kind
 
 PROMPT_VERSION = "draft_v1"
+SERIES_PROMPT_VERSION = "draft_series_v1"
+TOKENS_PER_SERIES = 1_000
 _PROMPTS = Path(__file__).parent / "prompts"
 _DIRECTIONS = {"up": "higher", "down": "lower", "same": "unchanged"}
 
@@ -43,6 +54,37 @@ def model_input(data: SeriesObservations) -> str:
 
     Nothing the user wrote is included.
     """
+    return json.dumps(_content(data.series.name, data), ensure_ascii=False, indent=1)
+
+
+def series_input(series: dict[str, SeriesObservations]) -> str:
+    """The same for several series, with the differences that may be stated between them."""
+    differences = []
+    for (a, first), (b, second) in combinations(series.items(), 2):
+        if shown_kind(first) != shown_kind(second) or first.unit != second.unit:
+            continue
+        others = {r.period_label: r for r in second.observations if r.value is not None}
+        shared = [r for r in first.observations if r.value and r.period_label in others]
+        if not shared or first.unit == "index":
+            continue
+        change = compare(shared[-1], others[shared[-1].period_label], first.unit)
+        differences.append(
+            {
+                "series": a,
+                "compared_with": b,
+                "period": shared[-1].period_label,
+                "direction": _DIRECTIONS[change.direction],
+                "size": (change.size if first.unit.startswith("%") else None) or "do not state",
+            }
+        )
+    content = {
+        "series": [_content(name, data) for name, data in series.items()],
+        "differences_between_series": differences,
+    }
+    return json.dumps(content, ensure_ascii=False, separators=(",", ":"))
+
+
+def _content(name: str, data: SeriesObservations) -> dict[str, Any]:
     rows = [r for r in data.observations if r.value is not None]
     by_period = {r.period_start: r for r in rows}
     last = rows[-1]
@@ -72,8 +114,8 @@ def model_input(data: SeriesObservations) -> str:
         }
         if entry not in comparisons:
             comparisons.append(entry)
-    content = {
-        "series": data.series.name,
+    return {
+        "series": name,
         "measure": data.subtitle,
         "unit": data.unit,
         "how_changes_are_written": "in percentage points, such as '0.4 percentage points'"
@@ -85,7 +127,6 @@ def model_input(data: SeriesObservations) -> str:
         "lowest": _value(low, data.unit),
         "comparisons": comparisons,
     }
-    return json.dumps(content, ensure_ascii=False, indent=1)
 
 
 def _freq(data: SeriesObservations) -> str:
@@ -99,13 +140,33 @@ def _value(row: ObservationRow, unit: str) -> dict[str, str]:
     }
 
 
+def draft_series(client: OpenAI, model: str, series: dict[str, SeriesObservations]) -> CheckedDraft:
+    """Draft from one or more series, given by name."""
+    if len(series) == 1:
+        return draft_section(client, model, next(iter(series.values())))
+    content = series_input(series)
+    prompt = load_prompt(SERIES_PROMPT_VERSION)
+    # There is no limit on series, so the room for an answer grows with them.
+    room = max(MAX_TOKENS, TOKENS_PER_SERIES * len(series))
+    reply = request_draft(client, model, prompt, content, SeriesDraft, room)
+    claims = check_series_draft(reply.draft.claims, series)  # type: ignore[arg-type, union-attr]
+    return _checked(claims, reply, SERIES_PROMPT_VERSION, content)
+
+
 def draft_section(client: OpenAI, model: str, data: SeriesObservations) -> CheckedDraft:
-    """Ask the model for a draft, and check every claim in it."""
+    """Ask the model for a draft about one series, and check every claim in it."""
     content = model_input(data)
-    reply = request_draft(client, model, load_prompt(), content)
+    reply = request_draft(client, model, load_prompt(), content, Draft)
+    claims = check_draft(reply.draft.claims, data)  # type: ignore[arg-type, union-attr]
+    return _checked(claims, reply, PROMPT_VERSION, content)
+
+
+def _checked(
+    claims: list[CheckedClaim], reply: ModelReply, version: str, content: str
+) -> CheckedDraft:
     return CheckedDraft(
-        claims=check_draft(reply.draft.claims, data),
+        claims=claims,
         reply=reply,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=version,
         input_hash=hashlib.sha256(content.encode("utf-8")).hexdigest(),
     )

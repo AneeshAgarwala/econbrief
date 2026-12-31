@@ -169,7 +169,7 @@ def test_each_series_keeps_its_own_frequency(client: TestClient) -> None:
         "June quarter 2026",
     ]
     assert len(cash["observations"]) == 18
-    chart = body["chart"]
+    chart = body["charts"][0]
     assert {d["series"] for d in chart["data"]["values"]} == {
         "CPI, annual % change",
         "Cash rate target",
@@ -181,7 +181,7 @@ def test_each_series_keeps_its_own_frequency(client: TestClient) -> None:
 
 
 def test_shared_axis_chart_labels_lines_directly(client: TestClient) -> None:
-    chart = client.get("/comparisons/cpi-vs-cash-rate/observations").json()["chart"]
+    chart = client.get("/comparisons/cpi-vs-cash-rate/observations").json()["charts"][0]
     layers: list[dict[str, Any]] = chart["layer"]
 
     lines = [la for la in layers if la["mark"]["type"] == "line"]
@@ -210,7 +210,7 @@ def test_default_view_converts_both_to_annual_change(client: TestClient) -> None
     gdp_rows, emp_rows = body["members"]
     assert gdp_rows["observations"][0]["period_label"] == "March quarter 2025"
     assert emp_rows["observations"][0]["period_label"] == "January 2025"
-    assert body["chart"]["layer"][-1]["mark"]["text"][-1] == (
+    assert body["charts"][0]["layer"][-1]["mark"]["text"][-1] == (
         "% changes calculated by EconBrief from the published values."
     )
 
@@ -223,7 +223,7 @@ def test_dual_axis_view_carries_a_warning(client: TestClient) -> None:
     view = body["view"]
     assert view["axes"] == "dual"
     assert "each has its own axis" in view["warning"]
-    chart = body["chart"]
+    chart = body["charts"][0]
     assert chart["resolve"] == {"scale": {"y": "independent"}}
     assert any(line.startswith("Warning: ") for line in chart["title"]["subtitle"])
     left, right = (la["layer"][0]["encoding"]["y"] for la in chart["layer"][:2])
@@ -234,7 +234,7 @@ def test_dual_axis_view_carries_a_warning(client: TestClient) -> None:
 
 
 def test_three_series_alt_text_lists_them(client: TestClient) -> None:
-    chart = client.get("/comparisons/cash-rate-vs-housing-rates/observations").json()["chart"]
+    chart = client.get("/comparisons/cash-rate-vs-housing-rates/observations").json()["charts"][0]
 
     assert chart["description"].startswith("Line chart comparing Cash rate target (")
     assert ", Standard variable rate (" in chart["description"]
@@ -247,7 +247,7 @@ def test_comparison_without_data(client: TestClient) -> None:
     assert body["views"][0]["latest"] is None
 
     data = client.get("/comparisons/unemployment-vs-wages/observations").json()
-    assert data["chart"]["description"].endswith("There are no observations to show.")
+    assert data["charts"][0]["description"].endswith("There are no observations to show.")
 
 
 def test_errors(client: TestClient) -> None:

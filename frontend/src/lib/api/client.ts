@@ -18,10 +18,16 @@ export type ComparisonSummary = Schemas["ComparisonSummary"];
 export type ComparisonDetail = Schemas["ComparisonDetail"];
 export type ComparisonView = Schemas["ComparisonView"];
 export type ComparisonObservations = Schemas["ComparisonObservations"];
+export type CombinedTable = Schemas["CombinedTable"];
 export type BriefSummary = Schemas["BriefSummary"];
 export type BriefDetail = Schemas["BriefDetail"];
 export type BriefSection = Schemas["BriefSection"];
+export type BriefItem = Schemas["BriefItem"];
+export type ItemPosition = Schemas["ItemPosition"];
 export type BriefCreate = Schemas["BriefCreate"];
+export type BriefFromComparison = Schemas["BriefFromComparison"];
+export type BriefSeries = Schemas["BriefSeries"];
+export type SeriesChoice = Schemas["SeriesChoice"];
 /** Anything left out of an update stays as it is. */
 export type BriefUpdate = Partial<Schemas["BriefUpdate"]>;
 export type SeriesOption = Schemas["SeriesOption"];
@@ -142,11 +148,12 @@ export function chartUrl(
   format: "png" | "svg",
   start: string | null,
   end: string | null,
-  extra: { view?: string; transform?: Transformation } = {},
+  extra: { view?: string; transform?: Transformation; part?: number } = {},
 ): string {
   const url = new URL(path.replace("/observations", `/chart.${format}`), API_URL);
   const params = viewParams(start, end, extra.transform ?? "level");
   if (extra.view) params.view = extra.view;
+  if (extra.part && extra.part > 1) params.part = String(extra.part);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   return url.toString();
 }
@@ -155,7 +162,13 @@ export function briefPath(briefId: string): string {
   return `/briefs/${encodeURIComponent(briefId)}`;
 }
 
-/** Link to a brief as Markdown, zipped with its chart and data (Spec.md BRIEF-4). */
+/** API path of one series in a brief. A % change is a different entry from the published values. */
+export function briefSeriesPath(briefId: string, { series_id, transform }: SeriesChoice): string {
+  const query = new URLSearchParams({ transform });
+  return `${briefPath(briefId)}/series/${encodeURIComponent(series_id)}?${query}`;
+}
+
+/** Link to a brief as Markdown, zipped with its charts and data (Spec.md BRIEF-4). */
 export function briefExportUrl(briefId: string): string {
   return new URL(`${briefPath(briefId)}/export.zip`, API_URL).toString();
 }

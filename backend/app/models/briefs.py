@@ -17,7 +17,9 @@ class Brief(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # The figures, chart and generated text as they were when the brief was created (JSON of
-    # schemas.briefs.BriefSnapshot). Never updated, so a revision cannot change a brief.
+    # schemas.briefs.BriefSnapshot). Series can be added and removed, but the figures of a series
+    # are never updated, so a revision cannot change a brief. Also holds where the user has moved
+    # the charts and tables.
     snapshot: Mapped[str] = mapped_column(Text)
     # The user's text by section ID (JSON). Generated sections appear only once edited.
     texts: Mapped[str] = mapped_column(Text, default="{}")

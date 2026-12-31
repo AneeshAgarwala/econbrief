@@ -1,19 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
-import { type BriefDetail, type BriefSection, briefExportUrl } from "@/lib/api/client";
+import {
+  type BriefDetail,
+  type BriefItem,
+  type BriefSection,
+  briefExportUrl,
+  type ItemPosition,
+} from "@/lib/api/client";
 import { useBrief, useDraftFacts, useUpdateBrief } from "@/lib/api/queries";
-import { formatDate, formatValue } from "@/lib/format";
+import { describePlace, moveToSection, place, step } from "@/lib/brief-layout";
+import { formatDate, frequencyLabel } from "@/lib/format";
 import { usePageTitle } from "@/lib/use-page-title";
 
+import { BriefItemControls, type Move } from "./BriefItemControls";
+import { BriefSeriesList } from "./BriefSeriesList";
+import { CombinedTable } from "./CombinedTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
 import { SeriesChart } from "./SeriesChart";
 
 const buttonClass =
-  "rounded border border-zinc-300 px-3 py-1.5 font-medium hover:border-zinc-500 " +
-  "disabled:opacity-60 dark:border-zinc-700";
+  "rounded border border-line bg-paper px-3 py-1.5 font-medium hover:border-brand hover:text-brand " +
+  "disabled:opacity-60 ";
 
 export function BriefView({ briefId }: { briefId: string }) {
   const { data, error, isPending } = useBrief(briefId);
@@ -31,6 +41,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   const [title, setTitle] = useState(brief.title);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const update = useUpdateBrief(brief.id);
+  const layout = useLayout(brief, texts, update.isPending);
 
   // Only what differs from the saved brief.
   const changed = Object.fromEntries(
@@ -40,6 +51,23 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   );
   const dirty = title.trim() !== brief.title || Object.keys(changed).length > 0;
 
+  const hasEdits = brief.sections.some(
+    (s) => s.generated_text !== null && (texts[s.id] ?? s.text) !== s.generated_text,
+  );
+
+  /** The filled-in text is new, so keep only what the user has written. */
+  function seriesChanged(next: BriefDetail) {
+    if (title === brief.title) setTitle(next.title);
+    setTexts((now) =>
+      Object.fromEntries(
+        Object.entries(now).filter(([id, text]) => {
+          const before = brief.sections.find((s) => s.id === id);
+          return text !== before?.text && text !== before?.generated_text;
+        }),
+      ),
+    );
+  }
+
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -48,63 +76,63 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   }, [dirty]);
 
   return (
-    <article className="flex flex-col gap-6">
-      <nav
-        aria-label="Breadcrumb"
-        className="text-sm text-zinc-600 print:hidden dark:text-zinc-400"
-      >
+    <article className="panel flex flex-col gap-6 md:p-10">
+      <nav aria-label="Breadcrumb" className="text-sm text-muted print:hidden">
         <Link href="/briefs" className="hover:underline">
           Briefs
         </Link>
       </nav>
 
       <header className="flex flex-col gap-2">
-        <h1 className="sr-only text-2xl font-semibold print:not-sr-only">{title}</h1>
+        <h1 className="sr-only font-display text-3xl font-semibold print:not-sr-only">{title}</h1>
         <label className="flex flex-col gap-1 text-sm print:hidden">
-          <span className="text-zinc-600 dark:text-zinc-400">Title</span>
+          <span className="text-muted">Title</span>
           <input
             value={title}
             maxLength={200}
             onChange={(e) => setTitle(e.target.value)}
-            className="rounded border border-zinc-300 px-3 py-2 text-xl font-semibold dark:border-zinc-700 dark:bg-zinc-900"
+            className="rounded border border-control bg-paper px-3 py-2 font-display text-xl font-semibold"
           />
         </label>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           Created with EconBrief on {formatDate(brief.created_at)}. Figures are as retrieved then,
-          and may since have been revised.
+          or when a series was added, and may since have been revised.
         </p>
         {brief.guidance_awaiting_review && (
-          <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="border-l-2 border-notice pl-3 text-sm text-notice">
             Draft guidance. The definition and context below have not yet been reviewed against
             their official sources.
           </p>
         )}
         {brief.data_changed && (
-          <p
-            role="note"
-            className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 print:hidden"
-          >
-            Newer or revised figures are available. This brief keeps the ones it was created with.
-            To use the new ones,{" "}
-            <Link href={`/indicators/${brief.indicator_id}`} className="underline">
-              open the indicator
-            </Link>{" "}
-            and create another brief.
+          <p role="note" className="border-l-2 border-notice pl-3 text-sm text-notice print:hidden">
+            Newer or revised figures are available. This brief keeps the ones it was saved with.{" "}
+            {brief.series.length > 1 ? (
+              "To use the new ones, remove a series and add it again."
+            ) : (
+              <>
+                To use the new ones,{" "}
+                <Link href={`/indicators/${brief.indicator_id}`} className="underline">
+                  open the indicator
+                </Link>{" "}
+                and create another brief.
+              </>
+            )}
           </p>
         )}
       </header>
 
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-zinc-200 bg-background py-3 text-sm print:hidden dark:border-zinc-800">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-paper py-3 text-sm print:hidden">
         <button
           type="button"
-          disabled={!dirty || title.trim() === "" || update.isPending}
+          disabled={!dirty || title.trim() === "" || update.isPending || layout.busy}
           onClick={() => update.mutate({ title, sections: changed })}
           className={buttonClass}
         >
           Save
         </button>
         {dirty ? (
-          <span className="text-zinc-600 dark:text-zinc-400">Save to download Markdown</span>
+          <span className="text-muted">Save to download Markdown</span>
         ) : (
           <a href={briefExportUrl(brief.id)} className={buttonClass}>
             Download Markdown
@@ -119,6 +147,20 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
       </div>
       {update.error && <ErrorMessage error={update.error} />}
 
+      <BriefSeriesList brief={brief} hasEdits={hasEdits} onChanged={seriesChanged} />
+
+      <div className="flex flex-col gap-2 text-sm empty:hidden print:hidden">
+        {brief.layout_changed && (
+          <button type="button" onClick={layout.reset} className={`self-start ${buttonClass}`}>
+            Reset layout
+          </button>
+        )}
+        {layout.resetError && <ErrorMessage error={layout.resetError} />}
+      </div>
+      <p aria-live="polite" className="sr-only">
+        {layout.message}
+      </p>
+
       {brief.sections.map((section, i) => (
         <Section
           key={section.id}
@@ -126,11 +168,26 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
           section={section}
           text={texts[section.id] ?? section.text}
           onChange={(text) => setTexts({ ...texts, [section.id]: text })}
+          items={brief.layout.filter((item) => item.section === section.id)}
+          renderItem={(item) => (
+            <div className="flex flex-col gap-2">
+              <BriefItemControls
+                briefId={brief.id}
+                item={item}
+                name={itemName(brief, item)}
+                sections={layout.sections}
+                layout={brief.layout}
+                error={layout.errorFor(item.item)}
+                onMove={(to, controlId) => layout.move(item, to, controlId)}
+              />
+              <Item brief={brief} item={item} />
+            </div>
+          )}
         >
-          {section.id === "trend" && <Trend brief={brief} />}
           {section.id === "shows" && (
             <DraftFacts
               briefId={brief.id}
+              seriesCount={brief.series.length}
               section={section}
               text={texts.shows ?? section.text}
               onDrafted={() =>
@@ -146,17 +203,85 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   );
 }
 
+function itemName(brief: BriefDetail, item: BriefItem): string {
+  if (item.kind === "table") {
+    return `${frequencyLabel(brief.tables[item.index]?.frequency ?? "")} table`;
+  }
+  const title = brief.charts[item.index]?.title as { text?: string } | undefined;
+  return title?.text ? `Chart, ${title.text}` : `Chart ${item.index + 1}`;
+}
+
+/** Moving charts and tables. Each move is saved at once, without the user's unsaved text. */
+function useLayout(brief: BriefDetail, texts: Record<string, string>, saving: boolean) {
+  const save = useUpdateBrief(brief.id);
+  const [message, setMessage] = useState("");
+  const [moved, setMoved] = useState<string | null>(null);
+  const focusId = useRef<string | null>(null);
+  const sections = brief.sections.map((s) => ({ ...s, text: texts[s.id] ?? s.text }));
+  const busy = save.isPending || saving;
+
+  // A moved item is drawn again in its new place, so put focus back on the control used.
+  useEffect(() => {
+    if (focusId.current) document.getElementById(focusId.current)?.focus();
+    focusId.current = null;
+  }, [brief.layout]);
+
+  function send(layout: ItemPosition[], item: string | null, done: (next: BriefDetail) => string) {
+    setMoved(item);
+    setMessage("");
+    save.mutate(
+      {
+        layout: layout.map(({ item, section, paragraph }) => ({ item, section, paragraph })),
+      },
+      {
+        onSuccess: (next) => setMessage(done(next)),
+        onError: () => (focusId.current = null),
+      },
+    );
+  }
+
+  return {
+    sections,
+    busy,
+    message,
+    resetError: moved === null ? save.error : null,
+    errorFor: (item: string) => (moved === item ? save.error : null),
+    reset: () => {
+      if (!busy) send([], null, () => "Layout reset.");
+    },
+    move: (item: BriefItem, to: Move, controlId: string) => {
+      const layout =
+        to === "up" || to === "down"
+          ? step(sections, brief.layout, item.item, to)
+          : moveToSection(sections, brief.layout, item.item, to);
+      if (busy || !layout) return;
+      focusId.current = controlId;
+      send(layout, item.item, (next) => {
+        const now = next.layout.find((i) => i.item === item.item)!;
+        const number = sections.findIndex((s) => s.id === now.section);
+        const { title, text } = sections[number]!;
+        return `Moved ${itemName(next, now)} to section ${number + 1}, ${title}, ${describePlace(now, text)}.`;
+      });
+    },
+  };
+}
+
+/** Above this many series, drafting comes with a note about its cost. It is not a limit. */
+const MANY_SERIES = 6;
+
 /**
  * Drafts "What the data shows" with a model (Spec.md AI-1, AI-4). Offered only while the
  * section is empty or holds an untouched draft, so it never replaces the user's words.
  */
 function DraftFacts({
   briefId,
+  seriesCount,
   section,
   text,
   onDrafted,
 }: {
   briefId: string;
+  seriesCount: number;
   section: BriefSection;
   text: string;
   onDrafted: () => void;
@@ -168,7 +293,7 @@ function DraftFacts({
   return (
     <div className="flex flex-col gap-3 text-sm">
       {info && (
-        <p className="text-amber-800 dark:text-amber-200">
+        <p className="text-notice">
           Drafted automatically from the data. Review before use.
           <span className="print:hidden">
             {" "}
@@ -206,6 +331,12 @@ function DraftFacts({
           </span>
         </div>
       )}
+      {free && seriesCount > MANY_SERIES && (
+        <p className="print:hidden">
+          This brief has {seriesCount} series. Each one adds to the cost, time and length of a
+          draft.
+        </p>
+      )}
       {(draft.error ?? accept.error) && <ErrorMessage error={(draft.error ?? accept.error)!} />}
     </div>
   );
@@ -222,12 +353,17 @@ function Section({
   section,
   text,
   onChange,
+  items,
+  renderItem,
   children,
 }: {
   number: number;
   section: BriefSection;
   text: string;
   onChange: (text: string) => void;
+  /** The charts and tables in this section. */
+  items: BriefItem[];
+  renderItem: (item: BriefItem) => React.ReactNode;
   children?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
@@ -236,10 +372,11 @@ function Section({
   const open = generated === null || editing;
   const headingId = `section-${section.id}`;
   const hint = HINTS[section.id];
+  const textClass = `break-words whitespace-pre-wrap ${open ? "hidden print:block" : ""}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id={headingId} className="text-lg font-semibold">
+        <h2 id={headingId} className="font-display text-xl font-semibold">
           {number}. {section.title}
         </h2>
         {generated !== null && (
@@ -267,17 +404,14 @@ function Section({
         )}
       </div>
       {edited && (
-        <p className="text-sm text-amber-800 dark:text-amber-200">
+        <p className="text-sm text-notice">
           Edited by the author. EconBrief did not write or check this version.
         </p>
       )}
       {open && (
         <>
           {hint && (
-            <p
-              id={`${headingId}-hint`}
-              className="text-sm text-zinc-600 print:hidden dark:text-zinc-400"
-            >
+            <p id={`${headingId}-hint`} className="text-sm text-muted print:hidden">
               {hint}
             </p>
           )}
@@ -288,56 +422,39 @@ function Section({
             maxLength={20000}
             rows={generated === null ? 6 : 10}
             onChange={(e) => onChange(e.target.value)}
-            className="rounded border border-zinc-300 p-3 print:hidden dark:border-zinc-700 dark:bg-zinc-900"
+            className="rounded border border-control bg-paper p-3 print:hidden"
           />
         </>
       )}
-      <p
-        className={`break-words whitespace-pre-wrap ${open ? "hidden print:block" : ""}`}
-        data-testid={`text-${section.id}`}
-      >
-        {text.trim() || "Not written yet."}
-      </p>
       {children}
+      {/* While the text is being edited, only print shows it here, around the charts and tables. */}
+      <div className="flex flex-col gap-6" data-testid={`text-${section.id}`}>
+        {!text.trim() && <p className={textClass}>Not written yet.</p>}
+        {place(text, items).map((piece, i) =>
+          typeof piece === "string" ? (
+            <p key={`text-${i}`} className={textClass}>
+              {piece}
+            </p>
+          ) : (
+            <Fragment key={piece.item}>{renderItem(piece)}</Fragment>
+          ),
+        )}
+      </div>
     </section>
   );
 }
 
-function Trend({ brief }: { brief: BriefDetail }) {
-  const { data, table } = brief;
+function Item({ brief, item }: { brief: BriefDetail; item: BriefItem }) {
+  if (item.kind === "table") {
+    const table = brief.tables[item.index];
+    return table && <CombinedTable table={table} scroll={false} />;
+  }
+  const chart = brief.charts[item.index];
   return (
-    <>
+    chart && (
       <div className="break-inside-avoid">
-        <SeriesChart spec={data.chart} />
+        <SeriesChart spec={chart} />
       </div>
-      <table className="w-full border-collapse break-inside-avoid text-left text-sm">
-        <caption className="mb-2 text-left text-zinc-600 dark:text-zinc-400">
-          {data.series.name}, {data.subtitle}:{" "}
-          {table.length < data.observations.length
-            ? `latest ${table.length} of ${data.observations.length} periods`
-            : "all periods shown"}
-        </caption>
-        <thead>
-          <tr className="border-b border-zinc-300 dark:border-zinc-700">
-            <th scope="col" className="py-1.5 pr-4 font-medium">
-              Period
-            </th>
-            <th scope="col" className="py-1.5 text-right font-medium">
-              Value
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {table.map((r) => (
-            <tr key={r.period_start} className="border-b border-zinc-200 dark:border-zinc-800">
-              <td className="py-1.5 pr-4">{r.period_label}</td>
-              <td className="py-1.5 text-right tabular-nums">
-                {r.value === null ? "No value" : formatValue(r.display_value, data.unit)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+    )
   );
 }

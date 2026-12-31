@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Comparison" };
 
 export default function ComparisonPage({ params }: PageProps<"/comparisons/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-6 py-12">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-10">
       <Suspense fallback={<Loading label="comparison" />}>
         {params.then(({ id }) => (
           <ComparisonPageView comparisonId={id} />

@@ -16,13 +16,15 @@ from app.schemas.comparisons import (
     ComparisonSummary,
     ComparisonView,
     MemberObservations,
+    TableColumn,
 )
 from app.services.catalogue import FREQUENCY_NAMES, NotFoundError, build_series_info
-from app.services.charts import comparison_chart
+from app.services.charts import comparison_charts
 from app.services.comparisons_data import COMPARISONS, Axes, ComparisonDef, ViewDef
 from app.services.guidance import build_references
 from app.services.series import check_range, load_series, transformed_rows, view_text
 from app.services.series_types import price_basis
+from app.services.tables import combined_tables
 from app.services.transforms import Transformation, available
 
 PERCENT_UNITS = frozenset({"%", "% p.a."})
@@ -178,6 +180,15 @@ def get_comparison(session: Session, comparison_id: str) -> ComparisonDetail:
     )
 
 
+def find_view(comparison_id: str, view_id: str | None) -> ViewDef:
+    """A view of a predefined comparison; the default one if no ID is given."""
+    c = _find(comparison_id)
+    view = next((v for v in c.views if v.id == view_id), None) if view_id else c.views[0]
+    if view is None:
+        raise NotFoundError(f"{c.name} has no view {view_id!r}")
+    return view
+
+
 def get_observations(
     session: Session,
     comparison_id: str,
@@ -187,11 +198,9 @@ def get_observations(
 ) -> ComparisonObservations:
     """Each series' values in [start, end] at its own frequency, with a chart."""
     check_range(start, end)
-    c = _find(comparison_id)
-    view_def = next((v for v in c.views if v.id == view_id), None) if view_id else c.views[0]
-    if view_def is None:
-        raise NotFoundError(f"{c.name} has no view {view_id!r}")
-    return build_observations(session, c.id, c.name, view_def, start, end)
+    name = _find(comparison_id).name
+    view_def = find_view(comparison_id, view_id)
+    return build_observations(session, comparison_id, name, view_def, start, end)
 
 
 def build_observations(
@@ -220,5 +229,15 @@ def build_observations(
         start=start,
         end=end,
         members=members,
-        chart=comparison_chart(name, view, members),
+        charts=comparison_charts(name, view, members),
+        tables=combined_tables(
+            [
+                (
+                    TableColumn(label=m.label, unit=m.unit, subtitle=m.subtitle),
+                    m.series.frequency,
+                    rows.observations,
+                )
+                for m, rows in zip(view.members, members, strict=True)
+            ]
+        ),
     )

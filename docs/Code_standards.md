@@ -75,6 +75,7 @@ These rules are specific to EconBrief and are checked in review.
 - Model ID and settings come from configuration. Reasoning effort is fixed. Temperature is not set, as several current models do not accept it.
 - LLM output is **never** shown to the user before the deterministic validator has passed it.
 - The LLM receives only the data and metadata it needs, and never secrets.
+- Interpretation follows `docs/Economic_schools.md` only. Code reads the tenets from that file, never from a copy, and rejects a tenet ID that is not in the chosen school's section.
 
 ---
 

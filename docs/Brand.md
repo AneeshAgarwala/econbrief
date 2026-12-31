@@ -1,9 +1,9 @@
 # EconBrief — Brand Guide
 
-**Version:** 0.1 (minimal: voice, writing and chart conventions) · **Last updated:** 25 December 2026
+**Version:** 0.2 · **Last updated:** 29 December 2026
 **Related:** [PLAN.md](PLAN.md) · [Spec.md](Spec.md)
 
-> **Scope.** This version covers **voice, writing rules and chart conventions** only. The visual identity (logo, colour palette, typography) is deliberately deferred (see section 7).
+> **Scope.** Voice, writing rules, chart conventions and visual identity (section 7).
 
 ---
 
@@ -76,7 +76,14 @@
 | "The economy is heading for…" | (No forecasts. These are outside the pilot's scope.) |
 | "Inflation is out of control." | "Annual CPI inflation was 7.8%, above the RBA's 2–3% target band." |
 
-Interpretive statements belong in the brief's "What it may suggest" section, written by the user, and never in the system-generated sections.
+Interpretive statements belong in the brief's "What it may suggest" section, written by the user, or in a labelled "Possible readings" panel (Spec.md §5.8). They never appear in the other system-generated sections.
+
+A possible reading attributes its view to a school and hedges it:
+
+| Avoid | Use instead |
+|---|---|
+| "Rate rises are reducing investment." | "A Keynesian reading would be that higher rates may have weighed on investment (KEY-4)." |
+| "Monetarists are right that…" | "This is consistent with the monetarist view that… (MON-2)." |
 
 ---
 
@@ -86,7 +93,7 @@ Interpretive statements belong in the brief's "What it may suggest" section, wri
 - **Buttons:** verb first ("Create brief", "Download CSV", "Compare with cash rate").
 - **Warnings:** state the issue and what to do about it. For example: "These series use different units. Showing both as annual % change makes them comparable."
 - **Empty and error states:** be honest and specific. For example: "ABS data for this series was last updated 3 days ago. The latest release is not yet available."
-- **AI-drafted text:** always labelled, e.g. "Drafted automatically from the data. Review before use."
+- **AI-drafted text:** always labelled, e.g. "Drafted automatically from the data. Review before use." A reading adds its school, e.g. "A Keynesian reading, drafted automatically. The figures and citations were checked. The economics was not."
 
 ---
 
@@ -102,18 +109,25 @@ These follow the editorial style while keeping academic standards.
 | **Axes** | Label units. Bar charts start at zero. Line charts may use a non-zero baseline only when it is clearly shown. |
 | **Dual axes** | Avoid. Show them only as a fallback for predefined comparisons, with a visible warning (Spec.md). |
 | **Series labels** | Label lines directly where possible, instead of using a separate legend. |
-| **Colour** | Until there is a palette: one highlight colour for the focus series, neutral greys for context, and never colour as the only way to tell series apart. Up to four series, each with its own dash pattern. |
+| **Colour** | The brand olive for the focus series, olive greys for the others, horizontal grid lines only, and never colour as the only way to tell series apart. Up to four lines on a chart, each with its own dash pattern. More series go on another chart with the same axes. |
 | **Annotations** | Mark known series breaks and methodology changes with a numbered dashed line, listed under the source line. Missing periods break the line and are never bridged. Policy-change markers are optional. |
 | **Accessibility** | Every chart comes with a data table and alternative text. |
 
 ---
 
-## 7. Deferred: visual identity
+## 7. Visual identity
 
-These items are not yet defined. When they are, they will become design tokens for the frontend.
+Olive, with the feel of a printed gazette. Dark olive surfaces and a display serif give EconBrief its character. The working areas stay calm, so that the data is easy to read.
 
-- [ ] Logo and wordmark
-- [ ] Colour palette (brand colours, chart palette checked for colour-blind safety, semantic colours for warnings and errors)
-- [ ] Typography (headline and body fonts suited to editorial data presentation)
-- [ ] Icons and illustration style
-- [ ] Layout grid and spacing scale
+| Element | Rule |
+|---|---|
+| **Theme** | One theme, whatever the device setting: a pale olive page, near-white panels, and dark olive gradients. Printed briefs are black on white. |
+| **Logo** | An E drawn as a chart: its spine and base are the axes, and its two upper arms are series, the top one in lime. It sits on an olive gradient tile, beside the word EconBrief (`Logo.tsx`, `icon.svg`). |
+| **Colour** | Olive `#566317` for main buttons, links, selected controls and the focus series on a chart. Lime `#d9e27a` is the accent, on dark olive only. Text is a near-black olive. Amber is for notices and red for errors, always with text. Colour never says that a figure is good or bad. |
+| **Gradients** | Dark olive, for the header, the opening of the home page, theme tiles and an indicator's latest value. A pale wash sits behind the top of other pages. Never behind a chart to be read closely, a table or long text. |
+| **Typography** | Besley, a Clarendon serif, for headings and large figures. Geist for everything else. |
+| **Home page picture** | The published cash rate target, drawn as a landscape (`RateLandscape.tsx`). It is real data, with a zero baseline, dates and a source line. Never use an invented line as decoration that could be read as data. |
+| **Layout** | One column width (`max-w-6xl`), with long text kept narrower. Charts, tables and briefs sit on panels (the `panel` class). |
+| **Icons** | One line drawing for each theme (`ThemeIcon.tsx`), always beside its name. No others. |
+
+The colours are design tokens in `frontend/src/app/globals.css`. The `on-olive` class gives the same tokens values for a dark surface. Charts repeat the light ones in `backend/app/services/charts.py`. Text has a contrast of at least 4.5:1 (WCAG 2.2 AA).

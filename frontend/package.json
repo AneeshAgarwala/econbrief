@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "gen:api": "uv run --directory ../backend python -m app.openapi > openapi.json && openapi-typescript openapi.json -o src/lib/api/schema.ts"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "vega-lite": "^6.5.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

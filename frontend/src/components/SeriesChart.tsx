@@ -1,9 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
-import { VegaEmbed } from "react-vega";
 
 import { useNarrow } from "@/lib/use-narrow";
+
+// Browser only: importing Vega-Lite adds a global Set.prototype.toJSON, which on the server
+// breaks how React serialises Next.js's own page data.
+const VegaEmbed = dynamic(() => import("react-vega").then((m) => m.VegaEmbed), { ssr: false });
 
 type Spec = Record<string, unknown>;
 type Layer = { name?: string; mark?: { text?: string | string[] } };
@@ -22,7 +26,8 @@ const lines = (text: string | string[] | undefined) =>
  * labels either, so they give way to a legend.
  */
 function split(spec: Spec, narrow: boolean) {
-  const { title, usermeta, ...chart } = spec;
+  const { title, usermeta, ...rest } = spec;
+  const chart: Spec = { ...rest, background: "transparent" };
   const heading = title as { text?: string; subtitle?: string | string[] } | undefined;
   const layers = spec.layer as Layer[] | undefined;
   if (layers) {
@@ -40,8 +45,8 @@ function split(spec: Spec, narrow: boolean) {
 }
 
 /**
- * Renders a Vega-Lite spec built by the API (Architecture.md §4.2). Charts keep a white
- * background in dark mode, so that they look the same as when exported.
+ * Renders a Vega-Lite spec built by the API (Architecture.md §4.2). The background is
+ * transparent, so that the chart always sits on the page's own colour.
  */
 export function SeriesChart({ spec }: { spec: Spec }) {
   const narrow = useNarrow();
@@ -51,12 +56,12 @@ export function SeriesChart({ spec }: { spec: Spec }) {
   );
   const description = typeof spec.description === "string" ? spec.description : "Chart";
   return (
-    <figure className="flex flex-col gap-2 rounded bg-white text-zinc-900 dark:p-3">
+    <figure className="panel flex flex-col gap-2">
       {title && (
         <figcaption>
-          <p className="font-semibold">{title}</p>
+          <p className="font-display text-lg leading-snug font-semibold">{title}</p>
           {subtitle.map((line) => (
-            <p key={line} className="text-xs text-zinc-600">
+            <p key={line} className="text-xs text-muted">
               {line}
             </p>
           ))}
@@ -89,7 +94,7 @@ export function SeriesChart({ spec }: { spec: Spec }) {
         className="w-full"
       />
       {source.length > 0 && (
-        <div className="text-xs text-zinc-600">
+        <div className="text-xs text-muted">
           {source.map((line) => (
             <p key={line}>{line}</p>
           ))}

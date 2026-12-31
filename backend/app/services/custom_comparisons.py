@@ -18,7 +18,6 @@ from app.services.series_types import TYPE_LABELS, SeriesType, price_basis, seri
 from app.services.transforms import Transformation
 
 MIN_SERIES = 2
-MAX_SERIES = 4  # each line needs its own style (charts.LINE_DASHES)
 
 CONTEXT_NOTE = (
     "Series that move together, or one after the other, do not show that one causes the other."
@@ -37,8 +36,8 @@ class IncompatibleSelectionError(ValueError):
 
 
 def _load(session: Session, series_ids: list[str]) -> list[Series]:
-    if not MIN_SERIES <= len(series_ids) <= MAX_SERIES:
-        raise IncompatibleSelectionError(f"Choose {MIN_SERIES} to {MAX_SERIES} series to compare.")
+    if len(series_ids) < MIN_SERIES:
+        raise IncompatibleSelectionError(f"Choose at least {MIN_SERIES} series to compare.")
     if len(set(series_ids)) < len(series_ids):
         raise IncompatibleSelectionError("Each series can be chosen only once.")
     out = []
@@ -123,6 +122,15 @@ def get_comparison(session: Session, series_ids: list[str]) -> ComparisonDetail:
     )
 
 
+def find_view(session: Session, series_ids: list[str], view_id: str | None) -> ViewDef:
+    """A view of the chosen series; the default one if no ID is given."""
+    _, views = _define(session, series_ids)
+    view = next((v for v in views if v.id == view_id), None) if view_id else views[0]
+    if view is None:
+        raise NotFoundError(f"This comparison has no view {view_id!r}")
+    return view
+
+
 def get_observations(
     session: Session,
     series_ids: list[str],
@@ -132,8 +140,6 @@ def get_observations(
 ) -> ComparisonObservations:
     """Each chosen series' values in [start, end] at its own frequency, with a chart."""
     check_range(start, end)
-    kind, views = _define(session, series_ids)
-    view = next((v for v in views if v.id == view_id), None) if view_id else views[0]
-    if view is None:
-        raise NotFoundError(f"This comparison has no view {view_id!r}")
+    kind, _ = _define(session, series_ids)
+    view = find_view(session, series_ids, view_id)
     return build_observations(session, "custom", _name(kind, view), view, start, end)

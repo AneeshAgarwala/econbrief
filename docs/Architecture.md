@@ -53,7 +53,7 @@ flowchart LR
 | `periods.py` | Period labels and arithmetic |
 | `charts.py` | Builds Vega-Lite specs ✅ shared by the frontend and exports |
 | `brief_text.py` | The text filled in for a brief, from stored values and guidance |
-| `briefs.py` | Creating, saving and editing briefs, and the Markdown export |
+| `briefs.py` | Creating, saving, editing and laying out briefs, and the Markdown export |
 | `chart_export.py` | Rendering a chart spec as PNG or SVG |
 | `llm/client.py`, `llm/drafting.py`, `llm/validator.py`, `llm/prompts/` | Factual drafting and deterministic claim checking |
 
@@ -95,7 +95,7 @@ erDiagram
 - A null `value` records that the source withdrew the period in that release. The period then has no current value, and its earlier values are kept.
 - `SERIES.last_checked_at` is when the source was last read successfully, whether or not anything changed. `RELEASE.retrieved_at` is when something last changed.
 - `value` is stored as an exact decimal (decimal text in SQLite, via a SQLAlchemy type). `period_start` together with the series' `frequency` defines the period.
-- `BRIEF.snapshot` holds the figures, chart and generated text as they were when the brief was created, and is never updated, so a revision cannot change a brief. `BRIEF.texts` holds only what the user wrote or changed. Fields added to the snapshot's schema need defaults, so that saved briefs still open.
+- `BRIEF.snapshot` holds the figures, chart and generated text as they were when the brief was created, and which series, charts and tables it has and where they go. The figures of a series are never updated, so a revision cannot change a brief. `BRIEF.texts` holds only what the user wrote or changed. Fields added to the snapshot's schema need defaults, so that saved briefs still open.
 
 ---
 
@@ -136,8 +136,8 @@ sequenceDiagram
 
 1. The frontend requests `/indicators/{id}` (metadata and guidance) and `/series/{id}/observations`. Guidance is defined in code (`guidance_data.py`) and not stored in the database, for the same reasons as comparisons. A block with no `reviewed_on` date is returned with `awaiting_review: true`.
 2. The backend applies the requested transformation in `transforms.py` and returns the data plus a Vega-Lite spec ✅ (confirmed 21 December 2026). The frontend only renders the spec with `react-vega`. Today: `GET /series/{id}/observations?start&end&transform` and `GET /series/{id}/observations.csv` with the same parameters. `transform` is `level` (default), `pct_change_previous` or `pct_change_year`; each series lists the ones it offers (Spec.md EXPL-5 rules).
-3. For a comparison, `comparisons.py` checks compatibility, decides how units are handled (convert to % change, or dual axis with a warning) and returns both series at their native frequencies. Today: `GET /comparisons?indicator`, `GET /comparisons/{id}` (views, units, shared period, warnings) and `GET /comparisons/{id}/observations?view&start&end` (each series' rows and the chart). Comparisons are defined in code (`comparisons_data.py`) and are not stored in the database: they are curated and read-only, and nothing queries them by SQL. Each comparison has one or more views, each listing its series, their transformations and whether they share an axis. Each comparison also has a context note and references (COMP-4).
-4. For series the user chooses (COMP-5), `GET /series` lists every series with its type, and `GET /compare`, `GET /compare/observations` and `GET /compare/export.xlsx` take `series` two to four times. `custom_comparisons.py` checks the selection, builds the views and reuses the same code as predefined comparisons. An incompatible selection returns 422 with the reason. Nothing is stored: the selection lives in the page URL.
+3. For a comparison, `comparisons.py` checks compatibility, decides how units are handled (convert to % change, or dual axis with a warning) and returns both series at their native frequencies. Today: `GET /comparisons?indicator`, `GET /comparisons/{id}` (views, units, shared period, warnings) and `GET /comparisons/{id}/observations?view&start&end` (each series' rows, the charts and the combined tables). Comparisons are defined in code (`comparisons_data.py`) and are not stored in the database: they are curated and read-only, and nothing queries them by SQL. Each comparison has one or more views, each listing its series, their transformations and whether they share an axis. Each comparison also has a context note and references (COMP-4).
+4. For series the user chooses (COMP-5), `GET /series` lists every series with its type, and `GET /compare`, `GET /compare/observations` and `GET /compare/export.xlsx` take `series` two or more times. `charts.comparison_charts` splits more than four lines over several charts with the same axes, and `tables.combined_tables` builds one table for each frequency. `custom_comparisons.py` checks the selection, builds the views and reuses the same code as predefined comparisons. An incompatible selection returns 422 with the reason. Nothing is stored: the selection lives in the page URL.
 
 ### 4.3 AI factual drafting
 
@@ -160,11 +160,13 @@ sequenceDiagram
 
 `llm/client.py` makes the call with the OpenAI SDK, and holds all LLM network access. The brief's section keeps its "drafted automatically" label while its text equals the latest `LLM_DRAFT` and `accepted_at` is empty, so any edit removes it. Drafting never replaces text the user wrote or accepted (409). `compare_models.py` compares models on the same task.
 
+A brief with one series uses the prompt `draft_v1`. With several, it uses `draft_series_v1`, in which every figure also names its series. The validator then splits a sentence at the series' names and checks each part against that series alone (`check_series_draft`).
+
 ### 4.4 Brief export
 
-`brief_text.py` writes the generated sections, `charts.py` produces the specs, and `briefs.py` puts them together:
+`brief_text.py` writes the generated sections for one series, `brief_parts.py` combines the series of a brief into charts, tables and sections, and `briefs.py` saves and exports the result. A brief is stored as one JSON snapshot. Series added later are in its `added` list, so briefs saved before that existed still open. Its `layout` list holds the charts and tables the user has moved, by ID (`chart-0`, `table-Q`), and is empty until then. The page (`brief-layout.ts`) and the Markdown export (`brief_parts.place`) split text into paragraphs the same way, so change them together:
 
-- Markdown: `briefs.to_markdown`, downloaded as a zip with the chart and data.
+- Markdown: `briefs.to_markdown`, downloaded as a zip with the charts and one CSV for each series.
 - PDF: the brief page's print stylesheet, through the browser's "Save as PDF".
 - PNG/SVG: `vl-convert-python`, with no network access.
 - CSV: observations plus a metadata header.
@@ -211,6 +213,6 @@ flowchart LR
 | # | Item | Links |
 |---|---|---|
 | A1 | Brief storage model (server, client or export-only) | Tech_stack.md T5, Spec.md BRIEF-6 |
-| A2 | ~~LLM client library and default model~~: decided, OpenAI SDK and Gemini 4 Neon | Tech_stack.md T1, T2 |
+| A2 | ~~LLM client library and default model~~: decided, OpenAI SDK and GPT-6.2 Sol | Tech_stack.md T1, T2 |
 | A3 | Production hosting | Tech_stack.md T4 |
 | A5 | ~~Daily vs monthly RBA series~~: decided, monthly tables (F1.1, F2.1) are used | Data_catalogue.md §2 |

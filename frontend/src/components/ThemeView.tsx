@@ -7,6 +7,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 
 import { IndicatorTable } from "./IndicatorTable";
 import { ErrorMessage, Loading } from "./QueryStatus";
+import { ThemeIcon } from "./ThemeIcon";
 
 export function ThemeView({ themeId }: { themeId: string }) {
   const { data, error, isPending } = useTheme(themeId);
@@ -15,12 +16,15 @@ export function ThemeView({ themeId }: { themeId: string }) {
   if (error) return <ErrorMessage error={error} />;
   return (
     <>
-      <nav aria-label="Breadcrumb" className="text-sm text-zinc-600 dark:text-zinc-400">
+      <nav aria-label="Breadcrumb" className="text-sm text-muted">
         <Link href="/" className="hover:underline">
           Themes
         </Link>
       </nav>
-      <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
+      <h1 className="flex items-center gap-3 font-display text-3xl font-semibold tracking-tight">
+        <ThemeIcon themeId={data.id} className="size-9 text-brand" />
+        {data.name}
+      </h1>
       <IndicatorTable indicators={data.indicators} />
     </>
   );

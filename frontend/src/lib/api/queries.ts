@@ -5,7 +5,9 @@ import {
   apiSend,
   type BriefCreate,
   type BriefDetail,
+  type BriefFromComparison,
   briefPath,
+  briefSeriesPath,
   type BriefSummary,
   type BriefUpdate,
   comparePath,
@@ -16,6 +18,7 @@ import {
   type IndicatorDetail,
   type IndicatorSummary,
   type SearchResults,
+  type SeriesChoice,
   type SeriesOption,
   type ThemeDetail,
   type ThemeSummary,
@@ -143,7 +146,12 @@ export function useBrief(briefId: string) {
 export function useCreateBrief() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (view: BriefCreate) => apiSend<BriefDetail>("POST", "/briefs", view),
+    mutationFn: (view: BriefCreate | BriefFromComparison) =>
+      apiSend<BriefDetail>(
+        "POST",
+        "series_id" in view ? "/briefs" : "/briefs/from-comparison",
+        view,
+      ),
     onSuccess: (brief) => client.setQueryData(["briefs", brief.id], brief),
   });
 }
@@ -153,6 +161,24 @@ export function useUpdateBrief(briefId: string) {
   return useMutation({
     mutationFn: (changes: BriefUpdate) =>
       apiSend<BriefDetail>("PATCH", briefPath(briefId), changes),
+    onSuccess: (brief) => client.setQueryData(["briefs", briefId], brief),
+  });
+}
+
+export function useAddBriefSeries(briefId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (choice: SeriesChoice) =>
+      apiSend<BriefDetail>("POST", `${briefPath(briefId)}/series`, choice),
+    onSuccess: (brief) => client.setQueryData(["briefs", briefId], brief),
+  });
+}
+
+export function useRemoveBriefSeries(briefId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (choice: SeriesChoice) =>
+      apiSend<BriefDetail>("DELETE", briefSeriesPath(briefId, choice)),
     onSuccess: (brief) => client.setQueryData(["briefs", briefId], brief),
   });
 }

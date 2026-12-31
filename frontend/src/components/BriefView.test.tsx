@@ -42,13 +42,32 @@ const brief: BriefDetail = {
     section("trend", "Historical trend", "Synthetic trend."),
     section("suggests", "What it may suggest", null),
   ],
-  data: observationsFor(saSeries, [
-    ...twoRows,
-    { ...twoRows[1]!, period_start: "2026-03-01", period_label: "March 2026", value: null },
-  ]),
-  table: [
-    { ...twoRows[1]!, period_start: "2026-03-01", period_label: "March 2026", value: null },
-    twoRows[1]!,
+  series: [
+    {
+      series_id: "unemployment-rate-sa",
+      transform: "level",
+      label: "Unemployment rate",
+      subtitle: "Rate, %",
+      indicator_id: "unemployment-rate",
+      retrieved_at: "2026-12-17T00:00:00Z",
+    },
+  ],
+  layout: [
+    { item: "chart-0", kind: "chart", index: 0, section: "trend", paragraph: null },
+    { item: "table-M", kind: "table", index: 0, section: "trend", paragraph: null },
+  ],
+  layout_changed: false,
+  charts: [{}],
+  tables: [
+    {
+      frequency: "M",
+      columns: [{ label: "Unemployment rate", unit: "%", subtitle: "Rate, %" }],
+      rows: [
+        { period_start: "2026-03-01", period_label: "March 2026", values: [null] },
+        { period_start: "2026-02-01", period_label: "February 2026", values: ["4.3"] },
+      ],
+      total_periods: 3,
+    },
   ],
   guidance_awaiting_review: true,
   data_changed: false,
@@ -66,7 +85,7 @@ describe("BriefView", () => {
     const trend = screen.getByRole("region", { name: "2. Historical trend" });
     expect(within(trend).getByTestId("chart")).toBeInTheDocument();
     expect(within(trend).getByText(/latest 2 of 3 periods/)).toBeInTheDocument();
-    expect(within(trend).getByText("4.3%")).toBeInTheDocument();
+    expect(within(trend).getByText("4.3")).toBeInTheDocument();
     expect(within(trend).getByText("No value")).toBeInTheDocument();
     expect(screen.getByText(/^Draft guidance/)).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
@@ -145,6 +164,204 @@ describe("BriefView", () => {
     expect(print).toHaveBeenCalledOnce();
   });
 
+  describe("changing its series", () => {
+    const second = {
+      ...brief.series[0]!,
+      series_id: "synthetic-index-q",
+      label: "Synthetic index",
+    };
+    const two: BriefDetail = {
+      ...brief,
+      title: "Two series",
+      series: [...brief.series, second],
+      charts: [{}, {}],
+      layout: [
+        ...brief.layout,
+        { item: "chart-1", kind: "chart", index: 1, section: "trend", paragraph: null },
+      ],
+      sections: brief.sections.map((s) =>
+        s.generated_text === null
+          ? s
+          : { ...s, text: `${s.text} Both.`, generated_text: `${s.text} Both.` },
+      ),
+    };
+    const option = (id: string, label: string, unit: string) => ({
+      ...second,
+      id,
+      name: label,
+      label,
+      subtitle: "Synthetic",
+      indicator_name: label,
+      theme_id: "t",
+      theme_name: "T",
+      type: "index",
+      type_label: "Indexes",
+      unit,
+      frequency: "Q",
+      seasonal_adjustment: "Original",
+    });
+    const options = [
+      option("unemployment-rate-sa", "Unemployment rate", "%"),
+      option("synthetic-index-q", "Synthetic index", "index"),
+    ];
+    const add = (label: string) => screen.getByRole("button", { name: `Add ${label} (Synthetic)` });
+
+    it("adds one, takes the new text and keeps unsaved work", async () => {
+      const fetchMock = mockFetch({
+        "/briefs/b1": brief,
+        "/series": options,
+        "POST /briefs/b1/series": two,
+      });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.change(await screen.findByRole("textbox", { name: /What it may suggest/ }), {
+        target: { value: "My view." },
+      });
+      expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+      fireEvent.click(button("Add series"));
+      await screen.findByText("2 of 2 series");
+      expect(add("Unemployment rate")).toHaveAccessibleDescription("Already in this brief");
+
+      fireEvent.change(screen.getByLabelText("Show as"), { target: { value: "pct_change_year" } });
+      expect(add("Unemployment rate")).toHaveAccessibleDescription(/^Already in per cent/);
+      fireEvent.click(add("Synthetic index"));
+
+      expect(await screen.findByText("Added Synthetic index.")).toBeInTheDocument();
+      expect(JSON.parse(fetchMock.mock.lastCall![1]!.body as string)).toEqual({
+        series_id: "synthetic-index-q",
+        transform: "pct_change_year",
+      });
+      expect(screen.getByLabelText("Title")).toHaveValue("Two series");
+      expect(screen.getByTestId("text-latest")).toHaveTextContent("Synthetic fact. Both.");
+      expect(screen.getByRole("textbox", { name: /What it may suggest/ })).toHaveValue("My view.");
+      expect(screen.getAllByTestId("chart")).toHaveLength(2);
+      expect(button("Remove Unemployment rate")).toBeInTheDocument();
+    });
+
+    it("removes one, and says that edited sections keep their text", async () => {
+      mockFetch({
+        "/briefs/b1": two,
+        "DELETE /briefs/b1/series/synthetic-index-q?transform=level": brief,
+      });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Edit Latest observation" }));
+      fireEvent.change(screen.getByRole("textbox", { name: "1. Latest observation" }), {
+        target: { value: "Mine." },
+      });
+      fireEvent.click(button("Remove Synthetic index"));
+      expect(await screen.findByText(/^Removed Synthetic index/)).toHaveTextContent(
+        "Sections you have edited keep your text",
+      );
+      expect(screen.getByTestId("text-latest")).toHaveTextContent("Mine.");
+      fireEvent.click(button("Restore the original text of Latest observation"));
+      expect(screen.getByTestId("text-latest")).toHaveTextContent(/^Synthetic fact\.$/);
+    });
+
+    it("says why a series could not be added", async () => {
+      mockFetch({
+        "/briefs/b1": { ...two, data_changed: true },
+        "/series": options,
+        "POST /briefs/b1/series": { status: 422, body: { detail: "No observations of it." } },
+      });
+      renderWithClient(<BriefView briefId="b1" />);
+      expect(await screen.findByRole("note")).toHaveTextContent("remove a series and add it again");
+      fireEvent.click(button("Add series"));
+      await screen.findByText("2 of 2 series");
+      fireEvent.change(screen.getByLabelText("Show as"), { target: { value: "pct_change_year" } });
+      fireEvent.click(add("Synthetic index"));
+      expect(await screen.findByRole("alert")).toHaveTextContent("No observations of it.");
+    });
+  });
+
+  describe("moving charts and tables", () => {
+    const moved: BriefDetail = {
+      ...brief,
+      layout: [{ ...brief.layout[0]!, section: "latest" }, brief.layout[1]!],
+      layout_changed: true,
+    };
+    const sent = (mock: ReturnType<typeof mockFetch>) =>
+      JSON.parse(mock.mock.lastCall![1]!.body as string) as unknown;
+
+    it("saves a move at once, without unsaved text, and keeps focus on the control", async () => {
+      const fetchMock = mockFetch({ "/briefs/b1": brief, "PATCH /briefs/b1": moved });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.change(await screen.findByRole("textbox", { name: /What it may suggest/ }), {
+        target: { value: "My view." },
+      });
+      expect(screen.queryByRole("button", { name: "Reset layout" })).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole("combobox", { name: "Move to section: Chart 1" }), {
+        target: { value: "latest" },
+      });
+
+      const latest = screen.getByRole("region", { name: "1. Latest observation" });
+      expect(await within(latest).findByTestId("chart")).toBeInTheDocument();
+      expect(sent(fetchMock)).toEqual({
+        layout: [
+          { item: "chart-0", section: "latest", paragraph: null },
+          { item: "table-M", section: "trend", paragraph: null },
+        ],
+      });
+      expect(within(latest).getByRole("combobox")).toHaveFocus();
+      expect(
+        await screen.findByText("Moved Chart 1 to section 1, Latest observation, after the text."),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: /What it may suggest/ })).toHaveValue("My view.");
+      expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+    });
+
+    it("moves one place at a time, and shows an item between paragraphs", async () => {
+      const text = "First.\n\nSecond.";
+      const start = {
+        ...brief,
+        sections: brief.sections.map((s) => (s.id === "trend" ? { ...s, text } : s)),
+      };
+      const between = {
+        ...start,
+        layout: [{ ...brief.layout[0]!, paragraph: 1 }, brief.layout[1]!],
+        layout_changed: true,
+      };
+      const fetchMock = mockFetch({ "/briefs/b1": start, "PATCH /briefs/b1": between });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Move up: Chart 1" }));
+
+      expect(await screen.findByText("after paragraph 1 of 2")).toBeInTheDocument();
+      expect(sent(fetchMock)).toEqual({
+        layout: [
+          { item: "chart-0", section: "trend", paragraph: 1 },
+          { item: "table-M", section: "trend", paragraph: null },
+        ],
+      });
+      const chart = screen.getByTestId("chart");
+      const before = Node.DOCUMENT_POSITION_PRECEDING;
+      expect(chart.compareDocumentPosition(screen.getByText("First.")) & before).toBeTruthy();
+      expect(chart.compareDocumentPosition(screen.getByText("Second.")) & before).toBeFalsy();
+    });
+
+    it("resets the layout", async () => {
+      const fetchMock = mockFetch({ "/briefs/b1": moved, "PATCH /briefs/b1": brief });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Reset layout" }));
+      expect(await screen.findByText("Layout reset.")).toBeInTheDocument();
+      expect(sent(fetchMock)).toEqual({ layout: [] });
+      expect(screen.queryByRole("button", { name: "Reset layout" })).not.toBeInTheDocument();
+    });
+
+    it("leaves an item where it was when a move or reset fails", async () => {
+      mockFetch({
+        "/briefs/b1": moved,
+        "PATCH /briefs/b1": { status: 500, body: { detail: "Database is locked" } },
+      });
+      renderWithClient(<BriefView briefId="b1" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Move down: Chart 1" }));
+      const latest = screen.getByRole("region", { name: "1. Latest observation" });
+      expect(await within(latest).findByRole("alert")).toHaveTextContent("Database is locked");
+      expect(within(latest).getByTestId("chart")).toBeInTheDocument();
+
+      fireEvent.click(button("Reset layout"));
+      await waitFor(() => expect(within(latest).queryByRole("alert")).not.toBeInTheDocument());
+      expect(await screen.findByRole("alert")).toHaveTextContent("Database is locked");
+    });
+  });
+
   describe("drafting from the data", () => {
     const withShows = (text: string, left: number | null): BriefDetail => ({
       ...brief,
@@ -190,6 +407,17 @@ describe("BriefView", () => {
       fireEvent.change(box(), { target: { value: "My words." } });
       expect(screen.queryByText(/^Drafted auto/)).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Draft|Accept/ })).not.toBeInTheDocument();
+    });
+
+    it("notes the cost of a draft of many series, without stopping it", async () => {
+      const series = Array.from({ length: 7 }, (_, i) => ({
+        ...brief.series[0]!,
+        series_id: `s${i}`,
+      }));
+      mockFetch({ "/briefs/b1": { ...withShows("", null), series } });
+      renderWithClient(<BriefView briefId="b1" />);
+      expect(await screen.findByText(/^This brief has 7 series/)).toBeInTheDocument();
+      expect(button("Draft from data")).toBeEnabled();
     });
 
     it("says why a draft failed", async () => {

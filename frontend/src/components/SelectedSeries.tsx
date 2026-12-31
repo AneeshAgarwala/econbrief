@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 
 import type { SeriesOption } from "@/lib/api/client";
-import { MAX_SERIES } from "@/lib/selection";
 
 import { SERIES_MIME } from "./SeriesPicker";
 
@@ -37,15 +36,18 @@ export function SelectedSeries({ ids, options, onDropSeries, onRemove, onClear }
         onDropSeries(id);
       }}
       className={
-        "flex flex-col gap-2 rounded border-2 border-dashed p-4 text-sm " +
-        (over
-          ? "border-zinc-900 bg-zinc-50 dark:border-zinc-100 dark:bg-zinc-900"
-          : "border-zinc-300 dark:border-zinc-700")
+        "flex flex-col gap-2 rounded border border-dashed p-4 text-sm " +
+        (over ? "border-brand bg-tint" : "border-control bg-paper")
       }
     >
       <div className="flex items-center justify-between gap-4">
-        <h2 ref={heading} id="selected-heading" tabIndex={-1} className="text-lg font-semibold">
-          Selected ({ids.length} of {MAX_SERIES})
+        <h2
+          ref={heading}
+          id="selected-heading"
+          tabIndex={-1}
+          className="font-display text-xl font-semibold"
+        >
+          Selected ({ids.length})
         </h2>
         {ids.length > 0 && (
           <button
@@ -61,7 +63,7 @@ export function SelectedSeries({ ids, options, onDropSeries, onRemove, onClear }
         )}
       </div>
       {ids.length < 2 && (
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           {ids.length === 0
             ? "Drag a series here, or press Add. The first one sets the type and seasonal adjustment."
             : "Add at least one more series to compare."}
@@ -73,7 +75,7 @@ export function SelectedSeries({ ids, options, onDropSeries, onRemove, onClear }
           return (
             <li
               key={id}
-              className="flex items-center gap-2 rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700"
+              className="flex items-center gap-2 rounded border border-line bg-paper px-2 py-1"
             >
               {label}
               <button

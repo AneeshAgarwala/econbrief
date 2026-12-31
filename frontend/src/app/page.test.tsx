@@ -12,7 +12,7 @@ vi.mock("next/form", () => ({
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Home page", () => {
-  it("shows the product name, search and themes", async () => {
+  it("shows the headline, search and themes", async () => {
     mockFetch({
       "/themes": [{ id: "rates", name: "Interest rates and monetary policy", indicator_count: 6 }],
       "/indicators/key": [{ ...unemployment, also_latest: alsoLatest }, employment],
@@ -20,7 +20,9 @@ describe("Home page", () => {
     });
     renderWithClient(<Home />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "EconBrief" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: /From economic data/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Search indicators" })).toHaveAttribute(
       "name",
       "q",
