@@ -113,6 +113,7 @@ Completed 18 December 2026.
 - [ ] Review the error log (data and guidance) and fix the issues.
 - [x] Playwright end-to-end test of the main user journey, plus a brief for each theme, in CI (`frontend/e2e/`, on synthetic data)
 - [x] Template for the pilot log (`docs/Pilot_log.md`)
+- [x] Visual identity, brought forward from Phase 6 at the creator's request: one olive theme and a logo for every page and chart (Brand.md §7)
 - [ ] Test AI readings beside the pilot, with no interface (D8, changed 30 December 2026):
   - [x] Draft the tenets of nine schools → LENS-1 (`docs/Economic_schools.md`)
   - [x] Revise the draft after an outside review: scope, labels, data limits and reading structure (version 0.4)
@@ -137,7 +138,6 @@ These depend on the Phase 5 outcome:
 - Possible readings in briefs, for all nine schools, as a starting point for exploring other views → LENS-3 to LENS-7
 - More ABS and RBA series, including possible proxies for data the schools need (Economic_schools.md §1). Each is verified first (Data_catalogue.md §5), and a reading that uses a proxy says what it leaves out (R-10).
 - Validation by outside economists
-- Visual identity (Brand.md §7)
 
 ---
 

@@ -22,10 +22,12 @@ from app.services.periods import MONTHS_PER_PERIOD, add_months, period_label
 
 VEGA_LITE_SCHEMA = "https://vega.github.io/schema/vega-lite/v6.json"
 
-# Until there is a palette (Brand.md §7): one highlight colour, neutral greys for context.
-HIGHLIGHT = "#1d4e89"
-TEXT_MUTED = "#52525b"
-GRID = "#e4e4e7"
+# The colours of the interface (Brand.md §7, frontend/src/app/globals.css).
+HIGHLIGHT = "#566317"
+TEXT = "#20260f"
+TEXT_MUTED = "#575d43"
+GRID = "#e3e6d2"
+RULE = "#a0a589"
 
 PLOT_HEIGHT = 320
 # Pixels below the plot area for the source line: clears the axis labels.
@@ -68,11 +70,13 @@ X_ENCODING: dict[str, Any] = {
     "type": "temporal",
     "scale": {"type": "utc"},
     "title": None,
+    # Few enough dates that a long range is marked in years, not months without a year.
+    "axis": {"tickCount": 8},
 }
 
 ZERO_RULE: dict[str, Any] = {
     "data": {"values": [{"zero": 0}]},
-    "mark": {"type": "rule", "color": "#a1a1aa", "strokeWidth": 1},
+    "mark": {"type": "rule", "color": RULE, "strokeWidth": 1},
     "encoding": {"y": {"field": "zero", "type": "quantitative"}},
 }
 
@@ -82,9 +86,11 @@ CONFIG: dict[str, Any] = {
         "labelColor": TEXT_MUTED,
         "titleColor": TEXT_MUTED,
         "gridColor": GRID,
-        "domainColor": "#a1a1aa",
+        "domainColor": RULE,
+        "tickColor": RULE,
     },
-    "title": {"subtitleColor": TEXT_MUTED, "fontSize": 16, "subtitleFontSize": 12},
+    "axisX": {"grid": False},
+    "title": {"color": TEXT, "subtitleColor": TEXT_MUTED, "fontSize": 16, "subtitleFontSize": 12},
 }
 
 HOVER_PARAM: dict[str, Any] = {
@@ -316,7 +322,7 @@ def line_chart(
 
 # Comparison lines: the first series in the highlight colour, the others in greys. Each
 # line also has its own dash pattern, so colour is never the only difference (Brand.md §6).
-LINE_COLOURS = (HIGHLIGHT, "#52525b", "#71717a", "#27272a")
+LINE_COLOURS = (HIGHLIGHT, TEXT_MUTED, "#83896b", TEXT)
 LINE_DASHES: tuple[list[int], ...] = ([], [6, 3], [2, 2], [8, 3, 2, 3])
 LABEL_FONT_SIZE = 11
 LABEL_GAP_PX = 14  # minimum vertical gap between direct labels

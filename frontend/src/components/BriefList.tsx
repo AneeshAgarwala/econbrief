@@ -15,7 +15,7 @@ export function BriefList() {
   if (error) return <ErrorMessage error={error} />;
   if (data.length === 0) {
     return (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted">
         No briefs yet. Open an indicator, choose what to show, and select “Create brief”.
       </p>
     );
@@ -25,15 +25,12 @@ export function BriefList() {
       {remove.error && <ErrorMessage error={remove.error} />}
       <ul className="flex flex-col gap-3 text-sm">
         {data.map((b) => (
-          <li
-            key={b.id}
-            className="flex items-start justify-between gap-4 rounded border border-zinc-200 p-4 dark:border-zinc-800"
-          >
+          <li key={b.id} className="flex items-start justify-between gap-4 panel">
             <div className="min-w-0">
               <Link href={`/briefs/${b.id}`} className="font-medium hover:underline">
                 {b.title}
               </Link>
-              <p className="text-zinc-600 dark:text-zinc-400">
+              <p className="text-muted">
                 {b.indicator_name} · Created {formatDate(b.created_at)}, last saved{" "}
                 {formatDate(b.updated_at)}
               </p>
@@ -47,7 +44,7 @@ export function BriefList() {
                   remove.mutate(b.id);
                 }
               }}
-              className="shrink-0 rounded border border-zinc-300 px-2 py-1 hover:border-zinc-500 dark:border-zinc-700"
+              className="shrink-0 rounded border border-line bg-paper px-2 py-1 hover:border-brand hover:text-brand"
             >
               Delete
             </button>

@@ -68,7 +68,7 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 |---|---|---|---|
 | Framework | Next.js (App Router) | ✅ | |
 | Language | TypeScript, strict mode | ✅ | See Code_standards.md |
-| Styling | Tailwind CSS v4 | ✅ | Design tokens come from Brand.md once there is a visual identity |
+| Styling | Tailwind CSS v4 | ✅ | Design tokens follow Brand.md §7 and live in `globals.css` |
 | Charts | Vega-Lite (via `react-vega`) | ✅ | See 3.1 |
 | Data fetching | TanStack Query | ✅ | Caching and loading states for API calls. Confirmed 21 December 2026. |
 | API types | Generated from FastAPI's OpenAPI schema (`openapi-typescript`) | ✅ | Keeps frontend and backend types in sync. Run `pnpm gen:api` after changing a backend schema. Confirmed 21 December 2026. |

@@ -12,29 +12,29 @@ export function CombinedTable({ table, scroll = true }: { table: Table; scroll?:
       : `${total} ${total === 1 ? "period" : "periods"}`);
   const content = (
     <table className="w-full border-collapse text-left text-sm">
-      <caption className="mb-2 text-left text-zinc-600 dark:text-zinc-400">{caption}</caption>
-      <thead className={scroll ? "sticky top-0 bg-white dark:bg-zinc-950" : undefined}>
-        <tr className="border-b border-zinc-300 align-bottom dark:border-zinc-700">
+      <caption className="mb-2 text-left text-muted">{caption}</caption>
+      <thead className={scroll ? "sticky top-0 bg-paper" : undefined}>
+        <tr className="border-b border-line align-bottom">
           <th scope="col" className="py-2 pr-4 font-medium">
             Period
           </th>
           {columns.map((c) => (
             <th key={c.label} scope="col" title={c.subtitle} className="px-3 py-2 text-right">
               <span className="font-medium">{c.label}</span>
-              <span className="block font-normal text-zinc-600 dark:text-zinc-400">{c.unit}</span>
+              <span className="block font-normal text-muted">{c.unit}</span>
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.period_start} className="border-b border-zinc-200 dark:border-zinc-800">
+          <tr key={r.period_start} className="border-b border-line">
             <th scope="row" className="py-1.5 pr-4 font-normal whitespace-nowrap">
               {r.period_label}
             </th>
             {r.values.map((value, i) => (
               <td key={columns[i]?.label} className="px-3 py-1.5 text-right tabular-nums">
-                {value ?? <span className="text-zinc-600 dark:text-zinc-400">No value</span>}
+                {value ?? <span className="text-muted">No value</span>}
               </td>
             ))}
           </tr>
@@ -49,7 +49,7 @@ export function CombinedTable({ table, scroll = true }: { table: Table; scroll?:
       role="region"
       aria-label={`${labels}: table`}
       tabIndex={0}
-      className="max-h-[32rem] overflow-auto rounded border border-zinc-200 px-3 pt-2 dark:border-zinc-800"
+      className="max-h-[32rem] overflow-auto rounded border border-line bg-paper px-3 pt-2"
     >
       {content}
     </div>

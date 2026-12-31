@@ -65,7 +65,7 @@ function CustomComparison({ ids }: { ids: string[] }) {
   const shown = data.views[0]?.members.map((m) => m.series.id) ?? [];
   return (
     <>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{data.context_note}</p>
+      <p className="text-sm text-muted">{data.context_note}</p>
       <ComparisonExplorer
         comparison={data}
         seriesIds={shown}

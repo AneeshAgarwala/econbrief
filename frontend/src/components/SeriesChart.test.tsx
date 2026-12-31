@@ -11,13 +11,16 @@ vi.mock("react-vega", () => ({
 }));
 
 describe("SeriesChart", () => {
-  it("renders the API's spec as an image labelled with its description", async () => {
+  it("renders the API's spec, on the page's background, as an image with its description", async () => {
     const spec = { description: "Line chart of something", mark: "line" };
     render(<SeriesChart spec={spec} />);
 
     expect(await screen.findByRole("img", { name: "Line chart of something" })).toBeInTheDocument();
     expect(embed).toHaveBeenCalledWith(
-      expect.objectContaining({ spec, options: { actions: false, renderer: "svg" } }),
+      expect.objectContaining({
+        spec: { ...spec, background: "transparent" },
+        options: { actions: false, renderer: "svg" },
+      }),
     );
   });
 

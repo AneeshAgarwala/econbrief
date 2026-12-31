@@ -22,8 +22,8 @@ import { ErrorMessage, Loading } from "./QueryStatus";
 import { SeriesChart } from "./SeriesChart";
 
 const buttonClass =
-  "rounded border border-zinc-300 px-3 py-1.5 font-medium hover:border-zinc-500 " +
-  "disabled:opacity-60 dark:border-zinc-700";
+  "rounded border border-line bg-paper px-3 py-1.5 font-medium hover:border-brand hover:text-brand " +
+  "disabled:opacity-60 ";
 
 export function BriefView({ briefId }: { briefId: string }) {
   const { data, error, isPending } = useBrief(briefId);
@@ -76,42 +76,36 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
   }, [dirty]);
 
   return (
-    <article className="flex flex-col gap-6">
-      <nav
-        aria-label="Breadcrumb"
-        className="text-sm text-zinc-600 print:hidden dark:text-zinc-400"
-      >
+    <article className="panel flex flex-col gap-6 md:p-10">
+      <nav aria-label="Breadcrumb" className="text-sm text-muted print:hidden">
         <Link href="/briefs" className="hover:underline">
           Briefs
         </Link>
       </nav>
 
       <header className="flex flex-col gap-2">
-        <h1 className="sr-only text-2xl font-semibold print:not-sr-only">{title}</h1>
+        <h1 className="sr-only font-display text-3xl font-semibold print:not-sr-only">{title}</h1>
         <label className="flex flex-col gap-1 text-sm print:hidden">
-          <span className="text-zinc-600 dark:text-zinc-400">Title</span>
+          <span className="text-muted">Title</span>
           <input
             value={title}
             maxLength={200}
             onChange={(e) => setTitle(e.target.value)}
-            className="rounded border border-zinc-300 px-3 py-2 text-xl font-semibold dark:border-zinc-700 dark:bg-zinc-900"
+            className="rounded border border-control bg-paper px-3 py-2 font-display text-xl font-semibold"
           />
         </label>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           Created with EconBrief on {formatDate(brief.created_at)}. Figures are as retrieved then,
           or when a series was added, and may since have been revised.
         </p>
         {brief.guidance_awaiting_review && (
-          <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="border-l-2 border-notice pl-3 text-sm text-notice">
             Draft guidance. The definition and context below have not yet been reviewed against
             their official sources.
           </p>
         )}
         {brief.data_changed && (
-          <p
-            role="note"
-            className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 print:hidden"
-          >
+          <p role="note" className="border-l-2 border-notice pl-3 text-sm text-notice print:hidden">
             Newer or revised figures are available. This brief keeps the ones it was saved with.{" "}
             {brief.series.length > 1 ? (
               "To use the new ones, remove a series and add it again."
@@ -128,7 +122,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
         )}
       </header>
 
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-zinc-200 bg-background py-3 text-sm print:hidden dark:border-zinc-800">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-paper py-3 text-sm print:hidden">
         <button
           type="button"
           disabled={!dirty || title.trim() === "" || update.isPending || layout.busy}
@@ -138,7 +132,7 @@ function BriefEditor({ brief }: { brief: BriefDetail }) {
           Save
         </button>
         {dirty ? (
-          <span className="text-zinc-600 dark:text-zinc-400">Save to download Markdown</span>
+          <span className="text-muted">Save to download Markdown</span>
         ) : (
           <a href={briefExportUrl(brief.id)} className={buttonClass}>
             Download Markdown
@@ -299,7 +293,7 @@ function DraftFacts({
   return (
     <div className="flex flex-col gap-3 text-sm">
       {info && (
-        <p className="text-amber-800 dark:text-amber-200">
+        <p className="text-notice">
           Drafted automatically from the data. Review before use.
           <span className="print:hidden">
             {" "}
@@ -382,7 +376,7 @@ function Section({
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id={headingId} className="text-lg font-semibold">
+        <h2 id={headingId} className="font-display text-xl font-semibold">
           {number}. {section.title}
         </h2>
         {generated !== null && (
@@ -410,17 +404,14 @@ function Section({
         )}
       </div>
       {edited && (
-        <p className="text-sm text-amber-800 dark:text-amber-200">
+        <p className="text-sm text-notice">
           Edited by the author. EconBrief did not write or check this version.
         </p>
       )}
       {open && (
         <>
           {hint && (
-            <p
-              id={`${headingId}-hint`}
-              className="text-sm text-zinc-600 print:hidden dark:text-zinc-400"
-            >
+            <p id={`${headingId}-hint`} className="text-sm text-muted print:hidden">
               {hint}
             </p>
           )}
@@ -431,7 +422,7 @@ function Section({
             maxLength={20000}
             rows={generated === null ? 6 : 10}
             onChange={(e) => onChange(e.target.value)}
-            className="rounded border border-zinc-300 p-3 print:hidden dark:border-zinc-700 dark:bg-zinc-900"
+            className="rounded border border-control bg-paper p-3 print:hidden"
           />
         </>
       )}

@@ -48,10 +48,10 @@ export function BriefSeriesList({ brief, hasEdits, onChanged }: Props) {
       aria-labelledby="brief-series-heading"
       className="flex flex-col gap-3 text-sm print:hidden"
     >
-      <h2 id="brief-series-heading" className="text-lg font-semibold">
+      <h2 id="brief-series-heading" className="font-display text-xl font-semibold">
         Series in this brief ({brief.series.length})
       </h2>
-      <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className="flex flex-col divide-y divide-line">
         {brief.series.map((s) => (
           <li
             key={`${s.series_id}:${s.transform}`}
@@ -59,7 +59,7 @@ export function BriefSeriesList({ brief, hasEdits, onChanged }: Props) {
           >
             <div className="min-w-0">
               <p className="font-medium">{s.label}</p>
-              <p className="text-zinc-600 dark:text-zinc-400">
+              <p className="text-muted">
                 {s.subtitle}
                 {s.retrieved_at && `. Retrieved ${formatDate(s.retrieved_at)}`}
               </p>
@@ -88,7 +88,7 @@ export function BriefSeriesList({ brief, hasEdits, onChanged }: Props) {
         type="button"
         aria-expanded={adding}
         onClick={() => setAdding(!adding)}
-        className="self-start rounded border border-zinc-300 px-3 py-1.5 font-medium hover:border-zinc-500 dark:border-zinc-700"
+        className="self-start rounded border border-line bg-paper px-3 py-1.5 font-medium hover:border-brand hover:text-brand"
       >
         {adding ? "Close" : "Add series"}
       </button>
@@ -138,17 +138,17 @@ function AddSeries({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded border border-zinc-200 p-4 dark:border-zinc-800">
-      <p className="text-zinc-600 dark:text-zinc-400">
+    <div className="flex flex-col gap-3 rounded border border-line bg-paper p-4">
+      <p className="text-muted">
         Any series can be added, over the dates this brief covers. It shares a chart with series of
         the same type and seasonal adjustment, or gets its own. Each is shown at its own frequency.
       </p>
       <label className="flex flex-col gap-1">
-        <span className="text-zinc-600 dark:text-zinc-400">Show as</span>
+        <span className="text-muted">Show as</span>
         <select
           value={transform}
           onChange={(e) => setTransform(e.target.value as Transformation)}
-          className="self-start rounded border border-zinc-300 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
+          className="self-start rounded border border-control bg-paper px-2 py-1.5"
         >
           {VALUES.map((v) => (
             <option key={v.id} value={v.id}>

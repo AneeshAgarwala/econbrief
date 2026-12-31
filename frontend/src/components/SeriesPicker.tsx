@@ -50,17 +50,17 @@ export function SeriesPicker({
 
   return (
     <section aria-labelledby="picker-heading" className="flex flex-col gap-3">
-      <h2 id="picker-heading" className="text-lg font-semibold">
+      <h2 id="picker-heading" className="font-display text-xl font-semibold">
         {heading}
       </h2>
       <div className="grid grid-cols-2 gap-2 text-sm">
         {FILTERS.map(({ key, label, text }) => (
           <label key={key} className="flex min-w-0 flex-col gap-1">
-            <span className="text-zinc-600 dark:text-zinc-400">{label}</span>
+            <span className="text-muted">{label}</span>
             <select
               value={filters[key]}
               onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}
-              className="rounded border border-zinc-300 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
+              className="rounded border border-control bg-paper px-2 py-1.5"
             >
               <option value="">All</option>
               {[...new Map(options.map((s) => [s[key], text(s)]))].map(([value, name]) => (
@@ -72,10 +72,10 @@ export function SeriesPicker({
           </label>
         ))}
       </div>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400" aria-live="polite">
+      <p className="text-sm text-muted" aria-live="polite">
         {shown.length} of {options.length} series
       </p>
-      <ul className="flex max-h-[36rem] flex-col gap-2 overflow-y-auto text-sm">
+      <ul className="flex max-h-[36rem] flex-col overflow-y-auto rounded border border-line bg-paper text-sm">
         {shown.map((s) => {
           const reason = reasonFor(s);
           return (
@@ -87,15 +87,15 @@ export function SeriesPicker({
                 e.dataTransfer.effectAllowed = "copy";
               }}
               className={
-                "flex items-start justify-between gap-2 rounded border border-zinc-200 p-2 dark:border-zinc-800 " +
-                (reason === null ? "cursor-grab" : "bg-zinc-50 dark:bg-zinc-900")
+                "flex items-start justify-between gap-2 border-b border-line px-2 py-2.5 " +
+                (reason === null ? "cursor-grab" : "bg-tint")
               }
             >
               <div className="min-w-0">
                 <p className="font-medium">{s.label}</p>
-                <p className="text-zinc-600 dark:text-zinc-400">{s.subtitle}</p>
+                <p className="text-muted">{s.subtitle}</p>
                 {reason && (
-                  <p id={`reason-${s.id}`} className="text-zinc-600 italic dark:text-zinc-400">
+                  <p id={`reason-${s.id}`} className="text-muted italic">
                     {reason}
                   </p>
                 )}
@@ -109,7 +109,7 @@ export function SeriesPicker({
                 onClick={() => {
                   if (reason === null) onAdd(s.id);
                 }}
-                className="shrink-0 rounded border border-zinc-300 px-2 py-1 font-medium hover:border-zinc-500 aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-zinc-600 dark:aria-disabled:text-zinc-400 dark:border-zinc-700"
+                className="shrink-0 rounded border border-line bg-paper px-2 py-1 font-medium hover:border-brand hover:text-brand aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-muted"
               >
                 Add
               </button>

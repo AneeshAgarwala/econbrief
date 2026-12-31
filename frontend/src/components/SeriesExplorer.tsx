@@ -91,18 +91,18 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
 
   return (
     <section aria-labelledby="explore-heading" className="flex flex-col gap-4">
-      <h2 id="explore-heading" className="text-lg font-semibold">
+      <h2 id="explore-heading" className="font-display text-xl font-semibold">
         Explore the data
       </h2>
 
       <div className="flex flex-wrap items-end gap-4 text-sm">
         {views.length > 1 && (
           <label className="flex max-w-full flex-col gap-1">
-            <span className="text-zinc-600 dark:text-zinc-400">Series</span>
+            <span className="text-muted">Series</span>
             <select
               value={viewKey(selected)}
               onChange={(e) => chooseView(e.target.value)}
-              className="max-w-full rounded border border-zinc-300 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
+              className="max-w-full rounded border border-control bg-paper px-2 py-1.5"
             >
               {views.map((v) => (
                 <option key={viewKey(v)} value={viewKey(v)}>
@@ -114,12 +114,12 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
         )}
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Seasonal adjustment</legend>
+          <legend className="mb-1 text-muted">Seasonal adjustment</legend>
           <div className="flex flex-wrap gap-1">
             {variants.map((v) => (
               <label
                 key={v.id}
-                className="cursor-pointer rounded border border-zinc-300 px-2 py-1.5 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 dark:border-zinc-700 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
+                className="cursor-pointer rounded border border-line bg-paper px-2 py-1.5 text-muted hover:text-ink has-checked:border-brand has-checked:bg-tint has-checked:font-medium has-checked:text-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
               >
                 <input
                   type="radio"
@@ -137,12 +137,12 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
 
         {transformations.length > 1 && (
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Show as</legend>
+            <legend className="mb-1 text-muted">Show as</legend>
             <div className="flex flex-wrap gap-1">
               {transformations.map((t) => (
                 <label
                   key={t.id}
-                  className="cursor-pointer rounded border border-zinc-300 px-2 py-1.5 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 dark:border-zinc-700 dark:has-checked:bg-zinc-100 dark:has-checked:text-zinc-900"
+                  className="cursor-pointer rounded border border-line bg-paper px-2 py-1.5 text-muted hover:text-ink has-checked:border-brand has-checked:bg-tint has-checked:font-medium has-checked:text-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
                 >
                   <input
                     type="radio"
@@ -160,7 +160,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
         )}
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Range</legend>
+          <legend className="mb-1 text-muted">Range</legend>
           <div className="flex flex-wrap gap-1">
             {RANGES.map((p) => (
               <button
@@ -168,7 +168,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
                 type="button"
                 aria-pressed={range === p.id}
                 onClick={() => chooseRange(p.id)}
-                className="rounded border border-zinc-300 px-2 py-1.5 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:border-zinc-700 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900"
+                className="rounded border border-line bg-paper px-2 py-1.5 text-muted hover:text-ink aria-pressed:border-brand aria-pressed:bg-tint aria-pressed:font-medium aria-pressed:text-brand"
               >
                 {p.label}
               </button>
@@ -181,12 +181,12 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
         )}
       </div>
 
-      <p className="text-sm text-zinc-600 dark:text-zinc-400" aria-live="polite">
+      <p className="text-sm text-muted" aria-live="polite">
         Showing: {data?.subtitle ?? selected.subtitle}
         {isFetching && !isPending && " (updating…)"}
       </p>
       {transformations.length === 1 && selected.unit.startsWith("%") && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           This series is already in per cent, so it is shown as published. % changes are offered for
           indexes and levels only.
         </p>
@@ -197,7 +197,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
       ) : error ? (
         <ErrorMessage error={error} />
       ) : data.observations.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           There are no observations in this range. Choose a wider range.
         </p>
       ) : (
@@ -208,7 +208,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
               chartUrl(`/series/${selected.id}/observations`, format, start, end, { transform })
             }
           />
-          {data.note && <p className="text-sm text-zinc-600 dark:text-zinc-400">{data.note}</p>}
+          {data.note && <p className="text-sm text-muted">{data.note}</p>}
           <CreateBrief view={{ series_id: selected.id, start, end, transform }} />
           <div className="flex items-center justify-between gap-4">
             <h3 className="text-sm font-medium">
@@ -217,7 +217,7 @@ export function SeriesExplorer({ series }: { series: SeriesInfo[] }) {
             </h3>
             <a
               href={csvUrl(selected.id, start, end, transform)}
-              className="rounded border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:border-zinc-500 dark:border-zinc-700"
+              className="rounded border border-line bg-paper px-3 py-1.5 text-sm font-medium hover:border-brand hover:text-brand"
             >
               Download CSV
             </a>

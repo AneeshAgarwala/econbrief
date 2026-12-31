@@ -4,9 +4,8 @@ import { describePlace, step } from "@/lib/brief-layout";
 import { ErrorMessage } from "./QueryStatus";
 
 const buttonClass =
-  "scroll-mt-24 rounded border border-zinc-300 px-2 py-1 font-medium hover:border-zinc-500 " +
-  "aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-zinc-600 " +
-  "dark:border-zinc-700 dark:aria-disabled:text-zinc-400";
+  "scroll-mt-24 rounded border border-line bg-paper px-2 py-1 font-medium hover:border-brand hover:text-brand " +
+  "aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:text-muted ";
 
 export type Move = "up" | "down" | BriefSection["id"];
 
@@ -54,13 +53,13 @@ export function BriefItemControls({ briefId, item, name, sections, layout, error
           );
         })}
         <label className="flex items-center gap-2">
-          <span className="text-zinc-600 dark:text-zinc-400">Section</span>
+          <span className="text-muted">Section</span>
           <select
             id={`${briefId}-${item.item}-section`}
             aria-label={`Move to section: ${name}`}
             value={item.section}
             onChange={(e) => onMove(e.target.value as BriefSection["id"], e.target.id)}
-            className="max-w-56 scroll-mt-24 rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
+            className="max-w-56 scroll-mt-24 rounded border border-control bg-paper px-2 py-1"
           >
             {sections.map((s, i) => (
               <option key={s.id} value={s.id}>
@@ -69,7 +68,7 @@ export function BriefItemControls({ briefId, item, name, sections, layout, error
             ))}
           </select>
         </label>
-        <span className="text-zinc-600 dark:text-zinc-400">{describePlace(item, text)}</span>
+        <span className="text-muted">{describePlace(item, text)}</span>
       </div>
       {error && <ErrorMessage error={error} />}
     </div>

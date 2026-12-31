@@ -27,9 +27,8 @@ const RANGES: { id: RangeChoice; label: string }[] = [
 ];
 
 const choiceClass =
-  "rounded border border-zinc-300 px-2 py-1.5 dark:border-zinc-700 " +
-  "aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white " +
-  "dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900";
+  "rounded border border-line bg-paper px-2 py-1.5 " +
+  "text-muted hover:text-ink aria-pressed:border-brand aria-pressed:bg-tint aria-pressed:font-medium aria-pressed:text-brand ";
 
 type Props = {
   comparison: ComparisonDetail;
@@ -87,7 +86,7 @@ export function ComparisonExplorer({ comparison, seriesIds, excelHref }: Props) 
       <div className="flex flex-wrap items-end gap-4 text-sm">
         {comparison.views.length > 1 && (
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-zinc-600 dark:text-zinc-400">View</legend>
+            <legend className="mb-1 text-muted">View</legend>
             <div className="flex flex-wrap gap-1">
               {comparison.views.map((v) => (
                 <button
@@ -105,7 +104,7 @@ export function ComparisonExplorer({ comparison, seriesIds, excelHref }: Props) 
         )}
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-zinc-600 dark:text-zinc-400">Range</legend>
+          <legend className="mb-1 text-muted">Range</legend>
           <div className="flex flex-wrap gap-1">
             {RANGES.map((r) => (
               <button
@@ -127,18 +126,12 @@ export function ComparisonExplorer({ comparison, seriesIds, excelHref }: Props) 
       </div>
 
       {view.warning && (
-        <p
-          role="note"
-          className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-        >
+        <p role="note" className="border-l-2 border-notice pl-3 text-sm text-notice">
           <strong>Two axes.</strong> {view.warning}
         </p>
       )}
 
-      <div
-        className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-400"
-        aria-live="polite"
-      >
+      <div className="flex flex-col gap-1 text-sm text-muted" aria-live="polite">
         <p>
           Showing: {view.label}
           {isFetching && !isPending && " (updating…)"}
@@ -154,7 +147,7 @@ export function ComparisonExplorer({ comparison, seriesIds, excelHref }: Props) 
       ) : error ? (
         <ErrorMessage error={error} />
       ) : data.members.every((m) => m.observations.length === 0) ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           There are no observations in this range. Choose a wider range.
         </p>
       ) : (
@@ -173,7 +166,7 @@ export function ComparisonExplorer({ comparison, seriesIds, excelHref }: Props) 
           {excelHref && (
             <a
               href={excelHref(view.id, start, end)}
-              className="self-start rounded border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:border-zinc-500 dark:border-zinc-700"
+              className="self-start rounded border border-line bg-paper px-3 py-1.5 text-sm font-medium hover:border-brand hover:text-brand"
             >
               Download Excel
             </a>

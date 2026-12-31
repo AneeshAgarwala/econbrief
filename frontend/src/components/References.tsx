@@ -3,7 +3,7 @@ import type { Reference } from "@/lib/api/client";
 /** Says that curated text has not been checked against its sources yet (GUID-3). */
 export function AwaitingReview() {
   return (
-    <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+    <p className="border-l-2 border-notice pl-3 text-sm text-notice">
       Draft. This text has not yet been reviewed against its official sources.
     </p>
   );
@@ -18,7 +18,7 @@ export function References({ references }: { references: Reference[] }) {
           <a href={r.url} className="underline underline-offset-2" rel="noopener noreferrer">
             {r.title}
           </a>{" "}
-          <span className="text-zinc-600 dark:text-zinc-400">
+          <span className="text-muted">
             {r.publisher}
             {r.archive_url && (
               <>

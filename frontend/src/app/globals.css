@@ -1,40 +1,126 @@
 @import "tailwindcss";
 
-/* Dark colours are for screens only: print is always dark text on white. */
-@custom-variant dark (@media screen and (prefers-color-scheme: dark));
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens (docs/Brand.md §7). Use these names rather than raw colours.
+   Surfaces with the class "on-olive" give the same names values for a dark background. */
+@theme {
+  --color-paper: #fefef9; /* panels and form fields */
+  --color-tint: #e9edcb; /* selected and hovered controls */
+  --color-ink: #20260f; /* text */
+  --color-muted: #575d43; /* secondary text */
+  --color-line: #d9ddc2; /* dividers */
+  --color-control: #7f8565; /* borders of form fields */
+  --color-brand: #566317; /* links, main buttons, the focus series on a chart */
+  --color-brand-dark: #3b4510;
+  --color-on-brand: #ffffff; /* text on the brand colour */
+  --color-notice: #8a4b00;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-besley), Georgia, serif;
 }
 
-@media screen and (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: light;
+}
+
+html {
+  background: #f5f7e9;
+}
+
+/* A wash of olive behind the top of every page. */
+body {
+  background: linear-gradient(180deg, #d9e0ab 0, #eaeecd 12rem, #f5f7e9 32rem);
+  color: var(--color-ink);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* The sweeping lines of the logo, on screens wide enough to keep them clear of the text. */
+@media screen and (width >= 75rem) {
+  body {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='300' fill='none' stroke='%23566317' stroke-opacity='.2' stroke-width='1.5'%3E%3Cpath d='M0 299c190 0 290-70 380-299M40 299c190 0 270-60 340-239M80 299c180 0 240-50 300-179M120 299c170 0 210-40 260-119M160 299c140 0 180-20 220-59'/%3E%3C/svg%3E")
+        right 0 top 0 / 380px 300px no-repeat,
+      linear-gradient(180deg, #d9e0ab 0, #eaeecd 12rem, #f5f7e9 32rem);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
-/* A printed brief, or its PDF. Charts are scaled to the page. */
+@layer components {
+  /* A dark olive surface: the header, the opening of the home page, the main figure. */
+  .on-olive {
+    --color-paper: #2b3312;
+    --color-tint: #46521b;
+    --color-ink: #f8f9ec;
+    --color-muted: #dde2c0;
+    --color-line: #5f6b33;
+    --color-control: #939f5e;
+    --color-brand: #d9e27a;
+    --color-brand-dark: #eaf09f;
+    --color-on-brand: #20260f;
+    --color-notice: #ffd08a;
+    color: var(--color-ink);
+    background-color: #38421a;
+  }
+
+  .olive-gradient {
+    background-image:
+      radial-gradient(60rem 30rem at 85% -10%, rgb(142 158 52 / 0.18), transparent 70%),
+      linear-gradient(100deg, #262d10, #3d4818 55%, #47531b);
+  }
+
+  /* A sheet of paper on the olive page. */
+  .panel {
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-paper);
+    padding: 1.25rem;
+    box-shadow: 0 1px 2px rgb(56 66 26 / 0.06);
+  }
+  @media (width >= 48rem) {
+    .panel {
+      padding: 1.5rem;
+    }
+  }
+  .panel .panel {
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+}
+
+/* Charts use the page's typeface. Exports keep the one in the spec. */
+figure svg text {
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* A printed brief, or its PDF, is black on white. Charts are scaled to the page. */
 @media print {
   @page {
     margin: 18mm;
   }
   html {
     font-size: 13px;
+  }
+  html,
+  body {
+    background: none;
+  }
+  .panel,
+  .on-olive {
+    --color-ink: #20260f;
+    --color-muted: #575d43;
+    --color-line: #d9ddc2;
+    --color-notice: #8a4b00;
+    border: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
   }
   h1,
   h2 {

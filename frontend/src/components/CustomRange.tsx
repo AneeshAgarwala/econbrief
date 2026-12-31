@@ -21,7 +21,7 @@ export function CustomRange({ from, to, onChange }: Props) {
         <MonthInput label="To" value={to} onChange={(v) => onChange({ to: v })} />
       </div>
       {invalid && (
-        <p role="alert" className="text-red-700 dark:text-red-300">
+        <p role="alert" className="text-red-700">
           Enter each month as YYYY-MM, e.g. 2020-03. Until then, that end of the range is open.
         </p>
       )}
@@ -40,14 +40,14 @@ function MonthInput({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-zinc-600 dark:text-zinc-400">{label}</span>
+      <span className="text-muted">{label}</span>
       <input
         type="month"
         placeholder="YYYY-MM"
         value={value}
         aria-invalid={value !== "" && monthToDate(value) === null}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded border border-zinc-300 px-2 py-1 aria-invalid:border-red-700 dark:border-zinc-700 dark:bg-zinc-900"
+        className="rounded border border-control bg-paper px-2 py-1 aria-invalid:border-red-700"
       />
     </label>
   );

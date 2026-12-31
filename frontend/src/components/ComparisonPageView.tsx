@@ -21,13 +21,13 @@ export function ComparisonPageView({ comparisonId }: { comparisonId: string }) {
   ];
   return (
     <>
-      <nav aria-label="Breadcrumb" className="text-sm text-zinc-600 dark:text-zinc-400">
+      <nav aria-label="Breadcrumb" className="text-sm text-muted">
         <Link href="/comparisons" className="hover:underline">
           Comparisons
         </Link>
       </nav>
-      <h1 className="text-2xl font-semibold tracking-tight">{data.name}</h1>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <h1 className="font-display text-3xl font-semibold tracking-tight">{data.name}</h1>
+      <p className="text-sm text-muted">
         Indicators:{" "}
         {indicators.map(([id, name], i) => (
           <span key={id}>
@@ -39,15 +39,15 @@ export function ComparisonPageView({ comparisonId }: { comparisonId: string }) {
         ))}
       </p>
       <section aria-labelledby="context-heading" className="flex flex-col gap-2">
-        <h2 id="context-heading" className="text-lg font-semibold">
+        <h2 id="context-heading" className="font-display text-xl font-semibold">
           Why these are compared
         </h2>
         {data.awaiting_review && <AwaitingReview />}
-        <p className="text-zinc-700 dark:text-zinc-300">{data.context_note}</p>
+        <p className="max-w-3xl">{data.context_note}</p>
       </section>
       <ComparisonExplorer comparison={data} />
       <section aria-labelledby="references-heading" className="flex flex-col gap-2">
-        <h2 id="references-heading" className="text-lg font-semibold">
+        <h2 id="references-heading" className="font-display text-xl font-semibold">
           Official notes
         </h2>
         <References references={data.references} />

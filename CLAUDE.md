@@ -19,7 +19,7 @@ EconBrief is a research tool for Australian economic data, built for economists 
 | `docs/Tech_stack.md` | Libraries and services (✅ confirmed / 🟡 proposed / ⬜ open) |
 | `docs/Code_standards.md` | Style, testing, git and data-handling rules |
 | `docs/Data_catalogue.md` | Indicators and series. **Unverified until marked ✅.** |
-| `docs/Brand.md` | Voice, writing rules, chart conventions |
+| `docs/Brand.md` | Voice, writing rules, chart conventions, visual identity |
 | `docs/Economic_schools.md` | Tenets of each economic school: the only guidance for AI interpretation. All nine schools were reviewed on 30 December 2026. **Only the creator sets a school's `Reviewed on` date.** |
 | `docs/Pilot_log.md` | The creator's Phase 5 log. Only the creator adds findings, ratings and decisions. |
 

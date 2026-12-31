@@ -18,11 +18,11 @@ export function CreateBrief({ view }: { view: BriefCreate | BriefFromComparison 
           type="button"
           disabled={isPending}
           onClick={() => mutate(view, { onSuccess: (b) => router.push(`/briefs/${b.id}`) })}
-          className="rounded bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+          className="rounded bg-brand px-4 py-2 font-medium text-on-brand hover:bg-brand-dark disabled:opacity-60"
         >
           {isPending ? "Creating…" : "Create brief"}
         </button>
-        <span className="text-zinc-600 dark:text-zinc-400">
+        <span className="text-muted">
           Starts a write-up from this chart, with its notes and sources filled in.
         </span>
       </div>

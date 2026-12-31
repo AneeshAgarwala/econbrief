@@ -11,7 +11,7 @@ export function IndicatorComparisons({ indicatorId }: { indicatorId: string }) {
   if (!data || data.length === 0) return null;
   return (
     <section aria-labelledby="comparisons-heading" className="flex flex-col gap-2">
-      <h2 id="comparisons-heading" className="text-lg font-semibold">
+      <h2 id="comparisons-heading" className="font-display text-xl font-semibold">
         Compare with other indicators
       </h2>
       <ul className="flex flex-col gap-1 text-sm">
@@ -20,7 +20,7 @@ export function IndicatorComparisons({ indicatorId }: { indicatorId: string }) {
             <Link href={`/comparisons/${c.id}`} className="underline underline-offset-2">
               {c.name}
             </Link>
-            <span className="text-zinc-600 dark:text-zinc-400"> · {c.labels.join(", ")}</span>
+            <span className="text-muted"> · {c.labels.join(", ")}</span>
           </li>
         ))}
       </ul>
