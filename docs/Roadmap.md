@@ -113,6 +113,12 @@ Completed 18 December 2026.
 - [ ] Review the error log (data and guidance) and fix the issues.
 - [x] Playwright end-to-end test of the main user journey, plus a brief for each theme, in CI (`frontend/e2e/`, on synthetic data)
 - [x] Template for the pilot log (`docs/Pilot_log.md`)
+- [ ] Test AI readings beside the pilot, with no interface (D8, changed 30 December 2026):
+  - [x] Draft the tenets of nine schools → LENS-1 (`docs/Economic_schools.md`)
+  - [x] Revise the draft after an outside review: scope, labels, data limits and reading structure (version 0.4)
+  - [x] Creator's review: check each school against its sources and set its `Reviewed on` date (all nine, 30 December 2026)
+  - [x] Test script (`app/compare_schools.py`). It drafts reviewed schools only. → LENS-2
+  - [x] Draft the readings, then blind ratings by the creator → LENS-2 (31 December 2026: all recognised, none beat the control on usefulness; the creator kept all nine, see PLAN.md D8)
 - [ ] Write up the pilot results against PLAN.md §11
 - [ ] Record a go / iterate / stop decision for the product phase (D0)
 
@@ -127,7 +133,9 @@ These depend on the Phase 5 outcome:
 - Deferred themes: external sector, housing, population
 - Comparing chosen series of different types (extends COMP-5)
 - Topic-based research briefs
-- Drafting possible implications, which the creator asked to explore after rating the drafts on 25 December 2026. This would change decision D8 (PLAN.md), under which AI never writes interpretation, so it needs a new decision first.
+- PDF sources in briefs: attach, search and quote → SRC-1 to SRC-4
+- Possible readings in briefs, for all nine schools, as a starting point for exploring other views → LENS-3 to LENS-7
+- More ABS and RBA series, including possible proxies for data the schools need (Economic_schools.md §1). Each is verified first (Data_catalogue.md §5), and a reading that uses a proxy says what it leaves out (R-10).
 - Validation by outside economists
 - Visual identity (Brand.md §7)
 

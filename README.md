@@ -18,6 +18,7 @@ EconBrief is a research tool for Australian economic data from the ABS and RBA. 
 | [Code_standards.md](docs/Code_standards.md) | Coding, testing and git conventions |
 | [Data_catalogue.md](docs/Data_catalogue.md) | Indicators and data sources |
 | [Brand.md](docs/Brand.md) | Voice, writing and chart conventions |
+| [Economic_schools.md](docs/Economic_schools.md) | Tenets that guide AI interpretation (reviewed 30 December 2026) |
 | [Pilot_log.md](docs/Pilot_log.md) | Log of the pilot: research sessions, errors found and results |
 
 ## Prerequisites

@@ -149,7 +149,7 @@ def draft_series(client: OpenAI, model: str, series: dict[str, SeriesObservation
     # There is no limit on series, so the room for an answer grows with them.
     room = max(MAX_TOKENS, TOKENS_PER_SERIES * len(series))
     reply = request_draft(client, model, prompt, content, SeriesDraft, room)
-    claims = check_series_draft(reply.draft.claims, series)  # type: ignore[arg-type]
+    claims = check_series_draft(reply.draft.claims, series)  # type: ignore[arg-type, union-attr]
     return _checked(claims, reply, SERIES_PROMPT_VERSION, content)
 
 
@@ -157,7 +157,7 @@ def draft_section(client: OpenAI, model: str, data: SeriesObservations) -> Check
     """Ask the model for a draft about one series, and check every claim in it."""
     content = model_input(data)
     reply = request_draft(client, model, load_prompt(), content, Draft)
-    claims = check_draft(reply.draft.claims, data)  # type: ignore[arg-type]
+    claims = check_draft(reply.draft.claims, data)  # type: ignore[arg-type, union-attr]
     return _checked(claims, reply, PROMPT_VERSION, content)
 
 

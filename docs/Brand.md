@@ -76,7 +76,14 @@
 | "The economy is heading for…" | (No forecasts. These are outside the pilot's scope.) |
 | "Inflation is out of control." | "Annual CPI inflation was 7.8%, above the RBA's 2–3% target band." |
 
-Interpretive statements belong in the brief's "What it may suggest" section, written by the user, and never in the system-generated sections.
+Interpretive statements belong in the brief's "What it may suggest" section, written by the user, or in a labelled "Possible readings" panel (Spec.md §5.8). They never appear in the other system-generated sections.
+
+A possible reading attributes its view to a school and hedges it:
+
+| Avoid | Use instead |
+|---|---|
+| "Rate rises are reducing investment." | "A Keynesian reading would be that higher rates may have weighed on investment (KEY-4)." |
+| "Monetarists are right that…" | "This is consistent with the monetarist view that… (MON-2)." |
 
 ---
 
@@ -86,7 +93,7 @@ Interpretive statements belong in the brief's "What it may suggest" section, wri
 - **Buttons:** verb first ("Create brief", "Download CSV", "Compare with cash rate").
 - **Warnings:** state the issue and what to do about it. For example: "These series use different units. Showing both as annual % change makes them comparable."
 - **Empty and error states:** be honest and specific. For example: "ABS data for this series was last updated 3 days ago. The latest release is not yet available."
-- **AI-drafted text:** always labelled, e.g. "Drafted automatically from the data. Review before use."
+- **AI-drafted text:** always labelled, e.g. "Drafted automatically from the data. Review before use." A reading adds its school, e.g. "A Keynesian reading, drafted automatically. The figures and citations were checked. The economics was not."
 
 ---
 

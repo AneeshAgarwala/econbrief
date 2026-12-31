@@ -63,3 +63,18 @@ class SeriesClaim(_Strict):
 
 class SeriesDraft(_Strict):
     claims: list[SeriesClaim]
+
+
+# A possible reading (Spec.md LENS-4), in the six parts set by docs/Economic_schools.md §1.
+
+Strength = Literal["Consistent", "Partly consistent", "No clear reading"]
+
+
+class Reading(_Strict):
+    observation: str = Field(description="What the supplied figures show, with no theory.")
+    interpretation: str = Field(description="How they might be read, hedged and attributed.")
+    tenets: list[str] = Field(description="The IDs of the tenets relied on, such as 'ABC-1'.")
+    limitations: str = Field(description="What is missing, and what cannot be tested.")
+    would_weaken: str = Field(description="Evidence that would count against this reading.")
+    strength: Strength
+    strength_reason: str = Field(description="One or two sentences on why.")

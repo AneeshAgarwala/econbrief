@@ -361,7 +361,7 @@ The decisions fall into three tiers. Tier 0 shapes everything else and should be
 | D5 | Depth of analytical guidance | 1 | ✅ Decided | Phase 3 |
 | D6 | Indicator brief format | 1 | ✅ Decided: fixed template + exports | Phase 4 |
 | D7 | Pilot validation | 1 | ✅ Decided (with caveat) | Phase 5 |
-| D8 | Role of AI | 1 | ✅ Decided: factual drafting only | Before Phase 3 |
+| D8 | Role of AI | 1 | ✅ Decided: factual drafting, plus readings guided by written tenets (changed 30 December 2026) | Before Phase 3 |
 | D9 | Frontend framework | 2 | ✅ Decided: React / Next.js | Phase 2 |
 | D10 | Hosting and storage | 2 | 🟡 Partly decided: SQLite, local only for the pilot and briefs saved in it (production hosting open) | Phase 2 |
 
@@ -507,6 +507,36 @@ Headline CPI vs trimmed mean inflation was dropped: it would mix seasonal adjust
 - **Broader assistance:** AI-drafted interpretation or Q&A. This is not recommended for the pilot, given §8.4 and the exclusions in §9.
 
 **Recommendation:** Grounded drafting of facts only. Its priority depends on D0: higher if the project is portfolio-first.
+
+**Updated 30 December 2026:** the creator allowed AI interpretation, after rating every factual draft 3 of 5 for usefulness because drafts leave out implications. The limits:
+
+- The user chooses one or two schools of economic thought. The model follows that school's written tenets in [Economic_schools.md](Economic_schools.md), and cites a tenet for every inference.
+- Only schools whose tenets the creator has reviewed are offered.
+- Readings appear in their own labelled panel. "What the data shows" stays facts only, and "What it may suggest" stays the user's own.
+- Forecasts, policy advice and causal claims stated as fact stay out of scope (§9).
+- Users may attach PDFs as evidence. Their text goes to the model only with the user's consent, given for each file.
+- Code can check citations, figures and quotes. It cannot check whether the economics is sound, and the interface says so.
+
+**Test of the schools, 31 December 2026** (`app/compare_schools.py`, LENS-2). Each school, and a control with no school, read the same four briefs, one for each theme. The creator rated all 40 readings with the names hidden.
+
+| School | Recognised | Usefulness (of 5) | Against control |
+|---|---:|---:|---:|
+| Control (no school) | 4 of 4 | 3.75 | |
+| Monetarist | 4 of 4 | 3.75 | 0.00 |
+| Post-Keynesian | 4 of 4 | 3.25 | −0.50 |
+| Classical | 4 of 4 | 3.00 | −0.75 |
+| Keynesian | 4 of 4 | 3.00 | −0.75 |
+| Marxist | 4 of 4 | 3.00 | −0.75 |
+| New Keynesian | 4 of 4 | 3.00 | −0.75 |
+| Austrian | 4 of 4 | 2.75 | −1.00 |
+| Neoclassical | 4 of 4 | 2.50 | −1.25 |
+| New Classical | 4 of 4 | 2.00 | −1.75 |
+
+- **No school met the rule set before the test,** which was to be recognised and to beat the control on usefulness.
+- The 10 readings that found "No clear reading" averaged 2.0. The other 26 school readings averaged 3.3.
+- Four ratings a school is a small sample. Some terms typical of a school, such as "surplus value", were not hidden, so recognition may be overstated.
+
+**Decision, 31 December 2026:** the creator kept all nine schools and dropped the usefulness condition. Readings are a starting point for exploring other views while writing a brief, and users are not expected to rely on them. The creator also plans to add more data once the ABS site is back, including possible proxies for variables that the schools need.
 
 ## 13.4 Tier 2: technical decisions
 

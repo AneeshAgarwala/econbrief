@@ -7,7 +7,7 @@ from openai import OpenAI, OpenAIError
 from openai.types.chat import ChatCompletion
 from pydantic import ValidationError
 
-from app.services.llm.claims import Draft, SeriesDraft
+from app.services.llm.claims import Draft, Reading, SeriesDraft
 
 BASE_URL = "https://openrouter.ai/api/v1"
 # Every model compared accepts this effort, so they are compared on equal terms.
@@ -26,7 +26,7 @@ class DraftingError(RuntimeError):
 
 @dataclass(frozen=True)
 class ModelReply:
-    draft: Draft | SeriesDraft
+    draft: Draft | SeriesDraft | Reading
     model: str  # as reported by OpenRouter
     cost_usd: float
     input_tokens: int
@@ -43,7 +43,7 @@ def request_draft(
     model: str,
     prompt: str,
     data_json: str,
-    answer: type[Draft] | type[SeriesDraft] = Draft,
+    answer: type[Draft] | type[SeriesDraft] | type[Reading] = Draft,
     max_tokens: int = MAX_TOKENS,
 ) -> ModelReply:
     started = time.monotonic()

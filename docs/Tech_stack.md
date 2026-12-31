@@ -18,7 +18,7 @@ ABS Data API (SDMX) ──┐
                       ├─► Ingestion (Python CLI, on demand) ─► SQLite ─► FastAPI ─► Next.js frontend
 RBA tables (CSV/XLSX)─┘                                          ▲             │
                                                                  │             ├─► Brief export (MD / PDF / PNG / SVG / CSV)
-                                                                 └── OpenRouter LLM (factual drafting only, validated)
+                                                                 └── OpenRouter LLM (factual drafting, validated)
 ```
 
 | Layer | Choice | Status |
@@ -28,8 +28,8 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | Database | SQLite (local file) | ✅ |
 | Hosting | Local only for the pilot. Production deployment decided later. | ✅ |
 | LLM access | OpenRouter, frontier models | ✅ |
-| LLM client library | LangChain or the OpenAI SDK | ⬜ Open (before Phase 3) |
-| Default LLM model | — | ⬜ Open (before Phase 3) |
+| LLM client library | OpenAI SDK | ✅ |
+| Default LLM model | GPT-6.2 Sol | ✅ |
 
 ---
 
@@ -47,6 +47,8 @@ RBA tables (CSV/XLSX)─┘                                          ▲        
 | Parsing | Python standard library `csv` | ✅ | ABS: SDMX-CSV from the Data API. RBA: CSV statistical tables. pandas was not needed. |
 | Templating (briefs) | None | ✅ | Markdown is built in Python (`briefs.py`). Jinja2 is not needed, as PDF comes from the browser. |
 | Chart images | vl-convert-python | ✅ | PNG and SVG from the shared Vega-Lite spec. Confirmed 25 December 2026. |
+| PDF text extraction | pypdf | ✅ | For PDF sources (Spec.md §5.9). Confirmed 30 December 2026, not installed yet. |
+| File uploads | python-multipart | ✅ | Needed by FastAPI for uploads. Confirmed 30 December 2026, not installed yet. |
 | Settings | pydantic-settings, reading `.env` | 🟡 | `.env.example` already exists |
 | Package manager | uv (`backend/pyproject.toml`, `backend/uv.lock`) | ✅ | |
 
@@ -95,7 +97,7 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 
 ## 5. AI component (factual drafting)
 
-**Scope:** ✅ Confirmed (PLAN.md, decision D8). The LLM drafts **only** the "What the data shows" section of a brief. Every figure it states is checked against the database, and the user reviews and edits the draft.
+**Scope:** ✅ Confirmed (PLAN.md, decision D8). Today the LLM drafts **only** the "What the data shows" section of a brief. Readings guided by written tenets were approved on 30 December 2026 and are not in the app yet, only in a test script (Spec.md §5.8). Every figure it states is checked against the database, and the user reviews and edits the draft.
 
 | Concern | Choice | Status |
 |---|---|---|
@@ -104,7 +106,7 @@ The format scope (fixed template plus exports) is ✅ confirmed in PLAN.md, deci
 | Client library | The OpenAI SDK pointed at OpenRouter. Drafting is one structured call followed by our own checker, so LangChain's extra parts would go unused. | ✅ (25 December 2026) |
 | Default model | GPT-6.2 Sol (`openai/gpt-6.2-sol`), chosen from the comparison below. `LLM_MODEL` overrides it. | ✅ (25 December 2026) |
 | Budget | US$10 to start, as a spending limit on the OpenRouter key | ✅ (25 December 2026) |
-| Data sent | The brief's figures and their labels only, to any provider OpenRouter picks, as the figures are public. Never the user's text. | ✅ (25 December 2026) |
+| Data sent | The brief's figures and their labels only, to any provider OpenRouter picks, as the figures are public. Never the user's text. For readings, passages from a PDF may also be sent with the user's consent for that file (Spec.md SRC-3). Still to check: how to limit these requests to providers that do not keep data. | ✅ (25 December 2026, extended 30 December 2026) |
 | Output format | Structured output (JSON schema) of separate claims, each listing the figures and periods it relies on | ✅ |
 | Validation | Deterministic checker: each figure in a claim must match a stored value or a computed change (within rounding). Periods, directions and wording are checked too. Any claim that cannot be confirmed is left out. | ✅ |
 | Traceability | Store the model ID, prompt version, input data hash and validation result with each draft (`llm_draft` table) | ✅ |

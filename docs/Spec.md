@@ -23,7 +23,7 @@ This document specifies **what the EconBrief pilot does**. The *why* is in PLAN.
 | D5 Guidance depth | ✅ Structured metadata plus one paragraph per indicator |
 | D6 Brief format | ✅ Fixed template plus exports (Markdown, PDF, PNG/SVG, CSV) |
 | D7 Validation | ✅ The creator validates during the pilot |
-| D8 Role of AI | ✅ Grounded drafting of facts only |
+| D8 Role of AI | ✅ Grounded drafting of facts, plus labelled readings guided by written tenets (added 30 December 2026, 5.8) |
 
 ---
 
@@ -39,7 +39,7 @@ This document specifies **what the EconBrief pilot does**. The *why* is in PLAN.
 
 ### 2.2 Non-goals (pilot)
 
-Out of scope for the pilot: international data, forecasting, causal inference, policy recommendations, topic-based briefs, autonomous agents, AI-written interpretation, user accounts and collaboration, and the themes deferred under D3.
+Out of scope for the pilot: international data, forecasting, causal inference, policy recommendations, topic-based briefs, autonomous agents, AI-written interpretation other than the readings in 5.8, user accounts and collaboration, and the themes deferred under D3.
 
 ---
 
@@ -180,7 +180,7 @@ Approved 24 December 2026. The rules in 5.3.1 apply, and in addition (`services/
 3. Historical trend (charts and tables start here, and can be moved: see 5.5.3)
 4. Context and methodology
 5. **What the data shows** (observed facts; can be AI-drafted, see 5.6)
-6. **What it may suggest** (the user's interpretation, never AI-drafted)
+6. **What it may suggest** (the user's interpretation. The user can insert a labelled reading from 5.8, but AI never writes here directly.)
 7. **Limitations and open questions**
 8. Sources and references
 
@@ -210,7 +210,7 @@ Approved 28 December 2026 (`services/brief_parts.py`, `frontend/src/lib/brief-la
 |---|---|---|---|
 | AI-1 | Draft section 5 | S | On request, the LLM drafts "What the data shows" using only the stored observations and metadata for the brief. |
 | AI-2 | Deterministic validation | M (if AI-1 is built) | Each numeric claim must match a stored value or a computed change, within the published precision. The draft is shown only if every claim passes. Failed claims are removed or the draft is rejected. |
-| AI-3 | No interpretation | M (if AI-1 is built) | The draft contains no causal, predictive or evaluative language. This is checked by the prompt design and by a list of banned phrases. |
+| AI-3 | No interpretation | M (if AI-1 is built) | The draft of section 5 contains no causal, predictive or evaluative language. This is checked by the prompt design and by a list of banned phrases. |
 | AI-4 | Labelling | M (if AI-1 is built) | AI-drafted text is labelled until the user edits or accepts it. |
 | AI-5 | Traceability | M (if AI-1 is built) | Each draft stores the model ID, prompt version, input data hash and validation result. |
 
@@ -238,6 +238,31 @@ User clicks "Draft from data"
 | DATA-4 | Validation on ingest | M | Checks unit and frequency consistency, expected ranges, duplicate periods and unexpected gaps. Failures are logged and block publication of that series' update. |
 | DATA-5 | Ingestion log | M | Every run records the series, rows added or revised, status and errors. |
 | DATA-6 | Attribution | M | Source attribution follows the ABS and RBA licence terms wherever data is shown or exported. |
+
+### 5.8 Possible readings (LENS)
+
+Approved 30 December 2026 (PLAN.md, D8). Not in the app yet. LENS-1 and LENS-2 are done. The creator kept all nine schools on 31 December 2026, although none beat the control on usefulness (results in PLAN.md, D8). The rest waits for the go / iterate / stop decision.
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| LENS-1 | Written tenets | M | Each school has a scope, numbered tenets, how it reads each theme, what it rejects, its blind spots and its sources, in Economic_schools.md. Each tenet is labelled with its source check and its standing in the school. Each theme separates what the figures show, how the school might read them, and what cannot be tested. The app reads that file, offers a school only once the creator has set its review date, and withholds any tenet not marked `verified`. |
+| LENS-2 | Test before building | M | A script drafts readings for each school, and for a control with no school, on the same briefs. The creator rates them with the names hidden. A school goes into the app only if its reasoning can be recognised. Its usefulness beside the control is recorded, but does not decide (changed by the creator on 31 December 2026, after the results; before that, a school also had to beat the control). |
+| LENS-3 | Choose a school | M | The user picks one or two schools. Two are shown side by side, on the same figures. |
+| LENS-4 | Cited inference | M | Every inference cites at least one tenet of the chosen school, which the user can open. Each reading has the six parts set in Economic_schools.md §1: observation, interpretation, tenets, limitations, what would weaken it, and strength. Strength is never more than "Consistent". If no tenet applies, it says that the school offers no clear reading. |
+| LENS-5 | Checks | M | Code confirms that all six parts are present, tenet IDs belong to the chosen school, figures match the brief, and quotes match the PDF page exactly. It rejects forecasts, policy advice and unhedged causal claims. The panel says that the economics itself has not been checked. |
+| LENS-6 | Kept apart | M | Readings sit in a labelled panel, apart from section 5. Nothing enters section 6 unless the user inserts it, and the label stays on it in exports. |
+| LENS-7 | Traceability | M | Each reading stores the model ID, prompt version, input data hash, check results, school, and a hash of the tenets used. |
+
+### 5.9 PDF sources (SRC)
+
+Approved 30 December 2026. Not built yet: it waits for the go / iterate / stop decision.
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| SRC-1 | Attach a PDF | M | The user can attach PDFs that contain text to a brief. A scanned PDF is refused with a clear message. Files and page text are kept in the local database, so backups include them. |
+| SRC-2 | Search and quote | M | The user can search the attached PDFs and insert a quote with its page number. The PDF joins the references. This works without AI. |
+| SRC-3 | Consent | M | Before a file's text is first sent to the model, the app says where it goes and asks. Consent is given for each file and recorded. |
+| SRC-4 | Untrusted text | M | PDF text is treated as data. The model has no tools, and instructions inside a PDF are not followed. Tests include a hostile PDF. |
 
 ---
 
